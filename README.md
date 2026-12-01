@@ -49,3 +49,30 @@ composer run ci:check
   et les variables d'environnement.
 - **Vite Plus et Tailwind CSS** : Vite Plus gère le développement et la
   compilation du front-end, avec Tailwind CSS pour les styles.
+
+## Rôles des campagnes
+
+Chaque campagne attribue un rôle à chacun de ses membres :
+
+| Action                             | Maître de jeu                                                                                     | Joueur |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- | ------ |
+| Créer une campagne                 | Tout utilisateur connecté peut la créer ; le créateur en devient automatiquement le maître de jeu | —      |
+| Inviter un joueur                  | Oui                                                                                               | Non    |
+| Retirer un membre                  | Oui, sauf un maître de jeu                                                                        | Non    |
+| Modifier le contenu de la campagne | Oui                                                                                               | Non    |
+| Générer une quête                  | Oui                                                                                               | Non    |
+
+Les autorisations sont vérifiées côté serveur par la politique de campagne. La
+génération de quête n'est pas encore implémentée dans l'application ; la
+politique définit déjà le rôle requis pour cette action.
+
+## Comptes de démonstration
+
+Lancez `php artisan db:seed` pour créer les comptes de test et la campagne
+« Campagne de démonstration ». Les deux comptes utilisent le mot de passe
+`password` :
+
+| Compte      | Adresse e-mail       | Rôle dans la campagne |
+| ----------- | -------------------- | --------------------- |
+| Test User   | `test@example.com`   | Maître de jeu         |
+| Player User | `player@example.com` | Joueur                |

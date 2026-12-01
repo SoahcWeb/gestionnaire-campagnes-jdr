@@ -11,4 +11,7 @@ export type User = {
 
 export type Auth = {
     user: User;
+    capabilities: {
+        create_campaign: boolean;
+    };
 };
