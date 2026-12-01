@@ -43,7 +43,10 @@ class DatabaseSeeder extends Seeder
                 'created_by' => $gameMaster->getKey(),
                 'name' => 'Campagne de démonstration',
             ],
-            ['description' => 'Campagne de test pour essayer les rôles de maître de jeu et de joueur.'],
+            [
+                'description' => 'Campagne de test pour essayer les rôles de maître de jeu et de joueur.',
+                'context' => '',
+            ],
         );
 
         $campaign->members()->syncWithoutDetaching([

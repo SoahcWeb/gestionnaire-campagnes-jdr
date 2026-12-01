@@ -6,15 +6,17 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
- * @property int $created_by
+ * @property int|null $created_by
  * @property string $name
+ * @property string|null $context
  * @property string|null $description
  * @property-read CampaignMembership $pivot
  */
-#[Fillable(['created_by', 'name', 'description'])]
+#[Fillable(['created_by', 'name', 'context', 'description'])]
 class Campaign extends Model
 {
     /**
@@ -34,5 +36,29 @@ class Campaign extends Model
             ->using(CampaignMembership::class)
             ->withPivot('role')
             ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<Quest, $this>
+     */
+    public function quests(): HasMany
+    {
+        return $this->hasMany(Quest::class);
+    }
+
+    /**
+     * @return HasMany<Character, $this>
+     */
+    public function characters(): HasMany
+    {
+        return $this->hasMany(Character::class);
+    }
+
+    /**
+     * @return HasMany<GameSession, $this>
+     */
+    public function gameSessions(): HasMany
+    {
+        return $this->hasMany(GameSession::class);
     }
 }

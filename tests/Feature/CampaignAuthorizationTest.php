@@ -50,12 +50,14 @@ class CampaignAuthorizationTest extends TestCase
             ->put(route('campaigns.update', $campaign), [
                 'name' => 'Nouveau nom',
                 'description' => null,
+                'context' => 'Contexte modifié',
             ])
             ->assertRedirect();
 
         $this->assertDatabaseHas('campaigns', [
             'id' => $campaign->getKey(),
             'name' => 'Nouveau nom',
+            'context' => 'Contexte modifié',
         ]);
     }
 

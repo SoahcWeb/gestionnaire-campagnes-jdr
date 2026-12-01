@@ -70,6 +70,20 @@ defineOptions({
                     />
                     <InputError :message="errors.description" />
                 </div>
+                <div class="grid gap-2">
+                    <Label for="campaign-context"
+                        >Contexte de la campagne</Label
+                    >
+                    <textarea
+                        id="campaign-context"
+                        name="context"
+                        rows="3"
+                        maxlength="10000"
+                        class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        placeholder="Univers, enjeux et éléments importants..."
+                    />
+                    <InputError :message="errors.context" />
+                </div>
                 <div>
                     <Button type="submit" :disabled="processing">
                         Créer la campagne

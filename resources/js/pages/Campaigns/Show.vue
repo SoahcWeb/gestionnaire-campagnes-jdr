@@ -11,6 +11,7 @@ defineProps<{
         id: number;
         name: string;
         description: string | null;
+        context: string | null;
         members: {
             id: number;
             name: string;
@@ -60,6 +61,13 @@ defineOptions({
             </p>
         </header>
 
+        <section class="rounded-xl border p-6">
+            <h2 class="text-xl font-semibold">Contexte</h2>
+            <p class="mt-2 whitespace-pre-wrap text-muted-foreground">
+                {{ campaign.context || 'Aucun contexte renseigné.' }}
+            </p>
+        </section>
+
         <section v-if="permissions.edit" class="rounded-xl border p-6">
             <h2 class="text-xl font-semibold">Modifier la campagne</h2>
             <Form
@@ -90,6 +98,20 @@ defineOptions({
                         :value="campaign.description ?? ''"
                     />
                     <InputError :message="errors.description" />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="edit-campaign-context"
+                        >Contexte de la campagne</Label
+                    >
+                    <textarea
+                        id="edit-campaign-context"
+                        name="context"
+                        rows="4"
+                        maxlength="10000"
+                        class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        :value="campaign.context ?? ''"
+                    />
+                    <InputError :message="errors.context" />
                 </div>
                 <div>
                     <Button type="submit" :disabled="processing">

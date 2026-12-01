@@ -42,6 +42,7 @@ class CampaignController extends Controller
                 'id' => $campaign->id,
                 'name' => $campaign->name,
                 'description' => $campaign->description,
+                'context' => $campaign->context,
                 'members' => $campaign->members->map(fn ($member): array => [
                     'id' => $member->id,
                     'name' => $member->name,
@@ -65,6 +66,7 @@ class CampaignController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:10000'],
+            'context' => ['nullable', 'string', 'max:10000'],
         ]);
         $creator = $request->user();
 
@@ -72,6 +74,7 @@ class CampaignController extends Controller
             $campaign = Campaign::create([
                 ...$validated,
                 'created_by' => $creator->getKey(),
+                'context' => $validated['context'] ?? '',
             ]);
 
             $campaign->members()->attach($creator, ['role' => CampaignRole::GameMaster->value]);
@@ -84,10 +87,14 @@ class CampaignController extends Controller
     {
         Gate::authorize('update', $campaign);
 
-        $campaign->update($request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:10000'],
-        ]));
+            'context' => ['nullable', 'string', 'max:10000'],
+        ]);
+        $validated['context'] ??= '';
+
+        $campaign->update($validated);
 
         return back();
     }
