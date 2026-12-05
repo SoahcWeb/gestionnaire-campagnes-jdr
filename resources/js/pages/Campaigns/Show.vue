@@ -1,17 +1,26 @@
 <script setup lang="ts">
-import { Form, Head, Link } from '@inertiajs/vue3';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
+import { ArrowLeft } from '@lucide/vue';
+import { computed } from 'vue';
+import CampaignDetails from '@/components/CampaignDetails.vue';
+import CampaignQuests from '@/components/CampaignQuests.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
+import { update } from '@/routes/campaigns';
+import { destroy as removeMember, store as inviteMember } from '@/routes/campaigns/members';
 
-defineProps<{
+const props = defineProps<{
     campaign: {
         id: number;
         name: string;
         description: string | null;
         context: string | null;
+        game_type?: string | null;
+        status?: string | null;
+        quests: { id: number; title: string; summary: string | null; status: 'proposed' | 'saved' }[];
         members: {
             id: number;
             name: string;
@@ -26,6 +35,11 @@ defineProps<{
         generate_quest: boolean;
     };
 }>();
+
+const page = usePage();
+const role = computed(() =>
+    props.campaign.members.find((member) => member.id === page.props.auth.user.id)?.role,
+);
 
 defineOptions({
     layout: {
@@ -46,162 +60,160 @@ defineOptions({
 <template>
     <Head :title="campaign.name" />
 
-    <main class="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6">
-        <Link
-            href="/dashboard"
-            class="text-sm text-muted-foreground hover:underline"
-        >
-            ← Retour aux campagnes
-        </Link>
+    <main class="chronicles">
+        <div class="chronicles-content">
+            <header class="chronicles-banner">
+                <Link :href="dashboard()" class="mb-5 inline-flex items-center gap-2 text-sm font-medium hover:underline">
+                    <ArrowLeft class="size-4" aria-hidden="true" /> Mes campagnes
+                </Link>
+                <h1 class="wrap-anywhere">{{ campaign.name }}</h1>
+                <p v-if="campaign.description" class="whitespace-pre-wrap wrap-anywhere">{{ campaign.description }}</p>
+                <CampaignDetails :campaign="campaign" :role="role" />
+            </header>
 
-        <header>
-            <h1 class="text-3xl font-semibold">{{ campaign.name }}</h1>
-            <p class="mt-2 whitespace-pre-wrap text-muted-foreground">
-                {{ campaign.description || 'Aucune description.' }}
-            </p>
-        </header>
+            <section class="chronicles-card">
+                <h2 class="text-xl font-semibold">Contexte</h2>
+                <p class="mt-2 whitespace-pre-wrap wrap-anywhere text-muted-foreground">
+                    {{ campaign.context || 'Aucun contexte renseigné.' }}
+                </p>
+            </section>
 
-        <section class="rounded-xl border p-6">
-            <h2 class="text-xl font-semibold">Contexte</h2>
-            <p class="mt-2 whitespace-pre-wrap text-muted-foreground">
-                {{ campaign.context || 'Aucun contexte renseigné.' }}
-            </p>
-        </section>
+            <CampaignQuests :key="campaign.id" :quests="campaign.quests" :can-generate="permissions.generate_quest" />
 
-        <section v-if="permissions.edit" class="rounded-xl border p-6">
-            <h2 class="text-xl font-semibold">Modifier la campagne</h2>
-            <Form
-                :action="`/campaigns/${campaign.id}`"
-                method="put"
-                class="mt-5 grid max-w-xl gap-4"
-                v-slot="{ errors, processing }"
-            >
-                <div class="grid gap-2">
-                    <Label for="edit-campaign-name">Nom</Label>
-                    <Input
-                        id="edit-campaign-name"
-                        name="name"
-                        :default-value="campaign.name"
-                        required
-                        maxlength="120"
-                    />
-                    <InputError :message="errors.name" />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="edit-campaign-description">Description</Label>
-                    <textarea
-                        id="edit-campaign-description"
-                        name="description"
-                        rows="4"
-                        maxlength="10000"
-                        class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        :value="campaign.description ?? ''"
-                    />
-                    <InputError :message="errors.description" />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="edit-campaign-context"
-                        >Contexte de la campagne</Label
-                    >
-                    <textarea
-                        id="edit-campaign-context"
-                        name="context"
-                        rows="4"
-                        maxlength="10000"
-                        class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        :value="campaign.context ?? ''"
-                    />
-                    <InputError :message="errors.context" />
-                </div>
-                <div>
-                    <Button type="submit" :disabled="processing">
-                        Enregistrer
-                    </Button>
-                </div>
-            </Form>
-        </section>
-
-        <section v-if="permissions.invite" class="rounded-xl border p-6">
-            <h2 class="text-xl font-semibold">Inviter un joueur</h2>
-            <p class="mt-1 text-sm text-muted-foreground">
-                Le joueur doit déjà avoir un compte sur l’application.
-            </p>
-            <Form
-                :action="`/campaigns/${campaign.id}/members`"
-                method="post"
-                class="mt-5 flex max-w-xl flex-col gap-4 sm:flex-row sm:items-end"
-                v-slot="{ errors, processing }"
-            >
-                <div class="grid flex-1 gap-2">
-                    <Label for="invite-email">Adresse e-mail</Label>
-                    <Input
-                        id="invite-email"
-                        type="email"
-                        name="email"
-                        required
-                        placeholder="joueur@example.com"
-                    />
-                    <InputError :message="errors.email" />
-                </div>
-                <Button type="submit" :disabled="processing"> Inviter </Button>
-            </Form>
-        </section>
-
-        <section class="rounded-xl border p-6">
-            <h2 class="text-xl font-semibold">
-                Membres ({{ campaign.members.length }})
-            </h2>
-            <ul class="mt-4 divide-y">
-                <li
-                    v-for="member in campaign.members"
-                    :key="member.id"
-                    class="flex flex-wrap items-center justify-between gap-3 py-4"
+            <section v-if="permissions.edit" class="chronicles-card">
+                <h2 class="text-xl font-semibold">Modifier la campagne</h2>
+                <Form
+                    v-bind="update.form(campaign.id)"
+                    class="mt-5 grid max-w-xl gap-4"
+                    :options="{ preserveScroll: true }"
+                    v-slot="{ errors, processing }"
                 >
-                    <div>
-                        <p class="font-medium">{{ member.name }}</p>
-                        <p class="text-sm text-muted-foreground">
-                            {{ member.email }}
-                        </p>
+                    <div class="grid gap-2">
+                        <Label for="edit-campaign-name">Nom</Label>
+                        <Input
+                            id="edit-campaign-name"
+                            name="name"
+                            :aria-invalid="!!errors.name"
+                            :aria-describedby="errors.name ? 'edit-campaign-name-error' : undefined"
+                            :default-value="campaign.name"
+                            required
+                            maxlength="120"
+                        />
+                        <InputError id="edit-campaign-name-error" :message="errors.name" />
                     </div>
-                    <div class="flex items-center gap-3">
-                        <span class="rounded-full bg-muted px-3 py-1 text-sm">
-                            {{
-                                member.role === 'game_master'
-                                    ? 'Maître de jeu'
-                                    : 'Joueur'
-                            }}
-                        </span>
-                        <Form
-                            v-if="
-                                permissions.remove && member.role === 'player'
-                            "
-                            :action="`/campaigns/${campaign.id}/members/${member.id}`"
-                            method="delete"
-                            v-slot="{ processing }"
+                    <div class="grid gap-2">
+                        <Label for="edit-campaign-description">Description</Label>
+                        <textarea
+                            id="edit-campaign-description"
+                            name="description"
+                            :aria-invalid="!!errors.description"
+                            :aria-describedby="errors.description ? 'edit-campaign-description-error' : undefined"
+                            rows="4"
+                            maxlength="10000"
+                            class="chronicles-textarea"
+                            :value="campaign.description ?? ''"
+                        />
+                        <InputError id="edit-campaign-description-error" :message="errors.description" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="edit-campaign-context"
+                            >Contexte de la campagne</Label
                         >
-                            <Button
-                                type="submit"
-                                variant="destructive"
-                                size="sm"
-                                :disabled="processing"
-                            >
-                                Retirer
-                            </Button>
-                        </Form>
+                        <textarea
+                            id="edit-campaign-context"
+                            name="context"
+                            :aria-invalid="!!errors.context"
+                            :aria-describedby="errors.context ? 'edit-campaign-context-error' : undefined"
+                            rows="4"
+                            maxlength="10000"
+                            class="chronicles-textarea"
+                            :value="campaign.context ?? ''"
+                        />
+                        <InputError id="edit-campaign-context-error" :message="errors.context" />
                     </div>
-                </li>
-            </ul>
-        </section>
+                    <div>
+                        <Button type="submit" :disabled="processing">
+                            Enregistrer
+                        </Button>
+                    </div>
+                </Form>
+            </section>
 
-        <section
-            v-if="permissions.generate_quest"
-            class="rounded-xl border p-6"
-        >
-            <h2 class="text-xl font-semibold">Générer une quête</h2>
-            <p class="mt-2 text-sm text-muted-foreground">
-                La génération de quêtes n’est pas encore disponible.
-            </p>
-            <Button class="mt-4" disabled> Générer une quête </Button>
-        </section>
+            <section v-if="permissions.invite" class="chronicles-card">
+                <h2 class="text-xl font-semibold">Inviter un joueur</h2>
+                <p class="mt-1 text-sm text-muted-foreground">
+                    Le joueur doit déjà avoir un compte sur l’application.
+                </p>
+                <Form
+                    v-bind="inviteMember.form(campaign.id)"
+                    class="mt-5 flex max-w-xl flex-col gap-4 sm:flex-row sm:items-start"
+                    :options="{ preserveScroll: true }"
+                    v-slot="{ errors, processing }"
+                >
+                    <div class="grid flex-1 gap-2">
+                        <Label for="invite-email">Adresse e-mail</Label>
+                        <Input
+                            id="invite-email"
+                            type="email"
+                            name="email"
+                            :aria-invalid="!!errors.email"
+                            :aria-describedby="errors.email ? 'invite-email-error' : undefined"
+                            required
+                            autocomplete="email"
+                        />
+                        <InputError id="invite-email-error" :message="errors.email" />
+                    </div>
+                    <Button type="submit" class="sm:mt-6" :disabled="processing">Inviter</Button>
+                </Form>
+            </section>
+
+            <section class="chronicles-card">
+                <h2 class="text-xl font-semibold">
+                    Membres ({{ campaign.members.length }})
+                </h2>
+                <p v-if="!campaign.members.length" class="chronicles-empty mt-4">Aucun membre.</p>
+                <ul v-else class="mt-4 divide-y">
+                    <li
+                        v-for="member in campaign.members"
+                        :key="member.id"
+                        class="flex flex-wrap items-center justify-between gap-3 py-4"
+                    >
+                        <div>
+                            <p class="font-medium">{{ member.name }}</p>
+                            <p class="text-sm wrap-anywhere text-muted-foreground">
+                                {{ member.email }}
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="rounded-full bg-muted px-3 py-1 text-sm">
+                                {{
+                                    member.role === 'game_master'
+                                        ? 'Maître de jeu'
+                                        : member.role === 'player'
+                                          ? 'Joueur'
+                                          : member.role
+                                }}
+                            </span>
+                            <Form
+                                v-if="
+                                    permissions.remove && member.role === 'player'
+                                "
+                                v-bind="removeMember.form({ campaign: campaign.id, member: member.id })"
+                                v-slot="{ processing }"
+                            >
+                                <Button
+                                    type="submit"
+                                    variant="destructive"
+                                    size="sm"
+                                    :disabled="processing"
+                                >
+                                    Retirer
+                                </Button>
+                            </Form>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+        </div>
     </main>
 </template>
