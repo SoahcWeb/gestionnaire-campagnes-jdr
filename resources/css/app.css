@@ -141,3 +141,132 @@
         @apply bg-background text-foreground;
     }
 }
+
+@layer components {
+    .chronicles {
+        --background: #fffaf0;
+        --foreground: #17233a;
+        --muted: #f0e5d1;
+        --muted-foreground: #60574b;
+        --primary: #1c2b46;
+        --primary-foreground: #fff8e9;
+        --border: #dfcfb3;
+        --input: #a79578;
+        --ring: #947338;
+        --destructive: #a32e2e;
+        flex: 1;
+        background: #f5eddf;
+        color: var(--foreground);
+    }
+
+    .chronicles-content {
+        display: grid;
+        gap: 1.5rem;
+        width: min(100%, 74rem);
+        margin-inline: auto;
+        padding: clamp(1rem, 3vw, 2.5rem);
+    }
+
+    .chronicles h1,
+    .chronicles h2,
+    .chronicles h3 {
+        font-family: Georgia, ui-serif, serif;
+        font-weight: 700;
+        line-height: 1.15;
+    }
+
+    .chronicles h1 {
+        font-size: clamp(2rem, 5vw, 3.5rem);
+    }
+    .chronicles h2 {
+        font-size: clamp(1.35rem, 3vw, 1.75rem);
+    }
+    .chronicles h3 {
+        font-size: 1.25rem;
+    }
+
+    .chronicles-banner {
+        padding: clamp(1.5rem, 5vw, 3.5rem);
+        border: 1px solid #ac8b50;
+        border-radius: 1rem;
+        background:
+            radial-gradient(ellipse at top right, #334a6a, transparent 70%),
+            #142139;
+        color: #fff8e9;
+    }
+
+    .chronicles-banner > p {
+        max-width: 62ch;
+        margin-top: 0.75rem;
+        color: #e6decb;
+    }
+
+    .chronicles-banner-icon {
+        display: grid;
+        place-items: center;
+        width: 3rem;
+        height: 3rem;
+        margin-bottom: 1rem;
+        border: 1px solid #9e814c;
+        border-radius: 0.75rem;
+        color: #f0ce89;
+    }
+
+    .chronicles-banner [data-slot='button'] {
+        --primary: #e8c580;
+        --primary-foreground: #17233a;
+    }
+
+    .chronicles-card {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        padding: clamp(1rem, 3vw, 1.75rem);
+        border: 1px solid var(--border);
+        border-radius: 0.875rem;
+        background: var(--background);
+        box-shadow: 0 2px 6px #352a1510;
+    }
+
+    .chronicles-empty,
+    .chronicles-notice {
+        padding: 0.875rem 1rem;
+        border: 1px dashed #b49b6a;
+        border-radius: 0.625rem;
+        background: #f7eedc;
+        color: #60574b;
+        font-size: 0.875rem;
+    }
+
+    .chronicles-notice {
+        border-style: solid;
+    }
+
+    .chronicles-details {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .chronicles-details dt {
+        opacity: 0.85;
+    }
+    .chronicles-details dd {
+        font-weight: 600;
+    }
+    .chronicles-banner .chronicles-details {
+        margin-top: 1rem;
+    }
+    .chronicles-banner .chronicles-details dt {
+        color: #f0ce89;
+    }
+
+    .chronicles-textarea {
+        @apply w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    }
+
+    .chronicles [aria-invalid='true'] {
+        border-color: #a32e2e;
+    }
+}

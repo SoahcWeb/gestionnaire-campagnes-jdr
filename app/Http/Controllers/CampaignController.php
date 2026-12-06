@@ -28,7 +28,10 @@ class CampaignController extends Controller
                 'members_count' => $campaign->members_count,
             ]);
 
-        return Inertia::render('Dashboard', ['campaigns' => $campaigns]);
+        return Inertia::render('Dashboard', [
+            'campaigns' => $campaigns,
+            'createdCampaignId' => $request->session()->get('createdCampaignId'),
+        ]);
     }
 
     public function show(Campaign $campaign): InertiaResponse
@@ -36,6 +39,11 @@ class CampaignController extends Controller
         Gate::authorize('view', $campaign);
 
         $campaign->load('members');
+        $canGenerateQuest = Gate::allows('generateQuest', $campaign);
+        $quests = $campaign->quests()
+            ->whereIn('status', $canGenerateQuest ? ['proposed', 'saved'] : ['saved'])
+            ->latest('id')
+            ->get(['id', 'title', 'summary', 'status']);
 
         return Inertia::render('Campaigns/Show', [
             'campaign' => [
@@ -43,6 +51,7 @@ class CampaignController extends Controller
                 'name' => $campaign->name,
                 'description' => $campaign->description,
                 'context' => $campaign->context,
+                'quests' => $quests,
                 'members' => $campaign->members->map(fn ($member): array => [
                     'id' => $member->id,
                     'name' => $member->name,
@@ -54,7 +63,7 @@ class CampaignController extends Controller
                 'edit' => Gate::allows('update', $campaign),
                 'invite' => Gate::allows('invite', $campaign),
                 'remove' => Gate::allows('invite', $campaign),
-                'generate_quest' => Gate::allows('generateQuest', $campaign),
+                'generate_quest' => $canGenerateQuest,
             ],
         ]);
     }
@@ -70,7 +79,7 @@ class CampaignController extends Controller
         ]);
         $creator = $request->user();
 
-        DB::transaction(function () use ($creator, $validated): void {
+        $campaign = DB::transaction(function () use ($creator, $validated): Campaign {
             $campaign = Campaign::create([
                 ...$validated,
                 'created_by' => $creator->getKey(),
@@ -78,9 +87,11 @@ class CampaignController extends Controller
             ]);
 
             $campaign->members()->attach($creator, ['role' => CampaignRole::GameMaster->value]);
+
+            return $campaign;
         });
 
-        return to_route('dashboard');
+        return to_route('dashboard')->with('createdCampaignId', $campaign->id);
     }
 
     public function update(Request $request, Campaign $campaign): RedirectResponse

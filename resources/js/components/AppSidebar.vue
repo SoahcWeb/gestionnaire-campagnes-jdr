@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { BookOpen, FolderGit2, LayoutGrid, Plus } from '@lucide/vue';
 import { computed } from 'vue';
-import { usePage } from '@inertiajs/vue3';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -23,7 +22,7 @@ const page = usePage();
 
 const mainNavItems = computed<NavItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: 'Mes campagnes',
         href: dashboard(),
         icon: LayoutGrid,
     },
@@ -31,7 +30,7 @@ const mainNavItems = computed<NavItem[]>(() => [
         ? [
               {
                   title: 'Créer une campagne',
-                  href: '/dashboard#create-campaign',
+                  href: dashboard().url + '#create-campaign',
                   icon: Plus,
               },
           ]
