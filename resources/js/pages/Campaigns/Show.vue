@@ -10,7 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
 import { update } from '@/routes/campaigns';
-import { destroy as removeMember, store as inviteMember } from '@/routes/campaigns/members';
+import {
+    destroy as removeMember,
+    store as inviteMember,
+} from '@/routes/campaigns/members';
 
 const props = defineProps<{
     campaign: {
@@ -20,7 +23,12 @@ const props = defineProps<{
         context: string | null;
         game_type?: string | null;
         status?: string | null;
-        quests: { id: number; title: string; summary: string | null; status: 'proposed' | 'saved' }[];
+        quests: {
+            id: number;
+            title: string;
+            summary: string | null;
+            status: 'proposed' | 'saved';
+        }[];
         members: {
             id: number;
             name: string;
@@ -37,8 +45,11 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
-const role = computed(() =>
-    props.campaign.members.find((member) => member.id === page.props.auth.user.id)?.role,
+const role = computed(
+    () =>
+        props.campaign.members.find(
+            (member) => member.id === page.props.auth.user.id,
+        )?.role,
 );
 
 defineOptions({
@@ -63,22 +74,37 @@ defineOptions({
     <main class="chronicles">
         <div class="chronicles-content">
             <header class="chronicles-banner">
-                <Link :href="dashboard()" class="mb-5 inline-flex items-center gap-2 text-sm font-medium hover:underline">
-                    <ArrowLeft class="size-4" aria-hidden="true" /> Mes campagnes
+                <Link
+                    :href="dashboard()"
+                    class="mb-5 inline-flex items-center gap-2 text-sm font-medium hover:underline"
+                >
+                    <ArrowLeft class="size-4" aria-hidden="true" /> Mes
+                    campagnes
                 </Link>
                 <h1 class="wrap-anywhere">{{ campaign.name }}</h1>
-                <p v-if="campaign.description" class="whitespace-pre-wrap wrap-anywhere">{{ campaign.description }}</p>
+                <p
+                    v-if="campaign.description"
+                    class="wrap-anywhere whitespace-pre-wrap"
+                >
+                    {{ campaign.description }}
+                </p>
                 <CampaignDetails :campaign="campaign" :role="role" />
             </header>
 
             <section class="chronicles-card">
                 <h2 class="text-xl font-semibold">Contexte</h2>
-                <p class="mt-2 whitespace-pre-wrap wrap-anywhere text-muted-foreground">
+                <p
+                    class="mt-2 wrap-anywhere whitespace-pre-wrap text-muted-foreground"
+                >
                     {{ campaign.context || 'Aucun contexte renseigné.' }}
                 </p>
             </section>
 
-            <CampaignQuests :key="campaign.id" :quests="campaign.quests" :can-generate="permissions.generate_quest" />
+            <CampaignQuests
+                :key="campaign.id"
+                :quests="campaign.quests"
+                :can-generate="permissions.generate_quest"
+            />
 
             <section v-if="permissions.edit" class="chronicles-card">
                 <h2 class="text-xl font-semibold">Modifier la campagne</h2>
@@ -94,26 +120,42 @@ defineOptions({
                             id="edit-campaign-name"
                             name="name"
                             :aria-invalid="!!errors.name"
-                            :aria-describedby="errors.name ? 'edit-campaign-name-error' : undefined"
+                            :aria-describedby="
+                                errors.name
+                                    ? 'edit-campaign-name-error'
+                                    : undefined
+                            "
                             :default-value="campaign.name"
                             required
                             maxlength="120"
                         />
-                        <InputError id="edit-campaign-name-error" :message="errors.name" />
+                        <InputError
+                            id="edit-campaign-name-error"
+                            :message="errors.name"
+                        />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="edit-campaign-description">Description</Label>
+                        <Label for="edit-campaign-description"
+                            >Description</Label
+                        >
                         <textarea
                             id="edit-campaign-description"
                             name="description"
                             :aria-invalid="!!errors.description"
-                            :aria-describedby="errors.description ? 'edit-campaign-description-error' : undefined"
+                            :aria-describedby="
+                                errors.description
+                                    ? 'edit-campaign-description-error'
+                                    : undefined
+                            "
                             rows="4"
                             maxlength="10000"
                             class="chronicles-textarea"
                             :value="campaign.description ?? ''"
                         />
-                        <InputError id="edit-campaign-description-error" :message="errors.description" />
+                        <InputError
+                            id="edit-campaign-description-error"
+                            :message="errors.description"
+                        />
                     </div>
                     <div class="grid gap-2">
                         <Label for="edit-campaign-context"
@@ -123,13 +165,20 @@ defineOptions({
                             id="edit-campaign-context"
                             name="context"
                             :aria-invalid="!!errors.context"
-                            :aria-describedby="errors.context ? 'edit-campaign-context-error' : undefined"
+                            :aria-describedby="
+                                errors.context
+                                    ? 'edit-campaign-context-error'
+                                    : undefined
+                            "
                             rows="4"
                             maxlength="10000"
                             class="chronicles-textarea"
                             :value="campaign.context ?? ''"
                         />
-                        <InputError id="edit-campaign-context-error" :message="errors.context" />
+                        <InputError
+                            id="edit-campaign-context-error"
+                            :message="errors.context"
+                        />
                     </div>
                     <div>
                         <Button type="submit" :disabled="processing">
@@ -157,13 +206,20 @@ defineOptions({
                             type="email"
                             name="email"
                             :aria-invalid="!!errors.email"
-                            :aria-describedby="errors.email ? 'invite-email-error' : undefined"
+                            :aria-describedby="
+                                errors.email ? 'invite-email-error' : undefined
+                            "
                             required
                             autocomplete="email"
                         />
-                        <InputError id="invite-email-error" :message="errors.email" />
+                        <InputError
+                            id="invite-email-error"
+                            :message="errors.email"
+                        />
                     </div>
-                    <Button type="submit" class="sm:mt-6" :disabled="processing">Inviter</Button>
+                    <Button type="submit" class="sm:mt-6" :disabled="processing"
+                        >Inviter</Button
+                    >
                 </Form>
             </section>
 
@@ -171,7 +227,12 @@ defineOptions({
                 <h2 class="text-xl font-semibold">
                     Membres ({{ campaign.members.length }})
                 </h2>
-                <p v-if="!campaign.members.length" class="chronicles-empty mt-4">Aucun membre.</p>
+                <p
+                    v-if="!campaign.members.length"
+                    class="chronicles-empty mt-4"
+                >
+                    Aucun membre.
+                </p>
                 <ul v-else class="mt-4 divide-y">
                     <li
                         v-for="member in campaign.members"
@@ -180,12 +241,16 @@ defineOptions({
                     >
                         <div>
                             <p class="font-medium">{{ member.name }}</p>
-                            <p class="text-sm wrap-anywhere text-muted-foreground">
+                            <p
+                                class="text-sm wrap-anywhere text-muted-foreground"
+                            >
                                 {{ member.email }}
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-3">
-                            <span class="rounded-full bg-muted px-3 py-1 text-sm">
+                            <span
+                                class="rounded-full bg-muted px-3 py-1 text-sm"
+                            >
                                 {{
                                     member.role === 'game_master'
                                         ? 'Maître de jeu'
@@ -196,9 +261,15 @@ defineOptions({
                             </span>
                             <Form
                                 v-if="
-                                    permissions.remove && member.role === 'player'
+                                    permissions.remove &&
+                                    member.role === 'player'
                                 "
-                                v-bind="removeMember.form({ campaign: campaign.id, member: member.id })"
+                                v-bind="
+                                    removeMember.form({
+                                        campaign: campaign.id,
+                                        member: member.id,
+                                    })
+                                "
                                 v-slot="{ processing }"
                             >
                                 <Button

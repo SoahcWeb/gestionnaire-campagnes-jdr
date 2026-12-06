@@ -47,44 +47,95 @@ defineOptions({
     <main class="chronicles">
         <div class="chronicles-content">
             <header class="chronicles-banner">
-                <div class="chronicles-banner-icon"><BookOpen aria-hidden="true" /></div>
+                <div class="chronicles-banner-icon">
+                    <BookOpen aria-hidden="true" />
+                </div>
                 <h1>Mes campagnes</h1>
                 <p>Retrouvez les aventures auxquelles vous participez.</p>
                 <Button v-if="canCreate" as-child class="mt-5">
-                    <a href="#create-campaign"><Plus aria-hidden="true" /> Créer une campagne</a>
+                    <a href="#create-campaign"
+                        ><Plus aria-hidden="true" /> Créer une campagne</a
+                    >
                 </Button>
             </header>
 
-            <div v-if="createdCampaign" class="chronicles-card flex flex-wrap items-center justify-between gap-3">
-                <p role="status" class="wrap-anywhere">La campagne <strong>{{ createdCampaign.name }}</strong> a été créée.</p>
+            <div
+                v-if="createdCampaign"
+                class="chronicles-card flex flex-wrap items-center justify-between gap-3"
+            >
+                <p role="status" class="wrap-anywhere">
+                    La campagne <strong>{{ createdCampaign.name }}</strong> a
+                    été créée.
+                </p>
                 <Button as-child>
-                    <Link :href="show(createdCampaign.id)">Ouvrir la campagne <ArrowRight aria-hidden="true" /></Link>
+                    <Link :href="show(createdCampaign.id)"
+                        >Ouvrir la campagne <ArrowRight aria-hidden="true"
+                    /></Link>
                 </Button>
             </div>
 
             <section aria-labelledby="campaign-list" class="space-y-4">
                 <h2 id="campaign-list">Campagnes auxquelles je participe</h2>
                 <p v-if="!campaigns.length" class="chronicles-empty">
-                    {{ canCreate ? 'Aucune campagne pour le moment. Créez-en une pour commencer.' : 'Vous ne participez encore à aucune campagne.' }}
+                    {{
+                        canCreate
+                            ? 'Aucune campagne pour le moment. Créez-en une pour commencer.'
+                            : 'Vous ne participez encore à aucune campagne.'
+                    }}
                 </p>
                 <ul v-else class="grid gap-4 lg:grid-cols-2">
-                    <li v-for="campaign in campaigns" :key="campaign.id" class="chronicles-card flex min-w-0 flex-col gap-4">
+                    <li
+                        v-for="campaign in campaigns"
+                        :key="campaign.id"
+                        class="chronicles-card flex min-w-0 flex-col gap-4"
+                    >
                         <h3 class="wrap-anywhere">
-                            <Link :href="show(campaign.id)" class="hover:underline">{{ campaign.name }}</Link>
+                            <Link
+                                :href="show(campaign.id)"
+                                class="hover:underline"
+                                >{{ campaign.name }}</Link
+                            >
                         </h3>
-                        <CampaignDetails :campaign="campaign" :role="campaign.role" />
-                        <p v-if="campaign.description" class="line-clamp-3 text-sm wrap-anywhere text-muted-foreground">{{ campaign.description }}</p>
-                        <div class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-sm">
-                            <span class="text-muted-foreground">{{ campaign.members_count }} {{ campaign.members_count === 1 ? 'membre' : 'membres' }}</span>
-                            <Link :href="show(campaign.id)" :aria-label="'Ouvrir ' + campaign.name" class="inline-flex items-center gap-2 font-semibold hover:underline">
-                                Ouvrir <ArrowRight class="size-4" aria-hidden="true" />
+                        <CampaignDetails
+                            :campaign="campaign"
+                            :role="campaign.role"
+                        />
+                        <p
+                            v-if="campaign.description"
+                            class="line-clamp-3 text-sm wrap-anywhere text-muted-foreground"
+                        >
+                            {{ campaign.description }}
+                        </p>
+                        <div
+                            class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-sm"
+                        >
+                            <span class="text-muted-foreground"
+                                >{{ campaign.members_count }}
+                                {{
+                                    campaign.members_count === 1
+                                        ? 'membre'
+                                        : 'membres'
+                                }}</span
+                            >
+                            <Link
+                                :href="show(campaign.id)"
+                                :aria-label="'Ouvrir ' + campaign.name"
+                                class="inline-flex items-center gap-2 font-semibold hover:underline"
+                            >
+                                Ouvrir
+                                <ArrowRight class="size-4" aria-hidden="true" />
                             </Link>
                         </div>
                     </li>
                 </ul>
             </section>
 
-            <section v-if="canCreate" id="create-campaign" class="chronicles-card scroll-mt-4" aria-labelledby="create-heading">
+            <section
+                v-if="canCreate"
+                id="create-campaign"
+                class="chronicles-card scroll-mt-4"
+                aria-labelledby="create-heading"
+            >
                 <h2 id="create-heading">Créer une campagne</h2>
                 <Form
                     v-bind="store.form()"
@@ -93,7 +144,11 @@ defineOptions({
                     reset-on-success
                     v-slot="{ errors, processing }"
                 >
-                    <p v-if="Object.keys(errors).length" role="alert" class="text-sm font-medium text-red-700">
+                    <p
+                        v-if="Object.keys(errors).length"
+                        role="alert"
+                        class="text-sm font-medium text-red-700"
+                    >
                         Vérifiez les champs signalés.
                     </p>
                     <div class="grid gap-2">
@@ -102,24 +157,38 @@ defineOptions({
                             id="campaign-name"
                             name="name"
                             :aria-invalid="!!errors.name"
-                            :aria-describedby="errors.name ? 'campaign-name-error' : undefined"
+                            :aria-describedby="
+                                errors.name ? 'campaign-name-error' : undefined
+                            "
                             required
                             maxlength="120"
                         />
-                        <InputError id="campaign-name-error" :message="errors.name" />
+                        <InputError
+                            id="campaign-name-error"
+                            :message="errors.name"
+                        />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="campaign-description">Description (facultative)</Label>
+                        <Label for="campaign-description"
+                            >Description (facultative)</Label
+                        >
                         <textarea
                             id="campaign-description"
                             name="description"
                             :aria-invalid="!!errors.description"
-                            :aria-describedby="errors.description ? 'campaign-description-error' : undefined"
+                            :aria-describedby="
+                                errors.description
+                                    ? 'campaign-description-error'
+                                    : undefined
+                            "
                             rows="3"
                             maxlength="10000"
                             class="chronicles-textarea"
                         />
-                        <InputError id="campaign-description-error" :message="errors.description" />
+                        <InputError
+                            id="campaign-description-error"
+                            :message="errors.description"
+                        />
                     </div>
                     <div class="grid gap-2">
                         <Label for="campaign-context"
@@ -129,16 +198,27 @@ defineOptions({
                             id="campaign-context"
                             name="context"
                             :aria-invalid="!!errors.context"
-                            :aria-describedby="errors.context ? 'campaign-context-error' : undefined"
+                            :aria-describedby="
+                                errors.context
+                                    ? 'campaign-context-error'
+                                    : undefined
+                            "
                             rows="3"
                             maxlength="10000"
                             class="chronicles-textarea"
                         />
-                        <InputError id="campaign-context-error" :message="errors.context" />
+                        <InputError
+                            id="campaign-context-error"
+                            :message="errors.context"
+                        />
                     </div>
                     <div>
                         <Button type="submit" :disabled="processing">
-                            {{ processing ? 'Création en cours…' : 'Créer la campagne' }}
+                            {{
+                                processing
+                                    ? 'Création en cours…'
+                                    : 'Créer la campagne'
+                            }}
                         </Button>
                     </div>
                 </Form>

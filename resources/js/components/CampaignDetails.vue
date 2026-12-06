@@ -6,7 +6,10 @@ defineProps<{
 </script>
 
 <template>
-    <dl v-if="campaign.game_type || campaign.status || role" class="chronicles-details">
+    <dl
+        v-if="campaign.game_type || campaign.status || role"
+        class="chronicles-details"
+    >
         <div v-if="campaign.game_type">
             <dt>Type de jeu</dt>
             <dd>{{ campaign.game_type }}</dd>
@@ -17,7 +20,15 @@ defineProps<{
         </div>
         <div v-if="role">
             <dt>Votre rôle</dt>
-            <dd>{{ role === 'game_master' ? 'Maître de jeu' : role === 'player' ? 'Joueur' : role }}</dd>
+            <dd>
+                {{
+                    role === 'game_master'
+                        ? 'Maître de jeu'
+                        : role === 'player'
+                          ? 'Joueur'
+                          : role
+                }}
+            </dd>
         </div>
     </dl>
 </template>
