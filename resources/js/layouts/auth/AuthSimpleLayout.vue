@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { home } from '@/routes';
+import AppFooter from '@/components/AppFooter.vue';
 
 defineProps<{
     title?: string;
@@ -39,5 +40,6 @@ defineProps<{
                 <slot />
             </div>
         </div>
+        <AppFooter />
     </div>
 </template>
