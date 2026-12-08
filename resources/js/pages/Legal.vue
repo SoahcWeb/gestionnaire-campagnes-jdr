@@ -33,7 +33,9 @@ import { Head } from '@inertiajs/vue3';
                 fonctions :
             </p>
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[700px] border-collapse text-left text-sm">
+                <table
+                    class="w-full min-w-[700px] border-collapse text-left text-sm"
+                >
                     <thead>
                         <tr class="border-b">
                             <th class="p-2">Pourquoi</th>
@@ -47,29 +49,71 @@ import { Head } from '@inertiajs/vue3';
                         <tr class="border-b align-top">
                             <td class="p-2">Créer et gérer votre compte</td>
                             <td class="p-2">Nom, e-mail, mot de passe haché</td>
-                            <td class="p-2">Fonctionnement du compte demandé par vous</td>
-                            <td class="p-2">Jusqu’à la suppression du compte</td>
-                            <td class="p-2">Application et base de données de l’hébergement</td>
+                            <td class="p-2">
+                                Fonctionnement du compte demandé par vous
+                            </td>
+                            <td class="p-2">
+                                Jusqu’à la suppression du compte
+                            </td>
+                            <td class="p-2">
+                                Application et base de données de l’hébergement
+                            </td>
                         </tr>
                         <tr class="border-b align-top">
                             <td class="p-2">Gérer vos campagnes</td>
-                            <td class="p-2">Noms, rôles, contextes, descriptions, quêtes, personnages et notes de séance</td>
-                            <td class="p-2">Fonctionnement des campagnes demandé par leurs membres</td>
-                            <td class="p-2">Jusqu’à la suppression du contenu ou du compte. La suppression d’un compte créateur peut être bloquée tant que sa campagne existe.</td>
-                            <td class="p-2">Application et base de données de l’hébergement</td>
+                            <td class="p-2">
+                                Noms, rôles, contextes, descriptions, quêtes,
+                                personnages et notes de séance
+                            </td>
+                            <td class="p-2">
+                                Fonctionnement des campagnes demandé par leurs
+                                membres
+                            </td>
+                            <td class="p-2">
+                                Jusqu’à la suppression du contenu ou du compte.
+                                La suppression d’un compte créateur peut être
+                                bloquée tant que sa campagne existe.
+                            </td>
+                            <td class="p-2">
+                                Application et base de données de l’hébergement
+                            </td>
                         </tr>
                         <tr class="border-b align-top">
                             <td class="p-2">Connexion et sécurité</td>
-                            <td class="p-2">Cookie de session, cookie CSRF, données de session et jeton de réinitialisation</td>
-                            <td class="p-2">Authentification demandée et sécurisation du service</td>
-                            <td class="p-2">Session : validité de 120 minutes d’inactivité par défaut. Jeton de réinitialisation : 60 minutes.</td>
-                            <td class="p-2">Application et stockage de session de l’hébergement</td>
+                            <td class="p-2">
+                                Cookie de session, cookie CSRF, données de
+                                session et jeton de réinitialisation
+                            </td>
+                            <td class="p-2">
+                                Authentification demandée et sécurisation du
+                                service
+                            </td>
+                            <td class="p-2">
+                                Session : validité de 120 minutes d’inactivité
+                                par défaut. Jeton de réinitialisation : 60
+                                minutes.
+                            </td>
+                            <td class="p-2">
+                                Application et stockage de session de
+                                l’hébergement
+                            </td>
                         </tr>
                         <tr class="align-top">
-                            <td class="p-2">Mémoriser l’apparence et l’état du menu</td>
-                            <td class="p-2">Préférence d’apparence dans le stockage local et cookie `appearance` ; cookie `sidebar_state`</td>
-                            <td class="p-2">Préférences d’interface choisies par vous</td>
-                            <td class="p-2">Cookie `appearance` : 365 jours. `sidebar_state` : 7 jours. Préférence locale jusqu’à effacement du navigateur.</td>
+                            <td class="p-2">
+                                Mémoriser l’apparence et l’état du menu
+                            </td>
+                            <td class="p-2">
+                                Préférence d’apparence dans le stockage local et
+                                cookie `appearance` ; cookie `sidebar_state`
+                            </td>
+                            <td class="p-2">
+                                Préférences d’interface choisies par vous
+                            </td>
+                            <td class="p-2">
+                                Cookie `appearance` : 365 jours. `sidebar_state`
+                                : 7 jours. Préférence locale jusqu’à effacement
+                                du navigateur.
+                            </td>
                             <td class="p-2">Navigateur de l’utilisateur</td>
                         </tr>
                     </tbody>
