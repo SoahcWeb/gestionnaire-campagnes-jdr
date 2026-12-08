@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { dashboard, login } from '@/routes';
 import { register } from '@/routes';
+import AppFooter from '@/components/AppFooter.vue';
 </script>
 
 <template>
@@ -438,6 +439,6 @@ import { register } from '@/routes';
                 </div>
             </main>
         </div>
-        <div class="hidden h-14.5 lg:block"></div>
+        <AppFooter class="mt-8 w-full max-w-4xl" />
     </div>
 </template>

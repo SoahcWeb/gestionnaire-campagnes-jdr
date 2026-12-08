@@ -5,6 +5,7 @@ use App\Http\Controllers\CampaignMemberController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
+Route::inertia('/mentions-legales', 'Legal')->name('legal');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [CampaignController::class, 'index'])->name('dashboard');
