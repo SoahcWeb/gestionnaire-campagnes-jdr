@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Link } from "@inertiajs/vue3";
-import { House } from "@lucide/vue";
-import { home } from "@/routes";
+import { Link } from '@inertiajs/vue3';
+import { House } from '@lucide/vue';
+import { home } from '@/routes';
 
 defineProps<{
     title: string;

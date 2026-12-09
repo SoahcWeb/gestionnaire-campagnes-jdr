@@ -642,7 +642,6 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-
     .landing-hero-copy {
         padding: 1.4rem 0 0;
     }
@@ -863,7 +862,9 @@
     overflow-wrap: anywhere;
 }
 
-.chronicles-auth-content:has(.chronicles-register-form) .chronicles-auth-heading > p {
+.chronicles-auth-content:has(.chronicles-register-form)
+    .chronicles-auth-heading
+    > p {
     max-width: 38ch;
     margin-inline: auto;
     font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.2rem);
@@ -985,7 +986,8 @@
 .chronicles-legal-sidebar nav a:hover,
 .chronicles-legal:has(#mentions-legales:target) a[href='#mentions-legales'],
 .chronicles-legal:has(#vos-donnees:target) a[href='#vos-donnees'],
-.chronicles-legal:has(#intelligence-artificielle:target) a[href='#intelligence-artificielle'] {
+.chronicles-legal:has(#intelligence-artificielle:target)
+    a[href='#intelligence-artificielle'] {
     border-color: var(--chronicles-gold);
     background-color: #2b3440;
 }
@@ -1086,8 +1088,6 @@
     .chronicles-legal-sidebar {
         padding: 1rem 1.25rem;
     }
-
-
 
     .chronicles-welcome {
         display: none;

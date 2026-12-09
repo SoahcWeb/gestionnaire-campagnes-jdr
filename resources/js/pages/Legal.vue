@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
-import { Bot, Database, GraduationCap, House, Scale } from "@lucide/vue";
-import { home } from "@/routes";
+import { Head, Link } from '@inertiajs/vue3';
+import { Bot, Database, GraduationCap, House, Scale } from '@lucide/vue';
+import { home } from '@/routes';
 
 const sections = [
-    { id: "mentions-legales", label: "Mentions légales", icon: Scale },
-    { id: "vos-donnees", label: "Vos données", icon: Database },
-    { id: "intelligence-artificielle", label: "Intelligence artificielle", icon: Bot },
+    { id: 'mentions-legales', label: 'Mentions légales', icon: Scale },
+    { id: 'vos-donnees', label: 'Vos données', icon: Database },
+    {
+        id: 'intelligence-artificielle',
+        label: 'Intelligence artificielle',
+        icon: Bot,
+    },
 ];
 </script>
 
@@ -26,7 +30,11 @@ const sections = [
             <div class="chronicles-ornament" aria-hidden="true">✧</div>
             <nav aria-label="Sommaire">
                 <Link :href="home()"><House aria-hidden="true" /> Accueil</Link>
-                <a v-for="section in sections" :key="section.id" :href="'#' + section.id">
+                <a
+                    v-for="section in sections"
+                    :key="section.id"
+                    :href="'#' + section.id"
+                >
                     <component :is="section.icon" aria-hidden="true" />
                     {{ section.label }}
                 </a>
@@ -58,24 +66,30 @@ const sections = [
             <p class="chronicles-legal-intro">
                 <GraduationCap aria-hidden="true" />
                 <span>
-                    Ce site est un projet gratuit réalisé par des étudiants de l’IFOSUP. Il ne
-                    représente pas une entreprise et ne vend aucun produit ou service.
+                    Ce site est un projet gratuit réalisé par des étudiants de
+                    l’IFOSUP. Il ne représente pas une entreprise et ne vend
+                    aucun produit ou service.
                 </span>
             </p>
 
             <section id="mentions-legales" class="space-y-3">
                 <h2><Scale aria-hidden="true" /> Mentions légales</h2>
                 <p>
-                    Équipe éditrice : les membres du groupe projet 2. Contact : adresse e-mail du
-                    groupe à compléter avant la mise en production.
+                    Équipe éditrice : les membres du groupe projet 2. Contact :
+                    adresse e-mail du groupe à compléter avant la mise en
+                    production.
                 </p>
             </section>
 
             <section id="vos-donnees" class="space-y-3">
                 <h2><Database aria-hidden="true" /> Vos données</h2>
-                <p>Le site utilise les informations suivantes pour fournir ses fonctions :</p>
+                <p>
+                    Le site utilise les informations suivantes pour fournir ses
+                    fonctions :
+                </p>
                 <p id="table-scroll-help" class="chronicles-table-help">
-                    Faites défiler le tableau horizontalement pour lire toutes les colonnes.
+                    Faites défiler le tableau horizontalement pour lire toutes
+                    les colonnes.
                 </p>
                 <div
                     class="chronicles-table"
@@ -84,7 +98,9 @@ const sections = [
                     aria-describedby="table-scroll-help"
                     tabindex="0"
                 >
-                    <table class="w-full min-w-[700px] border-collapse text-left text-sm">
+                    <table
+                        class="w-full min-w-[700px] border-collapse text-left text-sm"
+                    >
                         <thead>
                             <tr class="border-b">
                                 <th scope="col" class="p-2">Pourquoi</th>
@@ -97,54 +113,77 @@ const sections = [
                         <tbody>
                             <tr class="border-b align-top">
                                 <td class="p-2">Créer et gérer votre compte</td>
-                                <td class="p-2">Nom, e-mail, mot de passe haché</td>
-                                <td class="p-2">Fonctionnement du compte demandé par vous</td>
-                                <td class="p-2">Jusqu’à la suppression du compte</td>
-                                <td class="p-2">Application et base de données de l’hébergement</td>
+                                <td class="p-2">
+                                    Nom, e-mail, mot de passe haché
+                                </td>
+                                <td class="p-2">
+                                    Fonctionnement du compte demandé par vous
+                                </td>
+                                <td class="p-2">
+                                    Jusqu’à la suppression du compte
+                                </td>
+                                <td class="p-2">
+                                    Application et base de données de
+                                    l’hébergement
+                                </td>
                             </tr>
                             <tr class="border-b align-top">
                                 <td class="p-2">Gérer vos campagnes</td>
                                 <td class="p-2">
-                                    Noms, rôles, contextes, descriptions, quêtes, personnages et
-                                    notes de séance
+                                    Noms, rôles, contextes, descriptions,
+                                    quêtes, personnages et notes de séance
                                 </td>
                                 <td class="p-2">
-                                    Fonctionnement des campagnes demandé par leurs membres
+                                    Fonctionnement des campagnes demandé par
+                                    leurs membres
                                 </td>
                                 <td class="p-2">
-                                    Jusqu’à la suppression du contenu ou du compte. La suppression
-                                    d’un compte créateur peut être bloquée tant que sa campagne
+                                    Jusqu’à la suppression du contenu ou du
+                                    compte. La suppression d’un compte créateur
+                                    peut être bloquée tant que sa campagne
                                     existe.
                                 </td>
-                                <td class="p-2">Application et base de données de l’hébergement</td>
+                                <td class="p-2">
+                                    Application et base de données de
+                                    l’hébergement
+                                </td>
                             </tr>
                             <tr class="border-b align-top">
                                 <td class="p-2">Connexion et sécurité</td>
                                 <td class="p-2">
-                                    Cookie de session, cookie CSRF, données de session et jeton de
-                                    réinitialisation
+                                    Cookie de session, cookie CSRF, données de
+                                    session et jeton de réinitialisation
                                 </td>
                                 <td class="p-2">
-                                    Authentification demandée et sécurisation du service
+                                    Authentification demandée et sécurisation du
+                                    service
                                 </td>
                                 <td class="p-2">
-                                    Session : validité de 120 minutes d’inactivité par défaut. Jeton
-                                    de réinitialisation : 60 minutes.
+                                    Session : validité de 120 minutes
+                                    d’inactivité par défaut. Jeton de
+                                    réinitialisation : 60 minutes.
                                 </td>
                                 <td class="p-2">
-                                    Application et stockage de session de l’hébergement
+                                    Application et stockage de session de
+                                    l’hébergement
                                 </td>
                             </tr>
                             <tr class="align-top">
-                                <td class="p-2">Mémoriser l’apparence et l’état du menu</td>
                                 <td class="p-2">
-                                    Préférence d’apparence dans le stockage local et cookie
-                                    `appearance` ; cookie `sidebar_state`
+                                    Mémoriser l’apparence et l’état du menu
                                 </td>
-                                <td class="p-2">Préférences d’interface choisies par vous</td>
                                 <td class="p-2">
-                                    Cookie `appearance` : 365 jours. `sidebar_state` : 7 jours.
-                                    Préférence locale jusqu’à effacement du navigateur.
+                                    Préférence d’apparence dans le stockage
+                                    local et cookie `appearance` ; cookie
+                                    `sidebar_state`
+                                </td>
+                                <td class="p-2">
+                                    Préférences d’interface choisies par vous
+                                </td>
+                                <td class="p-2">
+                                    Cookie `appearance` : 365 jours.
+                                    `sidebar_state` : 7 jours. Préférence locale
+                                    jusqu’à effacement du navigateur.
                                 </td>
                                 <td class="p-2">Navigateur de l’utilisateur</td>
                             </tr>
@@ -152,19 +191,22 @@ const sections = [
                     </table>
                 </div>
                 <p>
-                    Les données sont stockées par le serveur et la base de données configurés pour
-                    le déploiement. Le dépôt ne précise pas le fournisseur ni la durée de
-                    conservation des sauvegardes. Aucun service externe de génération par IA n’est
-                    actuellement appelé par le code.
+                    Les données sont stockées par le serveur et la base de
+                    données configurés pour le déploiement. Le dépôt ne précise
+                    pas le fournisseur ni la durée de conservation des
+                    sauvegardes. Aucun service externe de génération par IA
+                    n’est actuellement appelé par le code.
                 </p>
                 <p>
-                    Vous pouvez modifier votre nom et votre adresse e-mail dans les paramètres, ou
-                    supprimer votre compte depuis la page de profil. La suppression du compte
-                    supprime aussi les données liées par des clés étrangères en cascade ; les
-                    campagnes dont vous êtes propriétaire peuvent empêcher cette suppression. Pour
-                    exercer vos droits ou poser une question, contactez le groupe à l’adresse
-                    indiquée dans les mentions légales. Vous pouvez consulter l’Autorité de
-                    protection des données belge pour connaître les modalités de plainte :
+                    Vous pouvez modifier votre nom et votre adresse e-mail dans
+                    les paramètres, ou supprimer votre compte depuis la page de
+                    profil. La suppression du compte supprime aussi les données
+                    liées par des clés étrangères en cascade ; les campagnes
+                    dont vous êtes propriétaire peuvent empêcher cette
+                    suppression. Pour exercer vos droits ou poser une question,
+                    contactez le groupe à l’adresse indiquée dans les mentions
+                    légales. Vous pouvez consulter l’Autorité de protection des
+                    données belge pour connaître les modalités de plainte :
                     <a
                         class="underline"
                         href="https://www.autoriteprotectiondonnees.be/citoyen/agir/introduire-une-plainte"
@@ -176,9 +218,10 @@ const sections = [
             <section id="intelligence-artificielle" class="space-y-3">
                 <h2><Bot aria-hidden="true" /> Intelligence artificielle</h2>
                 <p>
-                    Le projet prévoit une fonction de génération de quêtes par IA, mais cette
-                    fonction n’est pas encore disponible. Aucune conversation ni donnée n’est
-                    actuellement envoyée à un modèle d’IA.
+                    Le projet prévoit une fonction de génération de quêtes par
+                    IA, mais cette fonction n’est pas encore disponible. Aucune
+                    conversation ni donnée n’est actuellement envoyée à un
+                    modèle d’IA.
                 </p>
             </section>
         </main>

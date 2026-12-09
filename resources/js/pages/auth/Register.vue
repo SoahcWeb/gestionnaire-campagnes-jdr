@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { Form, Head } from "@inertiajs/vue3";
-import InputError from "@/components/InputError.vue";
-import PasswordInput from "@/components/PasswordInput.vue";
-import TextLink from "@/components/TextLink.vue";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
-import { login } from "@/routes";
-import { store } from "@/routes/register";
+import { Form, Head } from '@inertiajs/vue3';
+import InputError from '@/components/InputError.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
+import TextLink from '@/components/TextLink.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { login } from '@/routes';
+import { store } from '@/routes/register';
 
 defineProps<{
     passwordRules: string;
@@ -16,8 +16,8 @@ defineProps<{
 
 defineOptions({
     layout: {
-        title: "Inscription",
-        description: "Créez un compte pour organiser vos campagnes.",
+        title: 'Inscription',
+        description: 'Créez un compte pour organiser vos campagnes.',
     },
 });
 </script>
@@ -68,7 +68,9 @@ defineOptions({
                 <PasswordInput
                     id="password"
                     :aria-invalid="Boolean(errors.password)"
-                    :aria-describedby="errors.password ? 'password-error' : undefined"
+                    :aria-describedby="
+                        errors.password ? 'password-error' : undefined
+                    "
                     required
                     autocomplete="new-password"
                     name="password"
@@ -79,12 +81,16 @@ defineOptions({
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirmer le mot de passe</Label>
+                <Label for="password_confirmation"
+                    >Confirmer le mot de passe</Label
+                >
                 <PasswordInput
                     id="password_confirmation"
                     :aria-invalid="Boolean(errors.password_confirmation)"
                     :aria-describedby="
-                        errors.password_confirmation ? 'password_confirmation-error' : undefined
+                        errors.password_confirmation
+                            ? 'password_confirmation-error'
+                            : undefined
                     "
                     required
                     autocomplete="new-password"

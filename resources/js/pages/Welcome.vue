@@ -127,10 +127,7 @@ function closeMenuOnEscape() {
         </header>
 
         <main>
-            <section
-                class="landing-hero"
-                aria-labelledby="landing-title"
-            >
+            <section class="landing-hero" aria-labelledby="landing-title">
                 <img
                     class="public-illustration"
                     src="/images/landing/parchment-map-bg.png"
