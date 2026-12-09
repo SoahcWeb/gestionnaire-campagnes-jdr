@@ -127,13 +127,12 @@ function closeMenuOnEscape() {
         </header>
 
         <main>
-            <section
-                class="landing-hero"
-                aria-labelledby="landing-title"
-                style="
-                    --landing-hero-background: url('/images/landing/parchment-map-bg.png');
-                "
-            >
+            <section class="landing-hero" aria-labelledby="landing-title">
+                <img
+                    class="public-illustration"
+                    src="/images/landing/parchment-map-bg.png"
+                    alt=""
+                />
                 <div class="landing-shell landing-hero-grid">
                     <div class="landing-hero-copy">
                         <h1 id="landing-title">
@@ -206,10 +205,12 @@ function closeMenuOnEscape() {
                 class="landing-process"
                 aria-labelledby="landing-process-title"
                 tabindex="-1"
-                style="
-                    --landing-process-background: url('/images/landing/process-landscape-bg.png');
-                "
             >
+                <img
+                    class="public-illustration"
+                    src="/images/landing/process-landscape-bg.png"
+                    alt=""
+                />
                 <div class="landing-shell">
                     <h2
                         id="landing-process-title"
