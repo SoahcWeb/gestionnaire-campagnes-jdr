@@ -12,14 +12,20 @@ import type { NavItem } from '@/types';
 
 defineProps<{
     items: NavItem[];
+    label?: string;
 }>();
 
 const { isCurrentUrl } = useCurrentUrl();
 </script>
 
 <template>
-    <SidebarGroup class="px-2 py-0">
-        <SidebarGroupLabel>Platform</SidebarGroupLabel>
+    <SidebarGroup
+        class="px-2 py-0"
+        :class="{ 'dashboard-sidebar-nav': label }"
+        :role="label ? 'navigation' : undefined"
+        :aria-label="label"
+    >
+        <SidebarGroupLabel v-if="!label">Platform</SidebarGroupLabel>
         <SidebarMenu>
             <SidebarMenuItem v-for="item in items" :key="item.title">
                 <SidebarMenuButton

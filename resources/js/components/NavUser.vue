@@ -16,6 +16,8 @@ import {
 import UserInfo from '@/components/UserInfo.vue';
 import UserMenuContent from '@/components/UserMenuContent.vue';
 
+defineProps<{ inHeader?: boolean }>();
+
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const { isMobile, state } = useSidebar();
@@ -28,6 +30,11 @@ const { isMobile, state } = useSidebar();
                 <DropdownMenuTrigger as-child>
                     <SidebarMenuButton
                         size="lg"
+                        :aria-label="
+                            inHeader
+                                ? `Menu du compte de ${user.name}`
+                                : undefined
+                        "
                         class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                         data-test="sidebar-menu-button"
                     >
@@ -38,7 +45,7 @@ const { isMobile, state } = useSidebar();
                 <DropdownMenuContent
                     class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-lg"
                     :side="
-                        isMobile
+                        inHeader || isMobile
                             ? 'bottom'
                             : state === 'collapsed'
                               ? 'left'

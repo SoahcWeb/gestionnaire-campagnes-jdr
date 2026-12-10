@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { Form } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,24 +11,28 @@ type Quest = {
     title: string;
     summary: string | null;
     status: 'proposed' | 'saved';
+    save_url?: string;
 };
 
 const props = defineProps<{
     quests: Quest[];
-    canGenerate: boolean;
+    createUrl: string | null;
 }>();
 
 const history = computed(() =>
     props.quests.filter((quest) => quest.status === 'saved'),
 );
-const drafts = computed(() =>
-    props.quests.filter((quest) => quest.status === 'proposed'),
-);
+const forms = computed(() => [
+    ...(props.createUrl ? [{ action: props.createUrl, draft: null }] : []),
+    ...props.quests.flatMap((quest) =>
+        quest.save_url ? [{ action: quest.save_url, draft: quest }] : [],
+    ),
+]);
 </script>
 
 <template>
-    <section class="chronicles-card" aria-labelledby="quest-history">
-        <h2 id="quest-history">Historique des quêtes</h2>
+    <section class="chronicles-card scroll-mt-4" aria-labelledby="quetes">
+        <h2 id="quetes" tabindex="-1">Quêtes</h2>
         <p v-if="!history.length" class="chronicles-empty mt-4">
             Aucune quête enregistrée pour cette campagne.
         </p>
@@ -45,92 +51,57 @@ const drafts = computed(() =>
                 </p>
             </li>
         </ul>
-    </section>
-
-    <section
-        v-if="canGenerate"
-        class="chronicles-card"
-        aria-labelledby="quest-generation"
-    >
-        <h2 id="quest-generation">Générer une quête</h2>
-        <p id="quest-generation-status" class="chronicles-notice mt-3">
-            La génération IA est actuellement indisponible.
-        </p>
-        <form class="mt-5 grid gap-4" @submit.prevent>
-            <div class="grid gap-2">
-                <Label for="quest-objective">Objectif (requis)</Label>
-                <Input id="quest-objective" name="objective" required />
-            </div>
-            <div class="grid gap-2">
-                <Label for="quest-context">Contexte (requis)</Label>
-                <textarea
-                    id="quest-context"
-                    name="context"
-                    rows="4"
-                    required
-                    class="chronicles-textarea"
-                />
-            </div>
-            <div>
-                <Button
-                    type="submit"
-                    disabled
-                    aria-describedby="quest-generation-status"
-                    >Générer un brouillon</Button
-                >
-            </div>
-        </form>
-    </section>
-
-    <section
-        v-if="canGenerate"
-        class="chronicles-card"
-        aria-labelledby="quest-drafts"
-    >
-        <h2 id="quest-drafts">Brouillons de quête</h2>
-        <p id="quest-save-status" class="chronicles-notice mt-3">
-            L’enregistrement est indisponible. Les modifications de brouillon
-            restent sur cette page jusqu’à son rechargement.
-        </p>
-        <p v-if="!drafts.length" class="chronicles-empty mt-4">
-            Aucun brouillon disponible.
-        </p>
-        <ul v-else class="mt-4 divide-y">
-            <li v-for="draft in drafts" :key="draft.id" class="py-4">
-                <form class="grid gap-4" @submit.prevent>
-                    <div class="grid gap-2">
-                        <Label :for="'quest-title-' + draft.id"
-                            >Titre du brouillon</Label
-                        >
-                        <Input
-                            :id="'quest-title-' + draft.id"
-                            name="title"
-                            :default-value="draft.title"
-                            required
-                        />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label :for="'quest-summary-' + draft.id"
-                            >Résumé du brouillon</Label
-                        >
-                        <textarea
-                            :id="'quest-summary-' + draft.id"
-                            name="summary"
-                            :value="draft.summary ?? ''"
-                            rows="4"
-                            class="chronicles-textarea"
-                        />
-                    </div>
-                    <div>
-                        <Button
-                            type="submit"
-                            disabled
-                            aria-describedby="quest-save-status"
-                            >Enregistrer la quête</Button
-                        >
-                    </div>
-                </form>
-            </li>
-        </ul>
+        <div v-if="forms.length" class="mt-5 grid gap-5">
+            <p class="text-sm text-muted-foreground">
+                La génération IA est actuellement indisponible.
+            </p>
+            <Form
+                v-for="{ action, draft } in forms"
+                :key="action"
+                :action="action"
+                :method="draft ? 'put' : 'post'"
+                :error-bag="draft ? 'quest-' + draft.id : 'quest'"
+                :options="{ preserveScroll: true }"
+                reset-on-success
+                class="grid gap-3 border-t pt-4"
+                v-slot="{ errors, processing }"
+            >
+                <h3>{{ draft ? 'Brouillon de quête' : 'Nouvelle quête' }}</h3>
+                <div class="grid gap-2">
+                    <Label :for="'quest-title-' + (draft?.id ?? 'new')"
+                        >Titre</Label
+                    >
+                    <Input
+                        :id="'quest-title-' + (draft?.id ?? 'new')"
+                        name="title"
+                        :default-value="draft?.title"
+                        required
+                        maxlength="255"
+                        :aria-invalid="!!errors.title"
+                    />
+                    <InputError :message="errors.title" />
+                </div>
+                <div class="grid gap-2">
+                    <Label :for="'quest-summary-' + (draft?.id ?? 'new')"
+                        >Résumé</Label
+                    >
+                    <textarea
+                        :id="'quest-summary-' + (draft?.id ?? 'new')"
+                        name="summary"
+                        :value="draft?.summary ?? ''"
+                        rows="3"
+                        maxlength="10000"
+                        class="chronicles-textarea"
+                        :aria-invalid="!!errors.summary"
+                    />
+                    <InputError :message="errors.summary" />
+                </div>
+                <div>
+                    <Button type="submit" :disabled="processing"
+                        >Enregistrer la quête</Button
+                    >
+                </div>
+            </Form>
+        </div>
     </section>
 </template>

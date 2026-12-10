@@ -14,11 +14,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property string|null $context
  * @property string|null $description
+ * @property string|null $game_type
+ * @property string|null $frame
  * @property-read CampaignMembership $pivot
  */
-#[Fillable(['created_by', 'name', 'context', 'description'])]
+#[Fillable(['created_by', 'name', 'context', 'description', 'game_type', 'frame'])]
 class Campaign extends Model
 {
+    public const FRAMES = ['royal', 'forest', 'mountain', 'nautical'];
+
     /**
      * @return BelongsTo<User, $this>
      */
@@ -44,6 +48,18 @@ class Campaign extends Model
     public function quests(): HasMany
     {
         return $this->hasMany(Quest::class);
+    }
+
+    /** @return HasMany<CampaignPlace, $this> */
+    public function places(): HasMany
+    {
+        return $this->hasMany(CampaignPlace::class);
+    }
+
+    /** @return HasMany<CampaignNote, $this> */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(CampaignNote::class);
     }
 
     /**
