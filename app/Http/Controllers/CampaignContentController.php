@@ -65,6 +65,7 @@ class CampaignContentController extends Controller
         return back();
     }
 
+    /** @return array<string, mixed> */
     private function validateQuest(Request $request, string $bag): array
     {
         return $request->validateWithBag($bag, [
@@ -73,6 +74,7 @@ class CampaignContentController extends Controller
         ]);
     }
 
+    /** @return array<string, mixed> */
     private function validateNote(Request $request, string $bag): array
     {
         $validated = $request->validateWithBag($bag, [

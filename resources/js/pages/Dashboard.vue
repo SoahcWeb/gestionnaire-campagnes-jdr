@@ -22,36 +22,59 @@ defineProps<{
     <div class="chronicles dashboard-grimoire">
         <div
             class="dashboard-parchment"
-            style="background-image: url('/images/dashboard/parchment-dashboard-bg.png')"
+            style="
+                background-image: url('/images/dashboard/parchment-dashboard-bg.png');
+            "
         >
             <header class="dashboard-grimoire-heading">
                 <Compass class="dashboard-heading-compass" aria-hidden="true" />
                 <h1>Votre grimoire de campagne</h1>
                 <div class="chronicles-ornament" aria-hidden="true">✦</div>
-                <p>Vos mondes, vos héros, leurs aventures... réunis en un seul lieu.</p>
+                <p>
+                    Vos mondes, vos héros, leurs aventures... réunis en un seul
+                    lieu.
+                </p>
             </header>
 
-            <h2 id="campaign-list" class="dashboard-section-heading" tabindex="-1">
+            <h2
+                id="campaign-list"
+                class="dashboard-section-heading"
+                tabindex="-1"
+            >
                 <BookOpen aria-hidden="true" /> Campagnes en cours
             </h2>
 
             <div class="dashboard-overview">
                 <section aria-labelledby="campaign-list">
-                    <p v-if="!campaigns.length" class="dashboard-campaign-empty">
+                    <p
+                        v-if="!campaigns.length"
+                        class="dashboard-campaign-empty"
+                    >
                         Vous ne participez encore à aucune campagne.
                     </p>
                     <ul v-else class="dashboard-campaign-grid">
-                        <li v-for="campaign in campaigns" :key="campaign.id" class="min-w-0">
+                        <li
+                            v-for="campaign in campaigns"
+                            :key="campaign.id"
+                            class="min-w-0"
+                        >
                             <DashboardCampaignCard :campaign="campaign" />
                         </li>
                     </ul>
                 </section>
 
-                <aside class="dashboard-adventures" aria-labelledby="adventures-heading">
-                    <h2 id="adventures-heading"><Feather aria-hidden="true" /> Vos dernières aventures</h2>
+                <aside
+                    class="dashboard-adventures"
+                    aria-labelledby="adventures-heading"
+                >
+                    <h2 id="adventures-heading">
+                        <Feather aria-hidden="true" /> Vos dernières aventures
+                    </h2>
                     <div class="chronicles-ornament" aria-hidden="true">✦</div>
                     <section class="dashboard-adventure-entry">
-                        <h3><CalendarDays aria-hidden="true" /> Prochaine séance</h3>
+                        <h3>
+                            <CalendarDays aria-hidden="true" /> Prochaine séance
+                        </h3>
                         <p>Aucune séance à venir</p>
                     </section>
                     <div class="chronicles-ornament" aria-hidden="true">✦</div>

@@ -32,7 +32,12 @@ const props = defineProps<{
             save_url?: string;
         }[];
         places: { id: number; name: string; description: string | null }[];
-        notes: { id: number; public_text: string | null; private_text?: string | null; update_url?: string }[];
+        notes: {
+            id: number;
+            public_text: string | null;
+            private_text?: string | null;
+            update_url?: string;
+        }[];
         members: {
             id: number;
             name: string;
@@ -40,12 +45,15 @@ const props = defineProps<{
             role: 'game_master' | 'player';
         }[];
     };
-    contentActions: { createPlace: string | null; createNote: string | null; createQuest: string | null };
+    contentActions: {
+        createPlace: string | null;
+        createNote: string | null;
+        createQuest: string | null;
+    };
     permissions: {
         edit: boolean;
         invite: boolean;
         remove: boolean;
-
     };
 }>();
 
@@ -57,7 +65,9 @@ const role = computed(
         )?.role,
 );
 
-defineOptions({ layout: { breadcrumbs: [{ title: 'Campagnes', href: index() }] } });
+defineOptions({
+    layout: { breadcrumbs: [{ title: 'Campagnes', href: index() }] },
+});
 </script>
 
 <template>
@@ -92,7 +102,7 @@ defineOptions({ layout: { breadcrumbs: [{ title: 'Campagnes', href: index() }] }
                 </p>
             </section>
 
-            <section class="grid gap-4 scroll-mt-4" aria-labelledby="joueurs">
+            <section class="grid scroll-mt-4 gap-4" aria-labelledby="joueurs">
                 <h2 id="joueurs" tabindex="-1">Joueurs</h2>
                 <section v-if="permissions.invite" class="chronicles-card">
                     <h2 class="text-xl font-semibold">Inviter un joueur</h2>
@@ -113,7 +123,9 @@ defineOptions({ layout: { breadcrumbs: [{ title: 'Campagnes', href: index() }] }
                                 name="email"
                                 :aria-invalid="!!errors.email"
                                 :aria-describedby="
-                                    errors.email ? 'invite-email-error' : undefined
+                                    errors.email
+                                        ? 'invite-email-error'
+                                        : undefined
                                 "
                                 required
                                 autocomplete="email"
@@ -123,7 +135,10 @@ defineOptions({ layout: { breadcrumbs: [{ title: 'Campagnes', href: index() }] }
                                 :message="errors.email"
                             />
                         </div>
-                        <Button type="submit" class="sm:mt-6" :disabled="processing"
+                        <Button
+                            type="submit"
+                            class="sm:mt-6"
+                            :disabled="processing"
                             >Inviter</Button
                         >
                     </Form>
@@ -193,27 +208,67 @@ defineOptions({ layout: { breadcrumbs: [{ title: 'Campagnes', href: index() }] }
                 </section>
             </section>
 
-            <section class="chronicles-card scroll-mt-4" aria-labelledby="lieux">
+            <section
+                class="chronicles-card scroll-mt-4"
+                aria-labelledby="lieux"
+            >
                 <h2 id="lieux" tabindex="-1">Lieux</h2>
-                <p v-if="!campaign.places.length" class="chronicles-empty mt-4">Aucun lieu enregistré.</p>
+                <p v-if="!campaign.places.length" class="chronicles-empty mt-4">
+                    Aucun lieu enregistré.
+                </p>
                 <ul v-else class="mt-4 divide-y">
-                    <li v-for="place in campaign.places" :key="place.id" class="py-3 wrap-anywhere">
+                    <li
+                        v-for="place in campaign.places"
+                        :key="place.id"
+                        class="py-3 wrap-anywhere"
+                    >
                         <h3>{{ place.name }}</h3>
-                        <p v-if="place.description" class="whitespace-pre-wrap text-muted-foreground">{{ place.description }}</p>
+                        <p
+                            v-if="place.description"
+                            class="whitespace-pre-wrap text-muted-foreground"
+                        >
+                            {{ place.description }}
+                        </p>
                     </li>
                 </ul>
-                <Form v-if="contentActions.createPlace" :action="contentActions.createPlace" method="post" error-bag="place" :options="{ preserveScroll: true }" reset-on-success class="mt-5 grid gap-3 border-t pt-4" v-slot="{ errors, processing }">
+                <Form
+                    v-if="contentActions.createPlace"
+                    :action="contentActions.createPlace"
+                    method="post"
+                    error-bag="place"
+                    :options="{ preserveScroll: true }"
+                    reset-on-success
+                    class="mt-5 grid gap-3 border-t pt-4"
+                    v-slot="{ errors, processing }"
+                >
                     <div class="grid gap-2">
                         <Label for="place-name">Nom du lieu</Label>
-                        <Input id="place-name" name="name" required maxlength="120" :aria-invalid="!!errors.name" />
+                        <Input
+                            id="place-name"
+                            name="name"
+                            required
+                            maxlength="120"
+                            :aria-invalid="!!errors.name"
+                        />
                         <InputError :message="errors.name" />
                     </div>
                     <div class="grid gap-2">
                         <Label for="place-description">Description</Label>
-                        <textarea id="place-description" name="description" rows="3" maxlength="10000" class="chronicles-textarea" :aria-invalid="!!errors.description" />
+                        <textarea
+                            id="place-description"
+                            name="description"
+                            rows="3"
+                            maxlength="10000"
+                            class="chronicles-textarea"
+                            :aria-invalid="!!errors.description"
+                        />
                         <InputError :message="errors.description" />
                     </div>
-                    <div><Button type="submit" :disabled="processing">Ajouter le lieu</Button></div>
+                    <div>
+                        <Button type="submit" :disabled="processing"
+                            >Ajouter le lieu</Button
+                        >
+                    </div>
                 </Form>
             </section>
 
@@ -223,26 +278,50 @@ defineOptions({ layout: { breadcrumbs: [{ title: 'Campagnes', href: index() }] }
                 :create-url="contentActions.createQuest"
             />
 
-            <section class="chronicles-card" aria-labelledby="campaign-notes-heading">
+            <section
+                class="chronicles-card"
+                aria-labelledby="campaign-notes-heading"
+            >
                 <h2 id="campaign-notes-heading">Notes entre les séances</h2>
-                <p v-if="!campaign.notes.length" class="chronicles-empty mt-4">Aucune note disponible.</p>
+                <p v-if="!campaign.notes.length" class="chronicles-empty mt-4">
+                    Aucune note disponible.
+                </p>
                 <ul v-else class="mt-4 divide-y">
-                    <li v-for="note in campaign.notes" :key="note.id" class="py-4 wrap-anywhere">
+                    <li
+                        v-for="note in campaign.notes"
+                        :key="note.id"
+                        class="py-4 wrap-anywhere"
+                    >
                         <div v-if="note.public_text">
                             <h3 v-if="note.update_url">Partie publique</h3>
-                            <p class="whitespace-pre-wrap">{{ note.public_text }}</p>
+                            <p class="whitespace-pre-wrap">
+                                {{ note.public_text }}
+                            </p>
                         </div>
-                        <div v-if="note.update_url && note.private_text" class="chronicles-notice mt-2">
+                        <div
+                            v-if="note.update_url && note.private_text"
+                            class="chronicles-notice mt-2"
+                        >
                             <h3>Partie privée</h3>
-                            <p class="whitespace-pre-wrap">{{ note.private_text }}</p>
+                            <p class="whitespace-pre-wrap">
+                                {{ note.private_text }}
+                            </p>
                         </div>
                         <details v-if="note.update_url" class="mt-3">
-                            <summary class="mb-3 cursor-pointer">Modifier la note</summary>
-                            <CampaignNoteForm :action="note.update_url" :note="note" />
+                            <summary class="mb-3 cursor-pointer">
+                                Modifier la note
+                            </summary>
+                            <CampaignNoteForm
+                                :action="note.update_url"
+                                :note="note"
+                            />
                         </details>
                     </li>
                 </ul>
-                <div v-if="contentActions.createNote" class="mt-5 border-t pt-4">
+                <div
+                    v-if="contentActions.createNote"
+                    class="mt-5 border-t pt-4"
+                >
                     <CampaignNoteForm :action="contentActions.createNote" />
                 </div>
             </section>
@@ -328,7 +407,6 @@ defineOptions({ layout: { breadcrumbs: [{ title: 'Campagnes', href: index() }] }
                     </div>
                 </Form>
             </section>
-
         </div>
     </div>
 </template>

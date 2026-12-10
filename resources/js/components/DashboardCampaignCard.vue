@@ -35,7 +35,10 @@ const role = computed(() => {
         :title="campaign.name"
         class="campaign-folder"
     >
-        <CampaignArtwork :campaign-id="campaign.id" :frame-id="campaign.frame" />
+        <CampaignArtwork
+            :campaign-id="campaign.id"
+            :frame-id="campaign.frame"
+        />
         <div class="campaign-folder-copy">
             <h3>{{ campaign.name }}</h3>
             <dl>

@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
-    BookOpen, CalendarDays, Dices, FolderGit2, House, LibraryBig, Mountain,
-    Settings, Users,
+    BookOpen,
+    CalendarDays,
+    Dices,
+    FolderGit2,
+    House,
+    LibraryBig,
+    Mountain,
+    Settings,
+    Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -28,7 +35,12 @@ import type { NavItem } from '@/types';
 const page = usePage();
 const isDashboard = computed(() => page.component === 'Dashboard');
 const isCampaignList = computed(() => page.component === 'Campaigns/Index');
-const isChronicles = computed(() => isDashboard.value || isCampaignList.value || page.component === 'Campaigns/Show');
+const isChronicles = computed(
+    () =>
+        isDashboard.value ||
+        isCampaignList.value ||
+        page.component === 'Campaigns/Show',
+);
 const { setOpenMobile } = useSidebar();
 
 const campaign = computed(() => {
@@ -87,9 +99,16 @@ const footerNavItems: NavItem[] = [
                             @click="setOpenMobile(false)"
                         >
                             <template v-if="isChronicles">
-                                <img src="/images/landing/logo-dragon.png" alt="" class="dashboard-sidebar-logo" />
+                                <img
+                                    src="/images/landing/logo-dragon.png"
+                                    alt=""
+                                    class="dashboard-sidebar-logo"
+                                />
                                 <span>Chroniques</span>
-                                <small>Gestionnaire de campagnes<br />de jeu de rôle</small>
+                                <small
+                                    >Gestionnaire de campagnes<br />de jeu de
+                                    rôle</small
+                                >
                             </template>
                             <AppLogo v-else />
                         </Link>
@@ -99,48 +118,111 @@ const footerNavItems: NavItem[] = [
         </SidebarHeader>
 
         <SidebarContent>
-            <nav aria-label="Navigation principale" class="dashboard-sidebar-nav">
-                <div v-if="isChronicles" class="chronicles-ornament" aria-hidden="true">✦</div>
+            <nav
+                aria-label="Navigation principale"
+                class="dashboard-sidebar-nav"
+            >
+                <div
+                    v-if="isChronicles"
+                    class="chronicles-ornament"
+                    aria-hidden="true"
+                >
+                    ✦
+                </div>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child :is-active="isDashboard" tooltip="Accueil">
-                            <Link :href="dashboard()" :aria-current="isDashboard ? 'page' : undefined" @click="setOpenMobile(false)">
-                                <House aria-hidden="true" /> <span>Accueil</span>
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="isDashboard"
+                            tooltip="Accueil"
+                        >
+                            <Link
+                                :href="dashboard()"
+                                :aria-current="isDashboard ? 'page' : undefined"
+                                @click="setOpenMobile(false)"
+                            >
+                                <House aria-hidden="true" />
+                                <span>Accueil</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child :is-active="isCampaignList || !!campaign" tooltip="Campagnes">
-                            <Link :href="index()" :aria-current="isCampaignList ? 'page' : undefined" @click="setOpenMobile(false)">
-                                <LibraryBig aria-hidden="true" /> <span>Campagnes</span>
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="isCampaignList || !!campaign"
+                            tooltip="Campagnes"
+                        >
+                            <Link
+                                :href="index()"
+                                :aria-current="
+                                    isCampaignList ? 'page' : undefined
+                                "
+                                @click="setOpenMobile(false)"
+                            >
+                                <LibraryBig aria-hidden="true" />
+                                <span>Campagnes</span>
                             </Link>
                         </SidebarMenuButton>
                         <SidebarMenuSub v-if="campaign">
-                            <SidebarMenuSubItem v-for="item in campaignSections" :key="item.title">
+                            <SidebarMenuSubItem
+                                v-for="item in campaignSections"
+                                :key="item.title"
+                            >
                                 <a
-                                    :href="show.url(campaign.id) + '#' + item.anchor"
+                                    :href="
+                                        show.url(campaign.id) +
+                                        '#' +
+                                        item.anchor
+                                    "
                                     class="dashboard-sidebar-unavailable rounded-sm hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                                     @click="setOpenMobile(false)"
                                 >
-                                    <component :is="item.icon" aria-hidden="true" /> {{ item.title }}
+                                    <component
+                                        :is="item.icon"
+                                        aria-hidden="true"
+                                    />
+                                    {{ item.title }}
                                 </a>
                             </SidebarMenuSubItem>
                         </SidebarMenuSub>
                     </SidebarMenuItem>
-                    <SidebarMenuItem v-for="item in unavailableSections" :key="item.title" class="group-data-[collapsible=icon]:hidden">
-                        <span class="dashboard-sidebar-unavailable" aria-disabled="true">
-                            <component :is="item.icon" aria-hidden="true" /> {{ item.title }}
+                    <SidebarMenuItem
+                        v-for="item in unavailableSections"
+                        :key="item.title"
+                        class="group-data-[collapsible=icon]:hidden"
+                    >
+                        <span
+                            class="dashboard-sidebar-unavailable"
+                            aria-disabled="true"
+                        >
+                            <component :is="item.icon" aria-hidden="true" />
+                            {{ item.title }}
                         </span>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
                         <SidebarMenuButton as-child tooltip="Paramètres">
-                            <Link :href="edit()" :aria-current="page.component === 'settings/Profile' ? 'page' : undefined" @click="setOpenMobile(false)">
-                                <Settings aria-hidden="true" /> <span>Paramètres</span>
+                            <Link
+                                :href="edit()"
+                                :aria-current="
+                                    page.component === 'settings/Profile'
+                                        ? 'page'
+                                        : undefined
+                                "
+                                @click="setOpenMobile(false)"
+                            >
+                                <Settings aria-hidden="true" />
+                                <span>Paramètres</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
-                <div v-if="isChronicles" class="chronicles-ornament" aria-hidden="true">✦</div>
+                <div
+                    v-if="isChronicles"
+                    class="chronicles-ornament"
+                    aria-hidden="true"
+                >
+                    ✦
+                </div>
             </nav>
         </SidebarContent>
 

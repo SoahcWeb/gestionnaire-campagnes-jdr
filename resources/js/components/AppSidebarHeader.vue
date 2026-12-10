@@ -16,7 +16,12 @@ withDefaults(
 );
 const page = usePage();
 const isDashboard = computed(() => page.component === 'Dashboard');
-const isChronicles = computed(() => isDashboard.value || page.component.startsWith('Campaigns/') && page.component !== 'Campaigns/Forbidden');
+const isChronicles = computed(
+    () =>
+        isDashboard.value ||
+        (page.component.startsWith('Campaigns/') &&
+            page.component !== 'Campaigns/Forbidden'),
+);
 </script>
 
 <template>

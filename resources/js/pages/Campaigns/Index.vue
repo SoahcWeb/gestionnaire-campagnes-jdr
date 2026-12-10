@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Compass, Feather, Layers, Mountain, ScrollText, Sparkles } from '@lucide/vue';
+import {
+    ArrowRight,
+    Compass,
+    Feather,
+    Layers,
+    Mountain,
+    ScrollText,
+    Sparkles,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import CampaignArtwork from '@/components/CampaignArtwork.vue';
 import InputError from '@/components/InputError.vue';
@@ -23,21 +31,31 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
     <div class="chronicles chronicles-workspace campaigns-page">
         <div
             class="dashboard-parchment campaigns-parchment"
-            style="background-image: url('/images/dashboard/parchment-dashboard-bg.png')"
+            style="
+                background-image: url('/images/dashboard/parchment-dashboard-bg.png');
+            "
         >
             <header class="dashboard-grimoire-heading">
                 <Compass class="dashboard-heading-compass" aria-hidden="true" />
                 <h1>Votre grimoire de campagne</h1>
                 <div class="chronicles-ornament" aria-hidden="true">✦</div>
-                <p>Vos mondes, vos héros, leurs aventures... réunis en un seul lieu.</p>
+                <p>
+                    Vos mondes, vos héros, leurs aventures... réunis en un seul
+                    lieu.
+                </p>
             </header>
 
-            <div class="campaigns-columns" :class="{ 'campaigns-columns--listing': !canCreate }">
+            <div
+                class="campaigns-columns"
+                :class="{ 'campaigns-columns--listing': !canCreate }"
+            >
                 <section
                     v-if="canCreate"
                     class="campaign-scroll"
                     aria-labelledby="create-heading"
-                    style="background-image: url('/images/dashboard/campaign-form-scroll.png')"
+                    style="
+                        background-image: url('/images/dashboard/campaign-form-scroll.png');
+                    "
                 >
                     <h2 id="create-heading">Créer une campagne</h2>
                     <div class="chronicles-ornament" aria-hidden="true">✦</div>
@@ -45,45 +63,79 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
                     <Form
                         v-bind="store.form()"
                         class="campaign-form"
-                        :options="{ preserveScroll: 'errors', preserveState: 'errors' }"
+                        :options="{
+                            preserveScroll: 'errors',
+                            preserveState: 'errors',
+                        }"
                         reset-on-success
                         v-slot="{ errors, processing }"
                     >
-                        <p v-if="Object.keys(errors).length" role="alert" class="text-sm font-medium text-red-800">
+                        <p
+                            v-if="Object.keys(errors).length"
+                            role="alert"
+                            class="text-sm font-medium text-red-800"
+                        >
                             Vérifiez les champs signalés.
                         </p>
 
                         <div class="grid gap-1">
-                            <Label for="campaign-name"><Feather aria-hidden="true" /> Nom de la campagne</Label>
+                            <Label for="campaign-name"
+                                ><Feather aria-hidden="true" /> Nom de la
+                                campagne</Label
+                            >
                             <Input
                                 id="campaign-name"
                                 name="name"
                                 required
                                 maxlength="120"
                                 :aria-invalid="!!errors.name"
-                                :aria-describedby="errors.name ? 'campaign-name-error' : undefined"
+                                :aria-describedby="
+                                    errors.name
+                                        ? 'campaign-name-error'
+                                        : undefined
+                                "
                             />
-                            <InputError id="campaign-name-error" :message="errors.name" />
+                            <InputError
+                                id="campaign-name-error"
+                                :message="errors.name"
+                            />
                         </div>
 
                         <div class="grid gap-1">
-                            <Label for="campaign-game-type"><Layers aria-hidden="true" /> Style de jeu</Label>
+                            <Label for="campaign-game-type"
+                                ><Layers aria-hidden="true" /> Style de
+                                jeu</Label
+                            >
                             <select
                                 id="campaign-game-type"
                                 name="game_type"
                                 required
                                 :aria-invalid="!!errors.game_type"
-                                :aria-describedby="errors.game_type ? 'campaign-game-type-error' : undefined"
+                                :aria-describedby="
+                                    errors.game_type
+                                        ? 'campaign-game-type-error'
+                                        : undefined
+                                "
                             >
-                                <option v-for="gameType in gameTypes" :key="gameType" :value="gameType">
+                                <option
+                                    v-for="gameType in gameTypes"
+                                    :key="gameType"
+                                    :value="gameType"
+                                >
                                     {{ gameType }}
                                 </option>
                             </select>
-                            <InputError id="campaign-game-type-error" :message="errors.game_type" />
+                            <InputError
+                                id="campaign-game-type-error"
+                                :message="errors.game_type"
+                            />
                         </div>
 
                         <div class="grid gap-1">
-                            <Label for="campaign-context"><ScrollText aria-hidden="true" /> Informations utiles pour la création</Label>
+                            <Label for="campaign-context"
+                                ><ScrollText aria-hidden="true" /> Informations
+                                utiles pour la création</Label
+                            >
                             <textarea
                                 id="campaign-context"
                                 name="context"
@@ -91,14 +143,25 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
                                 maxlength="10000"
                                 placeholder="Décrivez le contexte, l’ambiance, les thèmes et les enjeux de la campagne."
                                 :aria-invalid="!!errors.context"
-                                :aria-describedby="errors.context ? 'campaign-context-error' : undefined"
+                                :aria-describedby="
+                                    errors.context
+                                        ? 'campaign-context-error'
+                                        : undefined
+                                "
                             />
-                            <InputError id="campaign-context-error" :message="errors.context" />
+                            <InputError
+                                id="campaign-context-error"
+                                :message="errors.context"
+                            />
                         </div>
 
                         <details :open="errors.description ? true : undefined">
-                            <summary class="cursor-pointer text-sm">Description (facultative)</summary>
-                            <Label for="campaign-description" class="sr-only">Description de la campagne</Label>
+                            <summary class="cursor-pointer text-sm">
+                                Description (facultative)
+                            </summary>
+                            <Label for="campaign-description" class="sr-only"
+                                >Description de la campagne</Label
+                            >
                             <textarea
                                 id="campaign-description"
                                 name="description"
@@ -106,35 +169,72 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
                                 rows="2"
                                 maxlength="10000"
                                 :aria-invalid="!!errors.description"
-                                :aria-describedby="errors.description ? 'campaign-description-error' : undefined"
+                                :aria-describedby="
+                                    errors.description
+                                        ? 'campaign-description-error'
+                                        : undefined
+                                "
                             />
-                            <InputError id="campaign-description-error" :message="errors.description" />
+                            <InputError
+                                id="campaign-description-error"
+                                :message="errors.description"
+                            />
                         </details>
 
-                        <Button type="submit" class="campaign-submit" :disabled="processing">
+                        <Button
+                            type="submit"
+                            class="campaign-submit"
+                            :disabled="processing"
+                        >
                             <Sparkles aria-hidden="true" />
-                            {{ processing ? 'Création en cours…' : 'Créer la campagne' }}
+                            {{
+                                processing
+                                    ? 'Création en cours…'
+                                    : 'Créer la campagne'
+                            }}
                         </Button>
                     </Form>
                 </section>
 
-                <section class="campaign-list" aria-labelledby="campaign-list-heading">
+                <section
+                    class="campaign-list"
+                    aria-labelledby="campaign-list-heading"
+                >
                     <div class="campaign-list-heading">
-                        <span class="campaign-list-ribbon" aria-hidden="true"><Mountain /></span>
+                        <span class="campaign-list-ribbon" aria-hidden="true"
+                            ><Mountain
+                        /></span>
                         <div>
-                            <h2 id="campaign-list-heading">Campagnes en cours</h2>
-                            <div class="chronicles-ornament" aria-hidden="true">✦</div>
+                            <h2 id="campaign-list-heading">
+                                Campagnes en cours
+                            </h2>
+                            <div class="chronicles-ornament" aria-hidden="true">
+                                ✦
+                            </div>
                         </div>
                     </div>
                     <p v-if="!campaigns.length" class="campaign-list-empty">
                         Vous n’avez encore créé aucune campagne.
                     </p>
                     <ul v-else class="grid gap-3">
-                        <li v-for="campaign in campaigns" :key="campaign.id" class="min-w-0">
-                            <Link :href="show(campaign.id)" class="campaign-row">
-                                <CampaignArtwork :campaign-id="campaign.id" :frame-id="campaign.frame" />
+                        <li
+                            v-for="campaign in campaigns"
+                            :key="campaign.id"
+                            class="min-w-0"
+                        >
+                            <Link
+                                :href="show(campaign.id)"
+                                class="campaign-row"
+                            >
+                                <CampaignArtwork
+                                    :campaign-id="campaign.id"
+                                    :frame-id="campaign.frame"
+                                />
                                 <span>{{ campaign.name }}</span>
-                                <ArrowRight class="campaign-row-arrow" aria-hidden="true" />
+                                <ArrowRight
+                                    class="campaign-row-arrow"
+                                    aria-hidden="true"
+                                />
                             </Link>
                         </li>
                     </ul>
@@ -239,7 +339,9 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
     border-radius: 0.45rem;
     background: linear-gradient(#f5cc78, #c28631);
     color: #2d1708;
-    box-shadow: inset 0 0 0 2px #ffe4a8, 0 3px 4px #59370d60;
+    box-shadow:
+        inset 0 0 0 2px #ffe4a8,
+        0 3px 4px #59370d60;
     font-size: 1rem;
     font-weight: 700;
     white-space: normal;

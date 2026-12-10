@@ -6,7 +6,11 @@ import { Label } from '@/components/ui/label';
 
 defineProps<{
     action: string;
-    note?: { id: number; public_text: string | null; private_text?: string | null };
+    note?: {
+        id: number;
+        public_text: string | null;
+        private_text?: string | null;
+    };
 }>();
 </script>
 
@@ -21,7 +25,9 @@ defineProps<{
         v-slot="{ errors, processing }"
     >
         <div class="grid gap-2">
-            <Label :for="'note-public-' + (note?.id ?? 'new')">Partie publique</Label>
+            <Label :for="'note-public-' + (note?.id ?? 'new')"
+                >Partie publique</Label
+            >
             <textarea
                 :id="'note-public-' + (note?.id ?? 'new')"
                 name="public_text"
@@ -34,7 +40,9 @@ defineProps<{
             <InputError :message="errors.public_text" />
         </div>
         <div class="grid gap-2">
-            <Label :for="'note-private-' + (note?.id ?? 'new')">Partie privée du maître de jeu</Label>
+            <Label :for="'note-private-' + (note?.id ?? 'new')"
+                >Partie privée du maître de jeu</Label
+            >
             <textarea
                 :id="'note-private-' + (note?.id ?? 'new')"
                 name="private_text"

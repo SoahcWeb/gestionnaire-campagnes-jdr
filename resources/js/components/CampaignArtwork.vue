@@ -14,16 +14,33 @@ const covers = [
 ] as const;
 
 const frames = [
-    { id: 'royal', src: '/images/dashboard/campaign-frames/campaign-frame-royal.png', width: 1586 },
-    { id: 'forest', src: '/images/dashboard/campaign-frames/campaign-frame-forest.png', width: 1586 },
-    { id: 'mountain', src: '/images/dashboard/campaign-frames/campaign-frame-mountain.png', width: 1585 },
-    { id: 'nautical', src: '/images/dashboard/campaign-frames/campaign-frame-nautical.png', width: 1585 },
+    {
+        id: 'royal',
+        src: '/images/dashboard/campaign-frames/campaign-frame-royal.png',
+        width: 1586,
+    },
+    {
+        id: 'forest',
+        src: '/images/dashboard/campaign-frames/campaign-frame-forest.png',
+        width: 1586,
+    },
+    {
+        id: 'mountain',
+        src: '/images/dashboard/campaign-frames/campaign-frame-mountain.png',
+        width: 1585,
+    },
+    {
+        id: 'nautical',
+        src: '/images/dashboard/campaign-frames/campaign-frame-nautical.png',
+        width: 1585,
+    },
 ] as const;
 
 const coverIndex = computed(() => (props.campaignId - 1) % covers.length);
-const frame = computed(() =>
-    frames.find(({ id }) => id === props.frameId) ??
-    frames[(props.campaignId - 1) % frames.length],
+const frame = computed(
+    () =>
+        frames.find(({ id }) => id === props.frameId) ??
+        frames[(props.campaignId - 1) % frames.length],
 );
 </script>
 

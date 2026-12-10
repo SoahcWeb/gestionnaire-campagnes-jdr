@@ -30,7 +30,11 @@ const { isMobile, state } = useSidebar();
                 <DropdownMenuTrigger as-child>
                     <SidebarMenuButton
                         size="lg"
-                        :aria-label="inHeader ? `Menu du compte de ${user.name}` : undefined"
+                        :aria-label="
+                            inHeader
+                                ? `Menu du compte de ${user.name}`
+                                : undefined
+                        "
                         class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                         data-test="sidebar-menu-button"
                     >
