@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\CampaignContentController;
 use App\Http\Controllers\CampaignMemberController;
 use Illuminate\Support\Facades\Route;
 
@@ -10,9 +11,15 @@ Route::inertia('/mentions-legales', 'Legal')->name('legal');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [CampaignController::class, 'index'])->name('dashboard');
 
+    Route::get('campaigns', [CampaignController::class, 'listing'])->name('campaigns.index');
     Route::post('campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
     Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
     Route::post('campaigns/{campaign}/quests/generate', [CampaignController::class, 'generateQuest'])->name('campaigns.quests.generate');
+    Route::post('campaigns/{campaign}/quests', [CampaignContentController::class, 'storeQuest'])->name('campaigns.quests.store');
+    Route::put('campaigns/{campaign}/quests/{quest}', [CampaignContentController::class, 'saveQuest'])->whereNumber('quest')->name('campaigns.quests.save');
+    Route::post('campaigns/{campaign}/places', [CampaignContentController::class, 'storePlace'])->name('campaigns.places.store');
+    Route::post('campaigns/{campaign}/notes', [CampaignContentController::class, 'storeNote'])->name('campaigns.notes.store');
+    Route::put('campaigns/{campaign}/notes/{note}', [CampaignContentController::class, 'updateNote'])->whereNumber('note')->name('campaigns.notes.update');
     Route::put('campaigns/{campaign}', [CampaignController::class, 'update'])->name('campaigns.update');
     Route::post('campaigns/{campaign}/members', [CampaignMemberController::class, 'store'])->name('campaigns.members.store');
     Route::delete('campaigns/{campaign}/members/{member}', [CampaignMemberController::class, 'destroy'])->name('campaigns.members.destroy');

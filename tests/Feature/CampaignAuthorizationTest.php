@@ -23,9 +23,8 @@ class CampaignAuthorizationTest extends TestCase
             'description' => 'Une aventure.',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
-
         $campaign = Campaign::query()->where('name', 'La campagne')->firstOrFail();
+        $response->assertRedirect(route('campaigns.show', $campaign));
 
         $this->assertSame($creator->getKey(), $campaign->created_by);
         $this->assertDatabaseHas('campaign_user', [
@@ -209,6 +208,56 @@ class CampaignAuthorizationTest extends TestCase
         $this->actingAs($outsider)
             ->get(route('campaigns.show', $campaign))
             ->assertForbidden();
+    }
+
+    public function test_only_the_campaign_game_master_receives_private_note_content(): void
+    {
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+
+        $this->actingAs($gameMaster)->post(route('campaigns.notes.store', $campaign), [
+            'public_text' => 'Résumé public',
+            'private_text' => 'Secret réservé au maître de jeu',
+        ])->assertRedirect();
+        $campaign->notes()->create(['private_text' => 'Entrée entièrement privée']);
+        $note = $campaign->notes()->whereNotNull('public_text')->firstOrFail();
+
+        $this->get(route('campaigns.show', $campaign))->assertInertia(fn (Assert $page) => $page
+            ->where('campaign.notes.1.private_text', 'Secret réservé au maître de jeu'));
+
+        $this->actingAs($player)->get(route('campaigns.show', $campaign))
+            ->assertDontSee('Secret réservé au maître de jeu')
+            ->assertDontSee('Entrée entièrement privée')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('campaign.notes', 1)
+                ->where('campaign.notes.0.public_text', 'Résumé public')
+                ->missing('campaign.notes.0.private_text')
+                ->missing('campaign.notes.0.update_url'));
+
+        $this->put(route('campaigns.notes.update', [$campaign, $note]), [
+            'public_text' => 'Modification interdite',
+        ])->assertForbidden();
+    }
+
+    public function test_campaign_content_writes_require_the_campaign_game_master_and_scope_nested_ids(): void
+    {
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+        [$otherCampaign] = $this->campaignWithMembers();
+        $otherNote = $otherCampaign->notes()->create(['private_text' => 'Autre campagne']);
+        $otherQuest = $otherCampaign->quests()->create(['title' => 'Autre quête', 'status' => 'proposed']);
+
+        $this->actingAs($player)
+            ->post(route('campaigns.places.store', $campaign), ['name' => 'Lieu interdit'])->assertForbidden();
+        $this->post(route('campaigns.quests.store', $campaign), ['title' => 'Quête interdite'])->assertForbidden();
+        $this->post(route('campaigns.notes.store', $campaign), ['public_text' => 'Note interdite'])->assertForbidden();
+
+        $this->actingAs($gameMaster)
+            ->post(route('campaigns.places.store', $campaign), ['name' => 'Un lieu'])->assertRedirect();
+        $this->post(route('campaigns.quests.store', $campaign), ['title' => 'Une quête'])->assertRedirect();
+        $this->put(route('campaigns.notes.update', [$campaign, $otherNote]), ['public_text' => 'Intrusion'])->assertNotFound();
+        $this->put(route('campaigns.quests.save', [$campaign, $otherQuest]), ['title' => 'Intrusion'])->assertNotFound();
+
+        $this->assertDatabaseHas('campaign_places', ['campaign_id' => $campaign->id, 'name' => 'Un lieu']);
+        $this->assertDatabaseHas('quests', ['campaign_id' => $campaign->id, 'title' => 'Une quête', 'status' => 'saved']);
     }
 
     public function test_missing_campaigns_return_not_found(): void
