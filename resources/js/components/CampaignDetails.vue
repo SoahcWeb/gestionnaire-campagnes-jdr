@@ -25,7 +25,15 @@ defineProps<{
         </div>
         <div v-if="campaign.status">
             <dt>Statut</dt>
-            <dd>{{ campaign.status }}</dd>
+            <dd>
+                {{
+                    campaign.status === 'active'
+                        ? 'Active'
+                        : campaign.status === 'archived'
+                          ? 'Archivée'
+                          : campaign.status
+                }}
+            </dd>
         </div>
         <div v-if="role">
             <Crown v-if="playerCount !== undefined" aria-hidden="true" />

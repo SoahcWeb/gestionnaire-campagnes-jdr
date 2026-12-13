@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CampaignRole;
+use App\Exceptions\QuestGenerationException;
 use App\Http\Requests\CampaignSettingsRequest;
 use App\Models\Campaign;
+use App\Models\Quest;
+use App\Services\QuestDraftGenerator;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +33,9 @@ class CampaignController extends Controller
                 'id' => $campaign->id,
                 'name' => $campaign->name,
                 'description' => $campaign->description,
-                'role' => $campaign->pivot->role,
                 'game_type' => $campaign->game_type,
+                'status' => $campaign->status,
+                'role' => $campaign->pivot->role,
                 'frame' => $campaign->frame,
                 'members_count' => $campaign->members_count,
             ]);
@@ -54,19 +59,23 @@ class CampaignController extends Controller
         ]);
     }
 
-    public function show(Campaign $campaign, string $section = 'overview'): InertiaResponse
+    public function show(Request $request, Campaign $campaign, string $section = 'overview'): InertiaResponse
     {
         Gate::authorize('view', $campaign);
 
         $campaign->load('members');
         $canEdit = Gate::allows('update', $campaign);
         $canGenerateQuest = Gate::allows('generateQuest', $campaign);
+        $questGenerationEnabled = (bool) config('services.quest_ai.enabled')
+            && filled(config('ai.providers.openrouter.key'));
         $quests = $campaign->quests()
             ->whereIn('status', $canGenerateQuest && $section === 'quests' ? ['proposed', 'saved'] : ['saved'])
             ->latest('id')
             ->get($canGenerateQuest && $section === 'quests'
-                ? ['id', 'title', 'summary', 'status', 'details']
-                : ['id', 'title', 'summary', 'status']);
+                ? ['id', 'campaign_id', 'title', 'summary', 'status', 'details']
+                : ['id', 'campaign_id', 'title', 'summary', 'status'])
+            ->filter(fn (Quest $quest): bool => Gate::allows('viewQuest', [$campaign, $quest]))
+            ->values();
         // Select private text only for a campaign master. Private-only entries
         // are also absent from the participant's response.
         $notes = $campaign->notes()->latest('id');
@@ -83,6 +92,7 @@ class CampaignController extends Controller
                 'description' => $campaign->description,
                 'context' => $campaign->context,
                 'game_type' => $campaign->game_type,
+                'status' => $campaign->status,
                 'settings' => $canEdit && $section === 'overview' ? $campaign->settings : null,
                 'map_mode' => $campaign->settings['map_mode'] ?? null,
                 'map_url' => $campaign->map_path
@@ -95,6 +105,9 @@ class CampaignController extends Controller
                     $data = $quest->toArray();
                     if ($canGenerateQuest && $quest->status === 'proposed') {
                         $data['save_url'] = route('campaigns.quests.save', [$campaign, $quest], false);
+                    }
+                    if ($canGenerateQuest && $quest->status === 'saved') {
+                        $data['update_url'] = route('campaigns.quests.update', [$campaign, $quest], false);
                     }
 
                     return $data;
@@ -110,6 +123,9 @@ class CampaignController extends Controller
 
                         return $data;
                     }),
+                'questDraft' => $canGenerateQuest
+                    ? $request->session()->get('questDraft')
+                    : null,
                 'members' => $campaign->members->map(fn ($member): array => [
                     'id' => $member->id,
                     'name' => $member->name,
@@ -124,6 +140,7 @@ class CampaignController extends Controller
                 'invite' => Gate::allows('invite', $campaign),
                 'remove' => Gate::allows('invite', $campaign),
                 'generate_quest' => $canGenerateQuest,
+                'quest_generation_enabled' => $canGenerateQuest && $questGenerationEnabled,
             ],
             'contentActions' => [
                 'createPlace' => $canEdit ? route('campaigns.places.store', $campaign, false) : null,
@@ -221,11 +238,80 @@ class CampaignController extends Controller
         return $saved;
     }
 
-    public function generateQuest(Campaign $campaign): never
-    {
+    public function generateQuest(
+        Request $request,
+        Campaign $campaign,
+        QuestDraftGenerator $generator,
+    ): JsonResponse|RedirectResponse {
         Gate::authorize('generateQuest', $campaign);
 
-        abort(501, 'La génération de quête n’est pas encore disponible.');
+        $validated = $request->validate([
+            'objective' => ['required', 'string', 'max:1000'],
+            'context' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        try {
+            $draft = $generator->generate(
+                $validated['objective'],
+                $validated['context'] ?? null,
+            );
+        } catch (QuestGenerationException $exception) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], $exception->statusCode);
+            }
+
+            return back()->withErrors(['generation' => $exception->getMessage()]);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['draft' => $draft]);
+        }
+
+        return back()->with('questDraft', $draft);
+    }
+
+    public function storeQuest(Request $request, Campaign $campaign): RedirectResponse
+    {
+        Gate::authorize('saveQuest', $campaign);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'summary' => ['nullable', 'string', 'max:10000'],
+        ]);
+
+        $campaign->quests()->create([
+            ...$validated,
+            'status' => 'saved',
+        ]);
+
+        return back();
+    }
+
+    public function updateQuest(Request $request, Campaign $campaign, Quest $quest): RedirectResponse
+    {
+        Gate::authorize('updateQuest', [$campaign, $quest]);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'summary' => ['nullable', 'string', 'max:10000'],
+        ]);
+
+        $quest->update($validated);
+
+        return back();
+    }
+
+    public function showQuest(Campaign $campaign, Quest $quest): JsonResponse
+    {
+        Gate::authorize('viewQuest', [$campaign, $quest]);
+
+        return response()->json([
+            'id' => $quest->id,
+            'campaign_id' => $quest->campaign_id,
+            'title' => $quest->title,
+            'summary' => $quest->summary,
+            'status' => $quest->status,
+        ]);
     }
 
     public function destroy(Campaign $campaign): RedirectResponse

@@ -23,6 +23,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('campaigns/{campaign}/quests/generate', [CampaignController::class, 'generateQuest'])->name('campaigns.quests.generate');
     Route::post('campaigns/{campaign}/quests', [CampaignContentController::class, 'storeQuest'])->name('campaigns.quests.store');
     Route::put('campaigns/{campaign}/quests/{quest}', [CampaignContentController::class, 'saveQuest'])->whereNumber('quest')->name('campaigns.quests.save');
+    Route::get('campaigns/{campaign}/quests/{quest}', [CampaignController::class, 'showQuest'])->whereNumber('quest')->name('campaigns.quests.show');
+    Route::put('campaigns/{campaign}/quests/{quest}/edit', [CampaignController::class, 'updateQuest'])->whereNumber('quest')->name('campaigns.quests.update');
     Route::post('campaigns/{campaign}/places', [CampaignContentController::class, 'storePlace'])->name('campaigns.places.store');
     Route::post('campaigns/{campaign}/notes', [CampaignContentController::class, 'storeNote'])->name('campaigns.notes.store');
     Route::put('campaigns/{campaign}/notes/{note}', [CampaignContentController::class, 'updateNote'])->whereNumber('note')->name('campaigns.notes.update');

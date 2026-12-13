@@ -15,12 +15,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $context
  * @property string|null $description
  * @property string|null $game_type
+ * @property string $status
  * @property string|null $frame
  * @property array<string, mixed>|null $settings
  * @property string|null $map_path
  * @property-read CampaignMembership $pivot
  */
-#[Fillable(['created_by', 'name', 'context', 'description', 'game_type', 'frame', 'settings', 'map_path'])]
+#[Fillable(['created_by', 'name', 'context', 'description', 'game_type', 'status', 'frame', 'settings', 'map_path'])]
 class Campaign extends Model
 {
     protected $casts = ['settings' => 'array'];
