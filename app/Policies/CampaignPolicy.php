@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\CampaignRole;
 use App\Models\Campaign;
+use App\Models\Quest;
 use App\Models\User;
 
 class CampaignPolicy
@@ -45,6 +46,40 @@ class CampaignPolicy
     public function generateQuest(User $user, Campaign $campaign): bool
     {
         return $this->isGameMaster($user, $campaign);
+    }
+
+    public function saveQuest(User $user, Campaign $campaign): bool
+    {
+        return $this->isGameMaster($user, $campaign);
+    }
+
+    public function updateQuest(User $user, Campaign $campaign, Quest $quest): bool
+    {
+        return $quest->campaign_id === $campaign->getKey()
+            && $this->isGameMaster($user, $campaign);
+    }
+
+    public function viewQuest(User $user, Campaign $campaign, Quest $quest): bool
+    {
+        if ($quest->campaign_id !== $campaign->getKey()) {
+            return false;
+        }
+
+        if (! $this->view($user, $campaign)) {
+            return false;
+        }
+
+        return $quest->status === 'saved' || $this->isGameMaster($user, $campaign);
+    }
+
+    public function readQuest(User $user, Campaign $campaign, Quest $quest): bool
+    {
+        return $this->viewQuest($user, $campaign, $quest);
+    }
+
+    public function modifyQuest(User $user, Campaign $campaign, Quest $quest): bool
+    {
+        return $this->updateQuest($user, $campaign, $quest);
     }
 
     private function isGameMaster(User $user, Campaign $campaign): bool

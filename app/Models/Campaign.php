@@ -14,9 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property string|null $context
  * @property string|null $description
+ * @property string|null $game_type
+ * @property string $status
  * @property-read CampaignMembership $pivot
  */
-#[Fillable(['created_by', 'name', 'context', 'description'])]
+#[Fillable(['created_by', 'name', 'context', 'description', 'game_type', 'status'])]
 class Campaign extends Model
 {
     /**

@@ -16,8 +16,8 @@ const props = defineProps<{
         name: string;
         description: string | null;
         role?: string | null;
-        game_type?: string | null;
-        status?: string | null;
+        game_type: string | null;
+        status: 'active' | 'archived';
         members_count: number;
     }[];
     createdCampaignId?: number | null;
@@ -167,6 +167,27 @@ defineOptions({
                             id="campaign-name-error"
                             :message="errors.name"
                         />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="campaign-game-type">Type de jeu</Label>
+                        <Input
+                            id="campaign-game-type"
+                            name="game_type"
+                            maxlength="80"
+                            placeholder="Ex. fantasy, science-fiction..."
+                        />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="campaign-status">Statut</Label>
+                        <select
+                            id="campaign-status"
+                            name="status"
+                            required
+                            class="h-10 rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="active">Active</option>
+                            <option value="archived">Archivée</option>
+                        </select>
                     </div>
                     <div class="grid gap-2">
                         <Label for="campaign-description"

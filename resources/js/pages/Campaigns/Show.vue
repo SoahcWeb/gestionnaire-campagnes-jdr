@@ -21,8 +21,13 @@ const props = defineProps<{
         name: string;
         description: string | null;
         context: string | null;
-        game_type?: string | null;
-        status?: string | null;
+        game_type: string | null;
+        status: 'active' | 'archived';
+        questDraft: {
+            title: string;
+            summary: string;
+            status: 'proposed';
+        } | null;
         quests: {
             id: number;
             title: string;
@@ -41,6 +46,8 @@ const props = defineProps<{
         invite: boolean;
         remove: boolean;
         generate_quest: boolean;
+        quest_generation_enabled: boolean;
+        quest_generation_fake: boolean;
     };
 }>();
 
@@ -102,8 +109,13 @@ defineOptions({
 
             <CampaignQuests
                 :key="campaign.id"
+                :campaign-id="campaign.id"
                 :quests="campaign.quests"
                 :can-generate="permissions.generate_quest"
+                :can-update="permissions.edit"
+                :generation-enabled="permissions.quest_generation_enabled"
+                :generation-fake="permissions.quest_generation_fake"
+                :quest-draft="campaign.questDraft"
             />
 
             <section v-if="permissions.edit" class="chronicles-card">
@@ -132,6 +144,36 @@ defineOptions({
                         <InputError
                             id="edit-campaign-name-error"
                             :message="errors.name"
+                        />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="edit-campaign-game-type">Type de jeu</Label>
+                        <Input
+                            id="edit-campaign-game-type"
+                            name="game_type"
+                            maxlength="80"
+                            :default-value="campaign.game_type ?? ''"
+                        />
+                        <InputError
+                            id="edit-campaign-game-type-error"
+                            :message="errors.game_type"
+                        />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="edit-campaign-status">Statut</Label>
+                        <select
+                            id="edit-campaign-status"
+                            name="status"
+                            required
+                            class="h-10 rounded-md border bg-background px-3 text-sm"
+                            :value="campaign.status"
+                        >
+                            <option value="active">Active</option>
+                            <option value="archived">Archivée</option>
+                        </select>
+                        <InputError
+                            id="edit-campaign-status-error"
+                            :message="errors.status"
                         />
                     </div>
                     <div class="grid gap-2">
