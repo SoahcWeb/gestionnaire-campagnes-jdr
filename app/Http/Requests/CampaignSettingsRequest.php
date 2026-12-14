@@ -6,20 +6,27 @@ use App\Models\Campaign;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\ExcludeIf;
+use Illuminate\Validation\Rules\In;
+use Illuminate\Validation\Rules\RequiredIf;
 
 class CampaignSettingsRequest extends FormRequest
 {
     public function authorize(): bool
     {
         $campaign = $this->route('campaign');
-        $gameType = $campaign?->game_type ?? $this->input('game_type');
 
-        return $campaign ? Gate::allows('update', $campaign) : Gate::allows('create', Campaign::class);
+        return $campaign instanceof Campaign
+            ? Gate::allows('update', $campaign)
+            : $campaign === null && Gate::allows('create', Campaign::class);
     }
 
+    /** @return array<string, list<string|ExcludeIf|In|RequiredIf>> */
     public function rules(): array
     {
-        $campaign = $this->route('campaign');
+        $routeCampaign = $this->route('campaign');
+        $campaign = $routeCampaign instanceof Campaign ? $routeCampaign : null;
+        $gameType = ($campaign !== null ? $campaign->game_type : null) ?? $this->input('game_type');
 
         return [
             'name' => ['required', 'string', 'max:120'],
