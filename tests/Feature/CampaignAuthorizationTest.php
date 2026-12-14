@@ -367,7 +367,32 @@ class CampaignAuthorizationTest extends TestCase
         $this->put(route('campaigns.quests.save', [$campaign, $otherQuest]), ['title' => 'Intrusion'])->assertNotFound();
 
         $this->assertDatabaseHas('campaign_places', ['campaign_id' => $campaign->id, 'name' => 'Un lieu']);
-        $this->assertDatabaseHas('quests', ['campaign_id' => $campaign->id, 'title' => 'Une quête', 'status' => 'saved']);
+        $quest = $campaign->quests()->where('title', 'Une quête')->firstOrFail();
+        $this->assertSame('proposed', $quest->status);
+
+        $saveUrl = route('campaigns.quests.save', [$campaign, $quest]);
+        $this->actingAs($player)
+            ->put($saveUrl, ['title' => 'Publication interdite'])
+            ->assertForbidden();
+
+        $this->actingAs($gameMaster)->put($saveUrl, [
+            'title' => 'Une quête révisée',
+            'status' => 'proposed',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('quests', [
+            'id' => $quest->id,
+            'campaign_id' => $campaign->id,
+            'title' => 'Une quête révisée',
+            'status' => 'proposed',
+        ]);
+
+        $this->put($saveUrl, ['title' => 'Une quête publiée'])->assertRedirect();
+        $this->assertDatabaseHas('quests', [
+            'id' => $quest->id,
+            'campaign_id' => $campaign->id,
+            'title' => 'Une quête publiée',
+            'status' => 'saved',
+        ]);
     }
 
     public function test_missing_campaigns_return_not_found(): void
