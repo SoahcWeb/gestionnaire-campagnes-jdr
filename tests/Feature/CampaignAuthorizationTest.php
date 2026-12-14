@@ -25,6 +25,12 @@ class CampaignAuthorizationTest extends TestCase
 
         $campaign = Campaign::query()->where('name', 'La campagne')->firstOrFail();
         $response->assertRedirect(route('campaigns.show', $campaign));
+        $this->get(route('campaigns.show', $campaign))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('section', 'overview')
+                ->has('navigationCampaigns', 1)
+                ->where('navigationCampaigns.0.id', $campaign->getKey())
+                ->where('navigationCampaigns.0.name', $campaign->name));
 
         $this->assertSame($creator->getKey(), $campaign->created_by);
         $this->assertDatabaseHas('campaign_user', [
@@ -58,6 +64,69 @@ class CampaignAuthorizationTest extends TestCase
             'name' => 'Nouveau nom',
             'context' => 'Contexte modifié',
         ]);
+    }
+
+    public function test_only_game_masters_can_delete_a_campaign(): void
+    {
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+        $deleteUrl = route('campaigns.destroy', $campaign, false);
+
+        $this->actingAs($player)->get(route('campaigns.show', $campaign))
+            ->assertInertia(fn (Assert $page) => $page->where('contentActions.deleteCampaign', null));
+        $this->delete($deleteUrl)->assertForbidden();
+        $this->assertModelExists($campaign);
+
+        $this->actingAs($gameMaster)->get(route('campaigns.show', $campaign))
+            ->assertInertia(fn (Assert $page) => $page->where('contentActions.deleteCampaign', $deleteUrl));
+        $this->delete($deleteUrl)->assertRedirect(route('campaigns.index'));
+        $this->assertModelMissing($campaign);
+        $this->assertDatabaseMissing('campaign_user', ['campaign_id' => $campaign->getKey()]);
+    }
+
+    public function test_creation_offers_and_saves_the_three_game_systems(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $systems = [
+            'Dungeons & Dragons 5e' => 'dnd',
+            'L’Appel de Cthulhu' => 'cthulhu',
+            'Vampire : la Mascarade' => 'vampire',
+        ];
+
+        $this->get(route('campaigns.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('gameTypes', array_keys($systems)));
+
+        foreach ($systems as $system => $theme) {
+            $response = $this->post(route('campaigns.store'), ['name' => $system, 'game_type' => $system]);
+            $campaign = Campaign::query()->where('name', $system)->firstOrFail();
+            $response->assertRedirect(route('campaigns.show', $campaign));
+            $this->assertSame($system, $campaign->game_type);
+
+            foreach (['campaigns.show', 'campaigns.places.index'] as $route) {
+                $this->get(route($route, $campaign))
+                    ->assertInertia(fn (Assert $page) => $page
+                        ->where('campaign.game_type', $system)
+                        ->where('theme', $theme));
+            }
+        }
+
+        $this->post(route('campaigns.store'), ['name' => 'Système inconnu', 'game_type' => 'inconnu'])
+            ->assertSessionHasErrors('game_type');
+    }
+
+    public function test_existing_game_systems_keep_their_value_and_use_the_mapped_theme(): void
+    {
+        [$campaign, , $player] = $this->campaignWithMembers();
+
+        foreach ([['AD&D', 'dnd'], [null, 'classic'], ['inconnu', 'classic']] as [$system, $theme]) {
+            $campaign->update(['game_type' => $system]);
+
+            foreach (['campaigns.show', 'campaigns.members.index', 'campaigns.places.index', 'campaigns.quests.index', 'campaigns.notes.index'] as $route) {
+                $this->actingAs($player)->get(route($route, $campaign))
+                    ->assertInertia(fn (Assert $page) => $page
+                        ->where('campaign.game_type', $system)
+                        ->where('theme', $theme));
+            }
+        }
     }
 
     public function test_only_game_masters_can_invite_and_remove_players(): void
@@ -94,6 +163,13 @@ class CampaignAuthorizationTest extends TestCase
         $this->assertDatabaseMissing('campaign_user', [
             'campaign_id' => $campaign->getKey(),
             'user_id' => $newPlayer->getKey(),
+        ]);
+        $this->get(route('campaigns.members.index', $campaign))
+            ->assertInertia(fn (Assert $page) => $page->has('campaign.members', 2));
+        $this->assertDatabaseHas('campaign_user', [
+            'campaign_id' => $campaign->getKey(),
+            'user_id' => $gameMaster->getKey(),
+            'role' => CampaignRole::GameMaster->value,
         ]);
     }
 
@@ -136,7 +212,7 @@ class CampaignAuthorizationTest extends TestCase
 
     public function test_dashboard_only_lists_campaigns_the_user_belongs_to(): void
     {
-        [$campaign] = $this->campaignWithMembers();
+        $this->campaignWithMembers();
         $outsider = User::factory()->create();
 
         $this->actingAs($outsider)
@@ -144,7 +220,8 @@ class CampaignAuthorizationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard')
-                ->has('campaigns', 0));
+                ->has('campaigns', 0)
+                ->has('navigationCampaigns', 0));
     }
 
     public function test_a_user_can_be_a_game_master_in_one_campaign_and_a_player_in_another(): void
@@ -169,6 +246,9 @@ class CampaignAuthorizationTest extends TestCase
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
                 ->has('campaigns', 2)
+                ->has('navigationCampaigns', 2)
+                ->where('navigationCampaigns.0.id', $gameMasterCampaign->getKey())
+                ->where('navigationCampaigns.1.id', $playerCampaign->getKey())
                 ->where('campaigns.0.role', CampaignRole::GameMaster->value)
                 ->where('campaigns.1.role', CampaignRole::Player->value));
 
@@ -210,6 +290,27 @@ class CampaignAuthorizationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_campaign_submenu_pages_use_the_campaign_policy_and_select_their_section(): void
+    {
+        [$campaign, , $player] = $this->campaignWithMembers();
+        [$otherCampaign] = $this->campaignWithMembers();
+
+        foreach (['members', 'places', 'quests', 'notes'] as $section) {
+            $route = 'campaigns.'.$section.'.index';
+
+            $this->actingAs($player)->get(route($route, $campaign))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Campaigns/Show')
+                    ->where('section', $section)
+                    ->where('campaign.id', $campaign->getKey())
+                    ->has('navigationCampaigns', 1)
+                    ->where('navigationCampaigns.0.id', $campaign->getKey()));
+
+            $this->get(route($route, $otherCampaign))->assertForbidden();
+        }
+    }
+
     public function test_only_the_campaign_game_master_receives_private_note_content(): void
     {
         [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
@@ -232,6 +333,15 @@ class CampaignAuthorizationTest extends TestCase
                 ->where('campaign.notes.0.public_text', 'Résumé public')
                 ->missing('campaign.notes.0.private_text')
                 ->missing('campaign.notes.0.update_url'));
+
+        $this->get(route('campaigns.notes.index', $campaign))
+            ->assertDontSee('Secret réservé au maître de jeu')
+            ->assertDontSee('Entrée entièrement privée')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('section', 'notes')
+                ->has('campaign.notes', 1)
+                ->where('campaign.notes.0.public_text', 'Résumé public')
+                ->missing('campaign.notes.0.private_text'));
 
         $this->put(route('campaigns.notes.update', [$campaign, $note]), [
             'public_text' => 'Modification interdite',
@@ -257,7 +367,32 @@ class CampaignAuthorizationTest extends TestCase
         $this->put(route('campaigns.quests.save', [$campaign, $otherQuest]), ['title' => 'Intrusion'])->assertNotFound();
 
         $this->assertDatabaseHas('campaign_places', ['campaign_id' => $campaign->id, 'name' => 'Un lieu']);
-        $this->assertDatabaseHas('quests', ['campaign_id' => $campaign->id, 'title' => 'Une quête', 'status' => 'saved']);
+        $quest = $campaign->quests()->where('title', 'Une quête')->firstOrFail();
+        $this->assertSame('proposed', $quest->status);
+
+        $saveUrl = route('campaigns.quests.save', [$campaign, $quest]);
+        $this->actingAs($player)
+            ->put($saveUrl, ['title' => 'Publication interdite'])
+            ->assertForbidden();
+
+        $this->actingAs($gameMaster)->put($saveUrl, [
+            'title' => 'Une quête révisée',
+            'status' => 'proposed',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('quests', [
+            'id' => $quest->id,
+            'campaign_id' => $campaign->id,
+            'title' => 'Une quête révisée',
+            'status' => 'proposed',
+        ]);
+
+        $this->put($saveUrl, ['title' => 'Une quête publiée'])->assertRedirect();
+        $this->assertDatabaseHas('quests', [
+            'id' => $quest->id,
+            'campaign_id' => $campaign->id,
+            'title' => 'Une quête publiée',
+            'status' => 'saved',
+        ]);
     }
 
     public function test_missing_campaigns_return_not_found(): void

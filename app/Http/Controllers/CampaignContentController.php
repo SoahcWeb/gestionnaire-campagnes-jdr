@@ -6,6 +6,7 @@ use App\Models\Campaign;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class CampaignContentController extends Controller
 {
@@ -26,8 +27,7 @@ class CampaignContentController extends Controller
         Gate::authorize('generateQuest', $campaign);
 
         $campaign->quests()->create([
-            ...$this->validateQuest($request, 'quest'),
-            'status' => 'saved',
+            ...$this->validateQuest($request, $campaign, 'quest'),
         ]);
 
         return back();
@@ -39,8 +39,7 @@ class CampaignContentController extends Controller
 
         $draft = $campaign->quests()->where('status', 'proposed')->findOrFail($quest);
         $draft->update([
-            ...$this->validateQuest($request, 'quest-'.$quest),
-            'status' => 'saved',
+            ...$this->validateQuest($request, $campaign, 'quest-'.$quest, $quest),
         ]);
 
         return back();
@@ -66,12 +65,39 @@ class CampaignContentController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validateQuest(Request $request, string $bag): array
+    private function validateQuest(Request $request, Campaign $campaign, string $bag, ?int $quest = null): array
     {
-        return $request->validateWithBag($bag, [
+        $textFields = [
+            'description', 'objective', 'secondary_objectives', 'duration',
+            'difficulty', 'mood', 'rewards', 'consequences', 'private_notes',
+        ];
+        $keys = [...$textFields, 'type', 'start_place_id', 'place_ids', 'character_ids', 'quest_ids'];
+        $rules = [
             'title' => ['required', 'string', 'max:255'],
             'summary' => ['nullable', 'string', 'max:10000'],
-        ]);
+            'status' => ['sometimes', Rule::in(['proposed', 'saved'])],
+            'details' => ['sometimes', 'array:'.implode(',', $keys)],
+            'details.type' => ['nullable', Rule::in(['investigation', 'exploration', 'social', 'combat', 'infiltration', 'survival', 'other'])],
+            'details.start_place_id' => ['nullable', 'integer', Rule::exists('campaign_places', 'id')->where('campaign_id', $campaign->id)],
+        ];
+
+        foreach ($textFields as $field) {
+            $rules['details.'.$field] = ['nullable', 'string', 'max:10000'];
+        }
+
+        foreach (['place_ids' => 'campaign_places', 'character_ids' => 'characters', 'quest_ids' => 'quests'] as $field => $table) {
+            $rules['details.'.$field] = ['sometimes', 'array', 'max:100'];
+            $rules['details.'.$field.'.*'] = ['integer', 'distinct', Rule::exists($table, 'id')->where('campaign_id', $campaign->id)];
+        }
+
+        if ($quest !== null) {
+            $rules['details.quest_ids.*'][] = Rule::notIn([$quest]);
+        }
+
+        $data = $request->validateWithBag($bag, $rules);
+        $data['status'] ??= $quest === null ? 'proposed' : 'saved';
+
+        return $data;
     }
 
     /** @return array<string, mixed> */

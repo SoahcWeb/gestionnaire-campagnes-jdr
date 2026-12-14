@@ -16,12 +16,31 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $description
  * @property string|null $game_type
  * @property string|null $frame
+ * @property array<string, mixed>|null $settings
+ * @property string|null $map_path
  * @property-read CampaignMembership $pivot
  */
-#[Fillable(['created_by', 'name', 'context', 'description', 'game_type', 'frame'])]
+#[Fillable(['created_by', 'name', 'context', 'description', 'game_type', 'frame', 'settings', 'map_path'])]
 class Campaign extends Model
 {
+    protected $casts = ['settings' => 'array'];
+
     public const FRAMES = ['royal', 'forest', 'mountain', 'nautical'];
+
+    public const GAME_SYSTEMS = [
+        'Dungeons & Dragons 5e' => 'dnd',
+        'L’Appel de Cthulhu' => 'cthulhu',
+        'Vampire : la Mascarade' => 'vampire',
+    ];
+
+    public function gameTheme(): string
+    {
+        if ($this->game_type === 'AD&D') {
+            return self::GAME_SYSTEMS['Dungeons & Dragons 5e'];
+        }
+
+        return self::GAME_SYSTEMS[$this->game_type] ?? 'classic';
+    }
 
     /**
      * @return BelongsTo<User, $this>

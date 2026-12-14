@@ -14,6 +14,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('campaigns', [CampaignController::class, 'listing'])->name('campaigns.index');
     Route::post('campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
     Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
+    Route::get('campaigns/{campaign}/map', [CampaignController::class, 'map'])->name('campaigns.map');
+    foreach (['members', 'places', 'quests', 'notes'] as $section) {
+        Route::get('campaigns/{campaign}/'.$section, [CampaignController::class, 'show'])
+            ->defaults('section', $section)
+            ->name('campaigns.'.$section.'.index');
+    }
     Route::post('campaigns/{campaign}/quests/generate', [CampaignController::class, 'generateQuest'])->name('campaigns.quests.generate');
     Route::post('campaigns/{campaign}/quests', [CampaignContentController::class, 'storeQuest'])->name('campaigns.quests.store');
     Route::put('campaigns/{campaign}/quests/{quest}', [CampaignContentController::class, 'saveQuest'])->whereNumber('quest')->name('campaigns.quests.save');
@@ -21,6 +27,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('campaigns/{campaign}/notes', [CampaignContentController::class, 'storeNote'])->name('campaigns.notes.store');
     Route::put('campaigns/{campaign}/notes/{note}', [CampaignContentController::class, 'updateNote'])->whereNumber('note')->name('campaigns.notes.update');
     Route::put('campaigns/{campaign}', [CampaignController::class, 'update'])->name('campaigns.update');
+    Route::delete('campaigns/{campaign}', [CampaignController::class, 'destroy'])->name('campaigns.destroy');
     Route::post('campaigns/{campaign}/members', [CampaignMemberController::class, 'store'])->name('campaigns.members.store');
     Route::delete('campaigns/{campaign}/members/{member}', [CampaignMemberController::class, 'destroy'])->name('campaigns.members.destroy');
 });

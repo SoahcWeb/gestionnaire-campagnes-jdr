@@ -37,7 +37,9 @@ class CampaignMemberController extends Controller
     {
         Gate::authorize('removeMember', [$campaign, $member]);
 
-        $campaign->members()->detach($member);
+        $campaign->members()
+            ->wherePivot('role', CampaignRole::Player->value)
+            ->detach($member);
 
         return back();
     }
