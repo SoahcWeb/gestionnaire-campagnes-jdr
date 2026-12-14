@@ -18,16 +18,6 @@ class QuestDraftGenerator
      */
     public function generate(string $objective, ?string $context): array
     {
-        if (config('services.quest_ai.fake')) {
-            if (! app()->environment('local', 'testing')) {
-                throw new QuestGenerationException(
-                    'Le mode simulation IA est réservé aux environnements local et test.',
-                );
-            }
-
-            return $this->fakeDraft($objective, $context);
-        }
-
         if (! config('services.quest_ai.enabled')) {
             throw new QuestGenerationException(
                 'La génération de quête par IA est désactivée en attente de validation du budget.',
@@ -86,24 +76,6 @@ class QuestDraftGenerator
 
         return [
             'title' => $title,
-            'summary' => $summary,
-            'status' => 'proposed',
-        ];
-    }
-
-    /**
-     * @return array{title: string, summary: string, status: 'proposed'}
-     */
-    private function fakeDraft(string $objective, ?string $context): array
-    {
-        $summary = "Simulation locale : aucun appel à OpenRouter.\n\nObjectif : ".$objective;
-
-        if ($context !== null && trim($context) !== '') {
-            $summary .= "\n\nContexte : ".$context;
-        }
-
-        return [
-            'title' => '[TEST IA] '.mb_substr(trim($objective), 0, 240),
             'summary' => $summary,
             'status' => 'proposed',
         ];

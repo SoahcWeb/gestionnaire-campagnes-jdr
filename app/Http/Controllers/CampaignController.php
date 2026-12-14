@@ -46,12 +46,8 @@ class CampaignController extends Controller
 
         $campaign->load('members');
         $canGenerateQuest = Gate::allows('generateQuest', $campaign);
-        $questAiFake = (bool) config('services.quest_ai.fake');
-        $questGenerationFake = $questAiFake && app()->environment('local', 'testing');
-        $questGenerationEnabled = $questAiFake
-            ? $questGenerationFake
-            : (bool) config('services.quest_ai.enabled')
-                && filled(config('ai.providers.openrouter.key'));
+        $questGenerationEnabled = (bool) config('services.quest_ai.enabled')
+            && filled(config('ai.providers.openrouter.key'));
         $quests = $campaign->quests()
             ->latest('id')
             ->get(['id', 'campaign_id', 'title', 'summary', 'status'])
@@ -83,7 +79,6 @@ class CampaignController extends Controller
                 'remove' => Gate::allows('invite', $campaign),
                 'generate_quest' => $canGenerateQuest,
                 'quest_generation_enabled' => $canGenerateQuest && $questGenerationEnabled,
-                'quest_generation_fake' => $canGenerateQuest && $questGenerationFake,
             ],
         ]);
     }

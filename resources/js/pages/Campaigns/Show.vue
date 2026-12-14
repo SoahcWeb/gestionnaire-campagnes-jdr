@@ -47,7 +47,6 @@ const props = defineProps<{
         remove: boolean;
         generate_quest: boolean;
         quest_generation_enabled: boolean;
-        quest_generation_fake: boolean;
     };
 }>();
 
@@ -114,7 +113,6 @@ defineOptions({
                 :can-generate="permissions.generate_quest"
                 :can-update="permissions.edit"
                 :generation-enabled="permissions.quest_generation_enabled"
-                :generation-fake="permissions.quest_generation_fake"
                 :quest-draft="campaign.questDraft"
             />
 

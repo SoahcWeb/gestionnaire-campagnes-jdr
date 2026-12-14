@@ -37,7 +37,6 @@ return [
 
     'quest_ai' => [
         'enabled' => env('QUEST_AI_ENABLED', false),
-        'fake' => env('QUEST_AI_FAKE', false),
         'model' => 'openai/gpt-6-luna',
         'timeout' => env('QUEST_AI_TIMEOUT', 20),
     ],

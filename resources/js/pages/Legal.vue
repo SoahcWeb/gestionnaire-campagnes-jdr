@@ -29,7 +29,9 @@ const sections = [
             </Link>
             <div class="chronicles-ornament" aria-hidden="true">✧</div>
             <nav aria-label="Sommaire">
-                <Link :href="home()"><House aria-hidden="true" /> Accueil</Link>
+                <Link :href="home()">
+                    <House aria-hidden="true" /> Accueil
+                </Link>
                 <a
                     v-for="section in sections"
                     :key="section.id"
@@ -53,7 +55,9 @@ const sections = [
                 alt=""
             />
             <nav aria-label="Fil d’Ariane" class="chronicles-breadcrumb">
-                <Link :href="home()"><House aria-hidden="true" /> Accueil</Link>
+                <Link :href="home()">
+                    <House aria-hidden="true" /> Accueil
+                </Link>
                 <span aria-hidden="true">/</span>
                 <span aria-current="page">Mentions légales</span>
             </nav>
@@ -149,6 +153,30 @@ const sections = [
                                 </td>
                             </tr>
                             <tr class="border-b align-top">
+                                <td class="p-2">
+                                    Générer un brouillon de quête
+                                </td>
+                                <td class="p-2">
+                                    Objectif et contexte facultatif saisis par
+                                    le MJ ; le contexte peut contenir des
+                                    données personnelles. Le code n’ajoute pas
+                                    l’e-mail, l’identifiant du compte ou le nom
+                                    de la campagne au prompt.
+                                </td>
+                                <td class="p-2">Fonction demandée par le MJ</td>
+                                <td class="p-2">
+                                    Brouillon temporaire dans la session. Il
+                                    n’est conservé comme quête qu’après
+                                    enregistrement explicite ; aucune échéance
+                                    automatique n’est configurée pour une quête
+                                    enregistrée.
+                                </td>
+                                <td class="p-2">
+                                    Application ; OpenRouter puis le fournisseur
+                                    aval retenu pour le modèle
+                                </td>
+                            </tr>
+                            <tr class="border-b align-top">
                                 <td class="p-2">Connexion et sécurité</td>
                                 <td class="p-2">
                                     Cookie de session, cookie CSRF, données de
@@ -194,8 +222,8 @@ const sections = [
                     Les données sont stockées par le serveur et la base de
                     données configurés pour le déploiement. Le dépôt ne précise
                     pas le fournisseur ni la durée de conservation des
-                    sauvegardes. Aucun service externe de génération par IA
-                    n’est actuellement appelé par le code.
+                    sauvegardes. L’application ne conserve pas d’historique des
+                    échanges avec le modèle.
                 </p>
                 <p>
                     Vous pouvez modifier votre nom et votre adresse e-mail dans
@@ -218,10 +246,46 @@ const sections = [
             <section id="intelligence-artificielle" class="space-y-3">
                 <h2><Bot aria-hidden="true" /> Intelligence artificielle</h2>
                 <p>
-                    Le projet prévoit une fonction de génération de quêtes par
-                    IA, mais cette fonction n’est pas encore disponible. Aucune
-                    conversation ni donnée n’est actuellement envoyée à un
-                    modèle d’IA.
+                    La génération réelle est désactivée par défaut et ne doit
+                    être activée qu’après validation du fournisseur et du budget
+                    par l’équipe. Il n’existe pas de mode de simulation de
+                    génération. La configuration effective du déploiement doit
+                    être vérifiée par l’équipe.
+                </p>
+                <p>
+                    Lorsque le mode réel est activé, le MJ demande un brouillon
+                    et fournit un objectif ainsi qu’un contexte facultatif. Ces
+                    champs sont transmis à OpenRouter avec le modèle configuré
+                    <code>openai/gpt-6-luna</code>. Le MJ doit relire et peut
+                    modifier le résultat ; la quête n’est créée que lorsqu’il
+                    choisit explicitement de l’enregistrer. Un brouillon non
+                    enregistré est temporaire dans la session. Dans
+                    l’application, les prompts ne sont pas ajoutés à un
+                    historique IA.
+                </p>
+                <p>
+                    OpenRouter transmet les demandes au fournisseur du modèle.
+                    Son routage peut choisir différents fournisseurs aval ; sa
+                    politique indique que ceux-ci peuvent conserver ou utiliser
+                    les entrées et sorties selon leurs propres conditions,
+                    notamment pour améliorer ou entraîner leurs modèles.
+                    L’application ne fixe actuellement ni exigence de
+                    conservation nulle ni exclusion des fournisseurs qui
+                    collectent des données. Nous n’avons pas vérifié le
+                    fournisseur effectivement retenu, son lieu de traitement, sa
+                    durée de conservation ni les garanties applicables au
+                    déploiement. Évitez donc de saisir des données sensibles ou
+                    des informations personnelles qui ne sont pas nécessaires.
+                    Consultez la
+                    <a class="underline" href="https://openrouter.ai/privacy"
+                        >politique de confidentialité d’OpenRouter</a
+                    >
+                    et sa
+                    <a
+                        class="underline"
+                        href="https://openrouter.ai/docs/guides/routing/provider-selection"
+                        >documentation sur le routage des fournisseurs</a
+                    >.
                 </p>
             </section>
         </main>

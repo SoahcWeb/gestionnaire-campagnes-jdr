@@ -134,44 +134,7 @@ class CampaignAuthorizationTest extends TestCase
         $this->assertDatabaseCount('quests', 0);
     }
 
-    public function test_local_fake_mode_generates_a_draft_in_the_interface_without_openrouter(): void
-    {
-        [$campaign, $gameMaster] = $this->campaignWithMembers();
-        config()->set('services.quest_ai.enabled', false);
-        config()->set('services.quest_ai.fake', true);
-
-        $showUrl = route('campaigns.show', $campaign);
-
-        $this->actingAs($gameMaster)
-            ->from($showUrl)
-            ->post(route('campaigns.quests.generate', $campaign), [
-                'objective' => 'Retrouver la couronne perdue',
-                'context' => 'Dans les ruines du nord',
-            ])
-            ->assertRedirect($showUrl);
-
-        $this->get($showUrl)
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('permissions.quest_generation_fake', true)
-                ->where('campaign.questDraft.title', '[TEST IA] Retrouver la couronne perdue')
-                ->where('campaign.questDraft.status', 'proposed')
-                ->where('campaign.quests', []));
-
-        $this->assertDatabaseCount('quests', 0);
-
-        $this->post(route('campaigns.quests.store', $campaign), [
-            'title' => '[TEST IA] Retrouver la couronne perdue',
-            'summary' => 'Simulation locale : aucun appel à OpenRouter.',
-        ])->assertRedirect();
-
-        $this->assertDatabaseHas('quests', [
-            'campaign_id' => $campaign->getKey(),
-            'title' => '[TEST IA] Retrouver la couronne perdue',
-            'status' => 'saved',
-        ]);
-    }
-
-    public function test_approved_fake_ai_generation_returns_a_valid_unsaved_draft(): void
+    public function test_provider_generation_returns_a_valid_unsaved_draft(): void
     {
         [$campaign, $gameMaster] = $this->campaignWithMembers();
         config()->set('services.quest_ai.enabled', true);

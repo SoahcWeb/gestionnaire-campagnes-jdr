@@ -30,7 +30,6 @@ const props = defineProps<{
     canGenerate: boolean;
     canUpdate: boolean;
     generationEnabled: boolean;
-    generationFake: boolean;
     questDraft: QuestDraft | null;
 }>();
 
@@ -132,14 +131,7 @@ const drafts = computed(() =>
     >
         <h2 id="quest-generation">Générer une quête</h2>
         <p
-            v-if="generationFake"
-            id="quest-generation-status"
-            class="chronicles-notice mt-3"
-        >
-            Mode simulation local : aucun appel à OpenRouter ne sera effectué.
-        </p>
-        <p
-            v-else-if="!generationEnabled"
+            v-if="!generationEnabled"
             id="quest-generation-status"
             class="chronicles-notice mt-3"
         >
@@ -280,6 +272,13 @@ const drafts = computed(() =>
                 @success="generatedDraft = null"
                 v-slot="{ errors, processing }"
             >
+                <p
+                    data-ai-generated="true"
+                    class="text-sm text-muted-foreground"
+                >
+                    Brouillon proposé par l’IA : relisez et modifiez-le avant de
+                    l’enregistrer.
+                </p>
                 <h3>{{ generatedDraft.title }}</h3>
                 <div class="grid gap-2">
                     <Label for="generated-quest-title"
