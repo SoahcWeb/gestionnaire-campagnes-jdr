@@ -85,13 +85,16 @@ const removingMember = ref(false);
 const { getInitials } = useInitials();
 
 function confirmMemberRemoval(member: (typeof props.campaign.members)[number]) {
-    router.delete(removeMember.url({ campaign: props.campaign.id, member: member.id }), {
-        preserveScroll: true,
-        onBefore: () =>
-            window.confirm(`Retirer « ${member.name} » de la campagne ?`),
-        onStart: () => (removingMember.value = true),
-        onFinish: () => (removingMember.value = false),
-    });
+    router.delete(
+        removeMember.url({ campaign: props.campaign.id, member: member.id }),
+        {
+            preserveScroll: true,
+            onBefore: () =>
+                window.confirm(`Retirer « ${member.name} » de la campagne ?`),
+            onStart: () => (removingMember.value = true),
+            onFinish: () => (removingMember.value = false),
+        },
+    );
 }
 
 const artworkNames: Record<string, string> = {
@@ -225,7 +228,8 @@ const campaignBackground = computed(() =>
                                     <img
                                         v-else
                                         :src="
-                                            member.avatar_preference === 'female'
+                                            member.avatar_preference ===
+                                            'female'
                                                 ? '/images/campaigns/avatars/default-gamemaster-female.png'
                                                 : '/images/campaigns/avatars/default-gamemaster-male.png'
                                         "
@@ -237,10 +241,14 @@ const campaignBackground = computed(() =>
                             <p class="font-medium wrap-anywhere">
                                 {{ member.name }}
                             </p>
-                            <p class="text-sm wrap-anywhere text-muted-foreground">
+                            <p
+                                class="text-sm wrap-anywhere text-muted-foreground"
+                            >
                                 {{ member.email }}
                             </p>
-                            <span class="rounded-full bg-muted px-3 py-1 text-sm">
+                            <span
+                                class="rounded-full bg-muted px-3 py-1 text-sm"
+                            >
                                 {{
                                     member.role === 'game_master'
                                         ? 'Maître de jeu'
@@ -250,7 +258,10 @@ const campaignBackground = computed(() =>
                                 }}
                             </span>
                             <Button
-                                v-if="permissions.remove && member.role === 'player'"
+                                v-if="
+                                    permissions.remove &&
+                                    member.role === 'player'
+                                "
                                 type="button"
                                 variant="destructive"
                                 size="sm"

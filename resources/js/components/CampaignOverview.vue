@@ -307,13 +307,18 @@ function deleteCampaign() {
     <div class="campaign-atlas">
         <section
             class="campaign-map chronicles-card"
-            :class="{ 'campaign-map--themed': (mapArtwork || panelFrame) && !mapUrl }"
+            :class="{
+                'campaign-map--themed': (mapArtwork || panelFrame) && !mapUrl,
+            }"
             :style="mapStyle"
             aria-labelledby="campaign-map-title"
         >
             <header class="campaign-map-heading">
                 <h2 id="campaign-map-title">Carte de la campagne</h2>
-                <p v-if="campaign.places.length && (mapUrl || !mapMode)" class="text-sm">
+                <p
+                    v-if="campaign.places.length && (mapUrl || !mapMode)"
+                    class="text-sm"
+                >
                     Fond illustratif
                 </p>
             </header>

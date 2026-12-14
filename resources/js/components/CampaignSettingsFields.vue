@@ -110,7 +110,11 @@ function chooseMap(event: Event) {
             <InputError :message="errors['settings.map_mode']" />
             <template v-if="mapMode === 'upload'">
                 <Label :for="`${idPrefix}-map-file`">
-                    {{ mapUrl || preview ? 'Remplacer la carte' : 'Fichier de carte' }}
+                    {{
+                        mapUrl || preview
+                            ? 'Remplacer la carte'
+                            : 'Fichier de carte'
+                    }}
                 </Label>
                 <Input
                     :id="`${idPrefix}-map-file`"
@@ -140,10 +144,12 @@ function chooseMap(event: Event) {
             </template>
             <template v-else-if="mapMode === 'generate'">
                 <p class="text-sm">
-                    Aucun service de génération de carte n’est configuré.
-                    La description et le style seront enregistrés avec la campagne.
+                    Aucun service de génération de carte n’est configuré. La
+                    description et le style seront enregistrés avec la campagne.
                 </p>
-                <Label :for="`${idPrefix}-map-description`">Description souhaitée</Label>
+                <Label :for="`${idPrefix}-map-description`"
+                    >Description souhaitée</Label
+                >
                 <textarea
                     :id="`${idPrefix}-map-description`"
                     name="settings[map_description]"
@@ -154,7 +160,9 @@ function chooseMap(event: Event) {
                     :aria-invalid="!!errors['settings.map_description']"
                 />
                 <InputError :message="errors['settings.map_description']" />
-                <Label :for="`${idPrefix}-map-style`">Style ou format souhaité</Label>
+                <Label :for="`${idPrefix}-map-style`"
+                    >Style ou format souhaité</Label
+                >
                 <Input
                     :id="`${idPrefix}-map-style`"
                     name="settings[map_style]"

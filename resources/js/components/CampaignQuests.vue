@@ -43,11 +43,19 @@ const textFields = [
     { key: 'mood', label: 'Ambiance', rows: 1 },
     { key: 'rewards', label: 'Récompenses', rows: 2 },
     { key: 'consequences', label: 'Conséquences possibles', rows: 2 },
-    { key: 'private_notes', label: 'Informations réservées au maître de jeu', rows: 3 },
+    {
+        key: 'private_notes',
+        label: 'Informations réservées au maître de jeu',
+        rows: 3,
+    },
 ] as const;
 const relatedFields = computed(() => [
     { key: 'place_ids' as const, label: 'Lieux liés', options: props.places },
-    { key: 'character_ids' as const, label: 'Personnages et PNJ liés', options: props.characters },
+    {
+        key: 'character_ids' as const,
+        label: 'Personnages et PNJ liés',
+        options: props.characters,
+    },
     {
         key: 'quest_ids' as const,
         label: 'Quêtes liées',
@@ -57,9 +65,13 @@ const relatedFields = computed(() => [
 
 function relatedNames(quest: Quest) {
     return relatedFields.value.flatMap(({ key, label, options }) => {
-        const selected = options.filter(({ id }) => quest.details?.[key]?.map(Number).includes(id));
+        const selected = options.filter(({ id }) =>
+            quest.details?.[key]?.map(Number).includes(id),
+        );
 
-        return selected.length ? [{ label, names: selected.map(({ name }) => name).join(', ') }] : [];
+        return selected.length
+            ? [{ label, names: selected.map(({ name }) => name).join(', ') }]
+            : [];
     });
 }
 
@@ -94,23 +106,47 @@ const forms = computed(() => [
                     {{ quest.summary }}
                 </p>
                 <details v-if="quest.details" class="mt-2">
-                    <summary class="cursor-pointer">Détails de la quête</summary>
+                    <summary class="cursor-pointer">
+                        Détails de la quête
+                    </summary>
                     <dl class="mt-2 grid gap-2">
                         <template v-if="quest.details.type">
                             <dt class="font-semibold">Type de quête</dt>
-                            <dd>{{ questTypes.find(({ value }) => value === quest.details?.type)?.label }}</dd>
+                            <dd>
+                                {{
+                                    questTypes.find(
+                                        ({ value }) =>
+                                            value === quest.details?.type,
+                                    )?.label
+                                }}
+                            </dd>
                         </template>
                         <template v-for="field in textFields" :key="field.key">
                             <template v-if="quest.details[field.key]">
                                 <dt class="font-semibold">{{ field.label }}</dt>
-                                <dd class="whitespace-pre-wrap">{{ quest.details[field.key] }}</dd>
+                                <dd class="whitespace-pre-wrap">
+                                    {{ quest.details[field.key] }}
+                                </dd>
                             </template>
                         </template>
                         <template v-if="quest.details.start_place_id">
                             <dt class="font-semibold">Lieu de départ</dt>
-                            <dd>{{ places.find(({ id }) => id === Number(quest.details?.start_place_id))?.name }}</dd>
+                            <dd>
+                                {{
+                                    places.find(
+                                        ({ id }) =>
+                                            id ===
+                                            Number(
+                                                quest.details?.start_place_id,
+                                            ),
+                                    )?.name
+                                }}
+                            </dd>
                         </template>
-                        <template v-for="{ label, names } in relatedNames(quest)" :key="label">
+                        <template
+                            v-for="{ label, names } in relatedNames(quest)"
+                            :key="label"
+                        >
                             <dt class="font-semibold">{{ label }}</dt>
                             <dd>{{ names }}</dd>
                         </template>
@@ -120,9 +156,15 @@ const forms = computed(() => [
         </ul>
         <div v-if="forms.length" class="mt-5 grid gap-5">
             <div v-if="createUrl" class="grid gap-2">
-                <p v-if="gameType" class="text-sm">Système de jeu : {{ gameType }}</p>
+                <p v-if="gameType" class="text-sm">
+                    Système de jeu : {{ gameType }}
+                </p>
                 <Label for="quest-creation-mode">Mode de création</Label>
-                <select id="quest-creation-mode" v-model="creationMode" class="chronicles-textarea">
+                <select
+                    id="quest-creation-mode"
+                    v-model="creationMode"
+                    class="chronicles-textarea"
+                >
                     <option value="manual">Création manuelle</option>
                     <option value="ai">Génération par IA</option>
                 </select>
@@ -130,7 +172,9 @@ const forms = computed(() => [
                     <p class="text-sm text-muted-foreground">
                         Aucun fournisseur IA n’est configuré dans ce projet.
                     </p>
-                    <Button type="button" class="justify-self-start" disabled>Générer une quête</Button>
+                    <Button type="button" class="justify-self-start" disabled
+                        >Générer une quête</Button
+                    >
                 </div>
             </div>
             <Form
@@ -176,7 +220,9 @@ const forms = computed(() => [
                     <InputError :message="errors.summary" />
                 </div>
                 <div class="grid gap-2">
-                    <Label :for="`quest-type-${draft?.id ?? 'new'}`">Type de quête</Label>
+                    <Label :for="`quest-type-${draft?.id ?? 'new'}`"
+                        >Type de quête</Label
+                    >
                     <select
                         :id="`quest-type-${draft?.id ?? 'new'}`"
                         name="details[type]"
@@ -185,14 +231,24 @@ const forms = computed(() => [
                         :aria-invalid="!!errors['details.type']"
                     >
                         <option value="">Choisir un type</option>
-                        <option v-for="type in questTypes" :key="type.value" :value="type.value">
+                        <option
+                            v-for="type in questTypes"
+                            :key="type.value"
+                            :value="type.value"
+                        >
                             {{ type.label }}
                         </option>
                     </select>
                     <InputError :message="errors['details.type']" />
                 </div>
-                <div v-for="field in textFields" :key="field.key" class="grid gap-2">
-                    <Label :for="`quest-${field.key}-${draft?.id ?? 'new'}`">{{ field.label }}</Label>
+                <div
+                    v-for="field in textFields"
+                    :key="field.key"
+                    class="grid gap-2"
+                >
+                    <Label :for="`quest-${field.key}-${draft?.id ?? 'new'}`">{{
+                        field.label
+                    }}</Label>
                     <textarea
                         :id="`quest-${field.key}-${draft?.id ?? 'new'}`"
                         :name="`details[${field.key}]`"
@@ -205,7 +261,9 @@ const forms = computed(() => [
                     <InputError :message="errors[`details.${field.key}`]" />
                 </div>
                 <div class="grid gap-2">
-                    <Label :for="`quest-start-${draft?.id ?? 'new'}`">Lieu de départ</Label>
+                    <Label :for="`quest-start-${draft?.id ?? 'new'}`"
+                        >Lieu de départ</Label
+                    >
                     <select
                         :id="`quest-start-${draft?.id ?? 'new'}`"
                         name="details[start_place_id]"
@@ -214,17 +272,39 @@ const forms = computed(() => [
                         class="chronicles-textarea"
                     >
                         <option value="">Aucun lieu sélectionné</option>
-                        <option v-for="place in places" :key="place.id" :value="place.id">{{ place.name }}</option>
+                        <option
+                            v-for="place in places"
+                            :key="place.id"
+                            :value="place.id"
+                        >
+                            {{ place.name }}
+                        </option>
                     </select>
                     <InputError :message="errors['details.start_place_id']" />
                 </div>
-                <fieldset v-for="field in relatedFields" :key="field.key" class="grid gap-2">
+                <fieldset
+                    v-for="field in relatedFields"
+                    :key="field.key"
+                    class="grid gap-2"
+                >
                     <legend>{{ field.label }}</legend>
-                    <p v-if="!field.options.some(({ id }) => field.key !== 'quest_ids' || id !== draft?.id)" class="text-sm text-muted-foreground">
+                    <p
+                        v-if="
+                            !field.options.some(
+                                ({ id }) =>
+                                    field.key !== 'quest_ids' ||
+                                    id !== draft?.id,
+                            )
+                        "
+                        class="text-sm text-muted-foreground"
+                    >
                         Aucun élément disponible.
                     </p>
                     <label
-                        v-for="option in field.options.filter(({ id }) => field.key !== 'quest_ids' || id !== draft?.id)"
+                        v-for="option in field.options.filter(
+                            ({ id }) =>
+                                field.key !== 'quest_ids' || id !== draft?.id,
+                        )"
                         :key="option.id"
                         class="flex items-center gap-2"
                     >
@@ -232,27 +312,40 @@ const forms = computed(() => [
                             type="checkbox"
                             :name="`details[${field.key}][]`"
                             :value="option.id"
-                            :checked="draft?.details?.[field.key]?.map(Number).includes(option.id)"
+                            :checked="
+                                draft?.details?.[field.key]
+                                    ?.map(Number)
+                                    .includes(option.id)
+                            "
                         />
                         {{ option.name }}
                     </label>
                     <InputError
                         v-for="(message, path) in errors"
-                        v-show="String(path) === `details.${field.key}` || String(path).startsWith(`details.${field.key}.`)"
+                        v-show="
+                            String(path) === `details.${field.key}` ||
+                            String(path).startsWith(`details.${field.key}.`)
+                        "
                         :key="path"
                         :message="message"
                     />
                 </fieldset>
                 <div class="grid gap-2">
-                    <Label :for="`quest-status-${draft?.id ?? 'new'}`">Statut</Label>
+                    <Label :for="`quest-status-${draft?.id ?? 'new'}`"
+                        >Statut</Label
+                    >
                     <select
                         :id="`quest-status-${draft?.id ?? 'new'}`"
                         name="status"
                         class="chronicles-textarea"
                         :aria-invalid="!!errors.status"
                     >
-                        <option value="proposed">Brouillon (maître de jeu)</option>
-                        <option value="saved">Publiée (visible aux joueurs)</option>
+                        <option value="proposed">
+                            Brouillon (maître de jeu)
+                        </option>
+                        <option value="saved">
+                            Publiée (visible aux joueurs)
+                        </option>
                     </select>
                     <InputError :message="errors.status" />
                 </div>
