@@ -215,7 +215,7 @@ class CampaignAuthorizationTest extends TestCase
         $this->assertDatabaseCount('quests', 0);
     }
 
-    public function test_approved_ai_generation_returns_a_valid_unsaved_draft(): void
+    public function test_provider_generation_returns_a_valid_unsaved_draft(): void
     {
         [$campaign, $gameMaster] = $this->campaignWithMembers();
         config()->set('services.quest_ai.enabled', true);

@@ -323,6 +323,13 @@ function relatedNames(quest: Quest) {
                     @success="generatedDraft = null"
                     v-slot="{ errors, processing }"
                 >
+                    <p
+                        data-ai-generated="true"
+                        class="text-sm text-muted-foreground"
+                    >
+                        Brouillon proposé par l’IA : relisez et modifiez-le
+                        avant de l’enregistrer.
+                    </p>
                     <h3>{{ generatedDraft.title }}</h3>
                     <div class="grid gap-2">
                         <Label for="generated-quest-title"
