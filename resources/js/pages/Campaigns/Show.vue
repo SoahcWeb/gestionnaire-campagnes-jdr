@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import { ArrowLeft } from '@lucide/vue';
-import { computed } from 'vue';
-import CampaignDetails from '@/components/CampaignDetails.vue';
+import { Form, Head, router, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import CampaignNoteForm from '@/components/CampaignNoteForm.vue';
+import CampaignOverview from '@/components/CampaignOverview.vue';
 import CampaignQuests from '@/components/CampaignQuests.vue';
+import CampaignSettingsFields from '@/components/CampaignSettingsFields.vue';
 import InputError from '@/components/InputError.vue';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { index, update } from '@/routes/campaigns';
+import { useInitials } from '@/composables/useInitials';
+import {
+    campaignSections,
+    type CampaignSection,
+} from '@/lib/campaignNavigation';
+import { update } from '@/routes/campaigns';
+import type { CampaignSettings, QuestDetails } from '@/types/campaign';
 
 import {
     destroy as removeMember,
@@ -17,12 +24,18 @@ import {
 } from '@/routes/campaigns/members';
 
 const props = defineProps<{
+    section: CampaignSection;
+    theme: string;
     campaign: {
         id: number;
         name: string;
         description: string | null;
         context: string | null;
         game_type?: string | null;
+        settings?: CampaignSettings | null;
+        map_mode?: CampaignSettings['map_mode'] | null;
+        map_url?: string | null;
+        characters: { id: number; name: string }[];
         status?: string | null;
         quests: {
             id: number;
@@ -30,6 +43,7 @@ const props = defineProps<{
             summary: string | null;
             status: 'proposed' | 'saved';
             save_url?: string;
+            details?: QuestDetails | null;
         }[];
         places: { id: number; name: string; description: string | null }[];
         notes: {
@@ -42,6 +56,8 @@ const props = defineProps<{
             id: number;
             name: string;
             email: string;
+            avatar: string | null;
+            avatar_preference: 'female' | 'male' | null;
             role: 'game_master' | 'player';
         }[];
     };
@@ -49,6 +65,7 @@ const props = defineProps<{
         createPlace: string | null;
         createNote: string | null;
         createQuest: string | null;
+        deleteCampaign: string | null;
     };
     permissions: {
         edit: boolean;
@@ -64,47 +81,194 @@ const role = computed(
             (member) => member.id === page.props.auth.user.id,
         )?.role,
 );
+const removingMember = ref(false);
+const { getInitials } = useInitials();
 
-defineOptions({
-    layout: { breadcrumbs: [{ title: 'Campagnes', href: index() }] },
+function confirmMemberRemoval(member: (typeof props.campaign.members)[number]) {
+    router.delete(removeMember.url({ campaign: props.campaign.id, member: member.id }), {
+        preserveScroll: true,
+        onBefore: () =>
+            window.confirm(`Retirer « ${member.name} » de la campagne ?`),
+        onStart: () => (removingMember.value = true),
+        onFinish: () => (removingMember.value = false),
+    });
+}
+
+const artworkNames: Record<string, string> = {
+    dnd: 'dnd5e',
+    cthulhu: 'cthulhu',
+    vampire: 'vampire',
+};
+const defaultPlayerAvatar = computed(() => {
+    const artwork = artworkNames[props.theme];
+
+    return artwork
+        ? '/images/campaigns/avatars/default-player-' + artwork + '.png'
+        : undefined;
 });
+
+function memberAvatar(member: (typeof props.campaign.members)[number]) {
+    if (member.avatar) return member.avatar;
+
+    return member.role === 'player' ? (defaultPlayerAvatar.value ?? '') : '';
+}
+
+const panelFrames: Record<string, string> = {
+    dnd: 'url(/images/campaigns/cards/campaign-card-dnd5e.png)',
+    cthulhu: 'url(/images/campaigns/cards/campaign-card-cthulhu.webp)',
+    vampire: 'url(/images/campaigns/cards/campaign-card-vampire.webp)',
+};
+const panelFrame = computed(() => panelFrames[props.theme]);
+
+const backgroundArtwork = computed(() => artworkNames[props.theme]);
+const campaignBackground = computed(() =>
+    backgroundArtwork.value
+        ? '/images/campaigns/themes/campaign-bg-' +
+          backgroundArtwork.value +
+          '.png'
+        : '/images/dashboard/parchment-dashboard-bg.png',
+);
 </script>
 
 <template>
-    <Head :title="campaign.name" />
+    <Head :title="campaignSections[section].title + ' · ' + campaign.name" />
 
-    <div class="chronicles chronicles-workspace" :key="campaign.id">
-        <div class="chronicles-content">
-            <header class="chronicles-banner">
-                <Link
-                    :href="index()"
-                    class="mb-5 inline-flex items-center gap-2 text-sm font-medium hover:underline"
+    <div
+        class="chronicles chronicles-workspace campaign-workspace dashboard-parchment"
+        :class="{
+            'campaign-overview': section === 'overview',
+            'campaign-workspace--themed': backgroundArtwork,
+        }"
+        :data-campaign-theme="theme"
+        :key="campaign.id"
+        :style="{ backgroundImage: 'url(' + campaignBackground + ')' }"
+    >
+        <div class="chronicles-content" :key="section">
+            <CampaignOverview
+                v-if="section === 'overview'"
+                :campaign="campaign"
+                :artwork="
+                    backgroundArtwork ??
+                    (!campaign.game_type?.trim() ? 'dnd5e' : undefined)
+                "
+                :role="role"
+                :map-artwork="backgroundArtwork"
+                :map-url="campaign.map_url"
+                :map-mode="campaign.map_mode"
+                :panel-frame="panelFrame"
+                :can-edit="permissions.edit"
+                :can-create-quest="!!contentActions.createQuest"
+                :can-invite="permissions.invite"
+                :delete-url="contentActions.deleteCampaign"
+            />
+            <header v-else class="campaign-section-heading">
+                <h1>{{ campaignSections[section].title }}</h1>
+                <div
+                    class="chronicles-ornament my-3 max-w-xs"
+                    aria-hidden="true"
                 >
-                    <ArrowLeft class="size-4" aria-hidden="true" /> Mes
-                    campagnes
-                </Link>
-                <h1 class="wrap-anywhere">{{ campaign.name }}</h1>
-                <p
-                    v-if="campaign.description"
-                    class="wrap-anywhere whitespace-pre-wrap"
-                >
-                    {{ campaign.description }}
-                </p>
-                <CampaignDetails :campaign="campaign" :role="role" />
+                    ✦
+                </div>
             </header>
 
-            <section class="chronicles-card">
+            <section
+                v-if="section === 'overview' && campaign.context"
+                class="chronicles-card"
+                :style="{ borderImageSource: panelFrame }"
+            >
                 <h2 class="text-xl font-semibold">Contexte</h2>
                 <p
                     class="mt-2 wrap-anywhere whitespace-pre-wrap text-muted-foreground"
                 >
-                    {{ campaign.context || 'Aucun contexte renseigné.' }}
+                    {{ campaign.context }}
                 </p>
             </section>
 
-            <section class="grid scroll-mt-4 gap-4" aria-labelledby="joueurs">
-                <h2 id="joueurs" tabindex="-1">Joueurs</h2>
-                <section v-if="permissions.invite" class="chronicles-card">
+            <section
+                v-if="section === 'members'"
+                class="grid gap-4"
+                aria-label="Gestion des joueurs"
+            >
+                <section
+                    class="chronicles-card"
+                    :style="{ borderImageSource: panelFrame }"
+                >
+                    <h2 class="text-xl font-semibold">
+                        Participants ({{ campaign.members.length }})
+                    </h2>
+                    <p
+                        v-if="!campaign.members.length"
+                        class="chronicles-empty mt-4"
+                    >
+                        Aucun membre.
+                    </p>
+                    <ul
+                        v-else
+                        class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+                    >
+                        <li
+                            v-for="member in campaign.members"
+                            :key="member.id"
+                            class="grid min-w-0 content-start justify-items-center gap-2 rounded-lg border p-4 text-center"
+                        >
+                            <Avatar class="size-20">
+                                <AvatarImage
+                                    v-if="memberAvatar(member)"
+                                    :src="memberAvatar(member)"
+                                    alt=""
+                                    class="object-cover"
+                                />
+                                <AvatarFallback>
+                                    <span v-if="member.role === 'player'">
+                                        {{ getInitials(member.name) }}
+                                    </span>
+                                    <img
+                                        v-else
+                                        :src="
+                                            member.avatar_preference === 'female'
+                                                ? '/images/campaigns/avatars/default-gamemaster-female.png'
+                                                : '/images/campaigns/avatars/default-gamemaster-male.png'
+                                        "
+                                        alt=""
+                                        class="size-full object-cover"
+                                    />
+                                </AvatarFallback>
+                            </Avatar>
+                            <p class="font-medium wrap-anywhere">
+                                {{ member.name }}
+                            </p>
+                            <p class="text-sm wrap-anywhere text-muted-foreground">
+                                {{ member.email }}
+                            </p>
+                            <span class="rounded-full bg-muted px-3 py-1 text-sm">
+                                {{
+                                    member.role === 'game_master'
+                                        ? 'Maître de jeu'
+                                        : member.role === 'player'
+                                          ? 'Joueur'
+                                          : member.role
+                                }}
+                            </span>
+                            <Button
+                                v-if="permissions.remove && member.role === 'player'"
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                :aria-label="`Retirer ${member.name}`"
+                                :disabled="removingMember"
+                                @click="confirmMemberRemoval(member)"
+                            >
+                                Retirer
+                            </Button>
+                        </li>
+                    </ul>
+                </section>
+
+                <section
+                    v-if="permissions.invite"
+                    class="chronicles-card"
+                    :style="{ borderImageSource: panelFrame }"
+                >
                     <h2 class="text-xl font-semibold">Inviter un joueur</h2>
                     <p class="mt-1 text-sm text-muted-foreground">
                         Le joueur doit déjà avoir un compte sur l’application.
@@ -143,76 +307,14 @@ defineOptions({
                         >
                     </Form>
                 </section>
-
-                <section class="chronicles-card">
-                    <h2 class="text-xl font-semibold">
-                        Participants ({{ campaign.members.length }})
-                    </h2>
-                    <p
-                        v-if="!campaign.members.length"
-                        class="chronicles-empty mt-4"
-                    >
-                        Aucun membre.
-                    </p>
-                    <ul v-else class="mt-4 divide-y">
-                        <li
-                            v-for="member in campaign.members"
-                            :key="member.id"
-                            class="flex flex-wrap items-center justify-between gap-3 py-4"
-                        >
-                            <div>
-                                <p class="font-medium">{{ member.name }}</p>
-                                <p
-                                    class="text-sm wrap-anywhere text-muted-foreground"
-                                >
-                                    {{ member.email }}
-                                </p>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-3">
-                                <span
-                                    class="rounded-full bg-muted px-3 py-1 text-sm"
-                                >
-                                    {{
-                                        member.role === 'game_master'
-                                            ? 'Maître de jeu'
-                                            : member.role === 'player'
-                                              ? 'Joueur'
-                                              : member.role
-                                    }}
-                                </span>
-                                <Form
-                                    v-if="
-                                        permissions.remove &&
-                                        member.role === 'player'
-                                    "
-                                    v-bind="
-                                        removeMember.form({
-                                            campaign: campaign.id,
-                                            member: member.id,
-                                        })
-                                    "
-                                    v-slot="{ processing }"
-                                >
-                                    <Button
-                                        type="submit"
-                                        variant="destructive"
-                                        size="sm"
-                                        :disabled="processing"
-                                    >
-                                        Retirer
-                                    </Button>
-                                </Form>
-                            </div>
-                        </li>
-                    </ul>
-                </section>
             </section>
 
             <section
+                v-if="section === 'places'"
                 class="chronicles-card scroll-mt-4"
-                aria-labelledby="lieux"
+                :style="{ borderImageSource: panelFrame }"
+                aria-label="Lieux de la campagne"
             >
-                <h2 id="lieux" tabindex="-1">Lieux</h2>
                 <p v-if="!campaign.places.length" class="chronicles-empty mt-4">
                     Aucun lieu enregistré.
                 </p>
@@ -220,7 +322,9 @@ defineOptions({
                     <li
                         v-for="place in campaign.places"
                         :key="place.id"
-                        class="py-3 wrap-anywhere"
+                        :id="'lieu-' + place.id"
+                        tabindex="-1"
+                        class="campaign-place py-3 wrap-anywhere"
                     >
                         <h3>{{ place.name }}</h3>
                         <p
@@ -273,16 +377,22 @@ defineOptions({
             </section>
 
             <CampaignQuests
+                v-if="section === 'quests'"
                 :key="campaign.id"
                 :quests="campaign.quests"
                 :create-url="contentActions.createQuest"
+                :places="campaign.places"
+                :characters="campaign.characters"
+                :game-type="campaign.game_type"
+                :style="{ borderImageSource: panelFrame }"
             />
 
             <section
+                v-if="section === 'notes'"
                 class="chronicles-card"
-                aria-labelledby="campaign-notes-heading"
+                :style="{ borderImageSource: panelFrame }"
+                aria-label="Notes de la campagne"
             >
-                <h2 id="campaign-notes-heading">Notes entre les séances</h2>
                 <p v-if="!campaign.notes.length" class="chronicles-empty mt-4">
                     Aucune note disponible.
                 </p>
@@ -293,7 +403,7 @@ defineOptions({
                         class="py-4 wrap-anywhere"
                     >
                         <div v-if="note.public_text">
-                            <h3 v-if="note.update_url">Partie publique</h3>
+                            <h3>Visible aux joueurs</h3>
                             <p class="whitespace-pre-wrap">
                                 {{ note.public_text }}
                             </p>
@@ -301,8 +411,9 @@ defineOptions({
                         <div
                             v-if="note.update_url && note.private_text"
                             class="chronicles-notice mt-2"
+                            :style="{ borderImageSource: panelFrame }"
                         >
-                            <h3>Partie privée</h3>
+                            <h3>Privé du maître de jeu</h3>
                             <p class="whitespace-pre-wrap">
                                 {{ note.private_text }}
                             </p>
@@ -326,8 +437,14 @@ defineOptions({
                 </div>
             </section>
 
-            <section v-if="permissions.edit" class="chronicles-card">
-                <h2 class="text-xl font-semibold">Modifier la campagne</h2>
+            <details
+                v-if="section === 'overview' && permissions.edit"
+                class="chronicles-card"
+                :style="{ borderImageSource: panelFrame }"
+            >
+                <summary class="cursor-pointer font-semibold">
+                    Modifier la campagne
+                </summary>
                 <Form
                     v-bind="update.form(campaign.id)"
                     class="mt-5 grid max-w-xl gap-4"
@@ -400,13 +517,21 @@ defineOptions({
                             :message="errors.context"
                         />
                     </div>
+                    <CampaignSettingsFields
+                        :key="campaign.map_url ?? 'no-map'"
+                        id-prefix="edit-campaign"
+                        :game-type="campaign.game_type"
+                        :settings="campaign.settings"
+                        :map-url="campaign.map_url"
+                        :errors="errors"
+                    />
                     <div>
                         <Button type="submit" :disabled="processing">
                             Enregistrer
                         </Button>
                     </div>
                 </Form>
-            </section>
+            </details>
         </div>
     </div>
 </template>

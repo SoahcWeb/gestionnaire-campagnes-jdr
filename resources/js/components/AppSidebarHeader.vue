@@ -4,9 +4,15 @@ import { computed } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import NavUser from '@/components/NavUser.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import {
+    campaignSections,
+    type CampaignSection,
+} from '@/lib/campaignNavigation';
+import { dashboard } from '@/routes';
+import { index, show } from '@/routes/campaigns';
 import type { BreadcrumbItem } from '@/types';
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         breadcrumbs?: BreadcrumbItem[];
     }>(),
@@ -15,6 +21,19 @@ withDefaults(
     },
 );
 const page = usePage();
+const breadcrumbs = computed(() => {
+    if (page.component !== 'Campaigns/Show') return props.breadcrumbs;
+
+    const campaign = page.props.campaign as { id: number; name: string };
+    const section = campaignSections[page.props.section as CampaignSection];
+
+    return [
+        { title: 'Accueil', href: dashboard() },
+        { title: 'Campagnes', href: index() },
+        { title: campaign.name, href: show(campaign.id) },
+        { title: section.title, href: section.route(campaign.id) },
+    ];
+});
 const isDashboard = computed(() => page.component === 'Dashboard');
 const isChronicles = computed(
     () =>
@@ -29,10 +48,13 @@ const isChronicles = computed(
         :class="{ 'dashboard-topbar': isChronicles }"
         class="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border/70 px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4"
     >
-        <div class="flex items-center gap-2">
-            <SidebarTrigger class="-ml-1" />
+        <div class="flex min-w-0 items-center gap-2 py-2">
+            <SidebarTrigger class="-ml-1 shrink-0" />
             <template v-if="!isDashboard && breadcrumbs.length > 0">
-                <Breadcrumbs :breadcrumbs="breadcrumbs" />
+                <Breadcrumbs
+                    class="min-w-0 wrap-anywhere"
+                    :breadcrumbs="breadcrumbs"
+                />
             </template>
         </div>
         <div v-if="isChronicles" class="dashboard-account">

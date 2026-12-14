@@ -9,21 +9,42 @@ import {
     ScrollText,
     Sparkles,
 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import CampaignArtwork from '@/components/CampaignArtwork.vue';
+import CampaignSettingsFields from '@/components/CampaignSettingsFields.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { show, store } from '@/routes/campaigns';
 
-defineProps<{
+const props = defineProps<{
     campaigns: { id: number; name: string; frame: string | null }[];
     gameTypes: string[];
 }>();
 
 const page = usePage();
 const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
+const gameType = ref(props.gameTypes[0] ?? '');
+const optionsOpen = ref(false);
+
+function revealAdvancedErrors(errors: Record<string, string>) {
+    if (
+        Object.keys(errors).some(
+            (key) =>
+                key === 'description' ||
+                key === 'map_file' ||
+                key === 'settings' ||
+                key.startsWith('settings.'),
+        )
+    ) {
+        optionsOpen.value = true;
+    }
+}
+
+function syncOptions(event: Event) {
+    optionsOpen.value = (event.currentTarget as HTMLDetailsElement).open;
+}
 </script>
 
 <template>
@@ -54,7 +75,7 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
                     class="campaign-scroll"
                     aria-labelledby="create-heading"
                     style="
-                        background-image: url('/images/dashboard/campaign-form-scroll.png');
+                        border-image-source: url('/images/dashboard/campaign-form-scroll.png');
                     "
                 >
                     <h2 id="create-heading">Créer une campagne</h2>
@@ -68,6 +89,7 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
                             preserveState: 'errors',
                         }"
                         reset-on-success
+                        @error="revealAdvancedErrors"
                         v-slot="{ errors, processing }"
                     >
                         <p
@@ -78,57 +100,60 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
                             Vérifiez les champs signalés.
                         </p>
 
-                        <div class="grid gap-1">
-                            <Label for="campaign-name"
-                                ><Feather aria-hidden="true" /> Nom de la
-                                campagne</Label
-                            >
-                            <Input
-                                id="campaign-name"
-                                name="name"
-                                required
-                                maxlength="120"
-                                :aria-invalid="!!errors.name"
-                                :aria-describedby="
-                                    errors.name
-                                        ? 'campaign-name-error'
-                                        : undefined
-                                "
-                            />
-                            <InputError
-                                id="campaign-name-error"
-                                :message="errors.name"
-                            />
-                        </div>
-
-                        <div class="grid gap-1">
-                            <Label for="campaign-game-type"
-                                ><Layers aria-hidden="true" /> Style de
-                                jeu</Label
-                            >
-                            <select
-                                id="campaign-game-type"
-                                name="game_type"
-                                required
-                                :aria-invalid="!!errors.game_type"
-                                :aria-describedby="
-                                    errors.game_type
-                                        ? 'campaign-game-type-error'
-                                        : undefined
-                                "
-                            >
-                                <option
-                                    v-for="gameType in gameTypes"
-                                    :key="gameType"
-                                    :value="gameType"
+                        <div class="campaign-form-primary">
+                            <div class="grid min-w-0 gap-1">
+                                <Label for="campaign-name"
+                                    ><Feather aria-hidden="true" /> Nom de la
+                                    campagne</Label
                                 >
-                                    {{ gameType }}
-                                </option>
-                            </select>
-                            <InputError
-                                id="campaign-game-type-error"
-                                :message="errors.game_type"
-                            />
+                                <Input
+                                    id="campaign-name"
+                                    name="name"
+                                    required
+                                    maxlength="120"
+                                    :aria-invalid="!!errors.name"
+                                    :aria-describedby="
+                                        errors.name
+                                            ? 'campaign-name-error'
+                                            : undefined
+                                    "
+                                />
+                                <InputError
+                                    id="campaign-name-error"
+                                    :message="errors.name"
+                                />
+                            </div>
+
+                            <div class="grid min-w-0 gap-1">
+                                <Label for="campaign-game-type"
+                                    ><Layers aria-hidden="true" /> Système de
+                                    jeu</Label
+                                >
+                                <select
+                                    id="campaign-game-type"
+                                    v-model="gameType"
+                                    name="game_type"
+                                    required
+                                    :aria-invalid="!!errors.game_type"
+                                    :aria-describedby="
+                                        errors.game_type
+                                            ? 'campaign-game-type-error'
+                                            : undefined
+                                    "
+                                >
+                                    <option
+                                        v-for="gameType in gameTypes"
+                                        :key="gameType"
+                                        :value="gameType"
+                                    >
+                                        {{ gameType }}
+                                    </option>
+                                </select>
+                                <InputError
+                                    id="campaign-game-type-error"
+                                    :message="errors.game_type"
+                                />
+                            </div>
                         </div>
 
                         <div class="grid gap-1">
@@ -155,30 +180,42 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
                             />
                         </div>
 
-                        <details :open="errors.description ? true : undefined">
-                            <summary class="cursor-pointer text-sm">
-                                Description (facultative)
+                        <details
+                            class="campaign-form-options"
+                            :open="optionsOpen"
+                            @toggle="syncOptions"
+                        >
+                            <summary class="cursor-pointer text-sm font-medium">
+                                Options facultatives et carte
                             </summary>
-                            <Label for="campaign-description" class="sr-only"
-                                >Description de la campagne</Label
-                            >
-                            <textarea
-                                id="campaign-description"
-                                name="description"
-                                class="mt-2"
-                                rows="2"
-                                maxlength="10000"
-                                :aria-invalid="!!errors.description"
-                                :aria-describedby="
-                                    errors.description
-                                        ? 'campaign-description-error'
-                                        : undefined
-                                "
-                            />
-                            <InputError
-                                id="campaign-description-error"
-                                :message="errors.description"
-                            />
+                            <div class="mt-2 grid min-w-0 gap-3">
+                                <div class="grid gap-1">
+                                    <Label for="campaign-description"
+                                        >Description de la campagne</Label
+                                    >
+                                    <textarea
+                                        id="campaign-description"
+                                        name="description"
+                                        rows="2"
+                                        maxlength="10000"
+                                        :aria-invalid="!!errors.description"
+                                        :aria-describedby="
+                                            errors.description
+                                                ? 'campaign-description-error'
+                                                : undefined
+                                        "
+                                    />
+                                    <InputError
+                                        id="campaign-description-error"
+                                        :message="errors.description"
+                                    />
+                                </div>
+                                <CampaignSettingsFields
+                                    id-prefix="create-campaign"
+                                    :game-type="gameType"
+                                    :errors="errors"
+                                />
+                            </div>
                         </details>
 
                         <Button
@@ -263,19 +300,21 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
 }
 
 .campaign-scroll {
-    display: flex;
+    display: grid;
+    justify-self: center;
+    width: min(100%, 40rem);
     min-width: 0;
-    min-height: min-content;
-    flex-direction: column;
-    justify-content: center;
-    aspect-ratio: 0.88;
-    padding: max(4.2rem, 13%) 14%;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
+    padding-block: 0.5rem;
+    border: solid transparent;
+    border-width: clamp(2.75rem, 8vw, 5.5rem) 0;
+    border-image-slice: 205 100 fill;
+    border-image-width: 1 9.2%;
+    border-image-repeat: stretch;
 }
 
 .campaign-scroll h2 {
+    width: 76%;
+    margin-inline: auto;
     text-align: center;
 }
 
@@ -291,40 +330,64 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
 
 .campaign-form {
     display: grid;
-    gap: 0.85rem;
+    container-type: inline-size;
+    gap: 0.7rem;
+    width: min(76%, 29rem);
     min-width: 0;
+    margin-inline: auto;
+    overflow-wrap: anywhere;
 }
 
-.campaign-form label {
+.campaign-form-primary {
+    display: grid;
+    gap: 0.65rem;
+}
+
+@container (min-width: 24rem) {
+    .campaign-form-primary {
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    }
+}
+
+.campaign-form-options {
+    min-width: 0;
+    padding-block: 0.25rem;
+}
+
+.campaign-form :deep(fieldset) {
+    min-inline-size: 0;
+}
+
+.campaign-form :deep(label) {
     gap: 0.55rem;
     font-size: 1rem;
     line-height: 1.2;
 }
 
-.campaign-form label svg {
+.campaign-form :deep(label svg) {
     width: 1.15rem;
     height: 1.15rem;
     flex-shrink: 0;
     color: #825018;
 }
 
-.campaign-form :is(input, select, textarea) {
+.campaign-form :deep(:is(input, select, textarea)) {
     display: block;
     width: 100%;
     min-width: 0;
     border: 1px solid #977042;
     border-radius: 0.4rem;
-    background-color: #fff2d6ad;
+    background-color: #fff5df;
     padding: 0.4rem 0.6rem;
     color: var(--foreground);
     font-size: 1rem;
 }
 
-.campaign-form textarea {
+.campaign-form :deep(textarea) {
     resize: vertical;
 }
 
-.campaign-form textarea::placeholder {
+.campaign-form :deep(textarea::placeholder) {
     color: #725638;
     font-style: italic;
 }

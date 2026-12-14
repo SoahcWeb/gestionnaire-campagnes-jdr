@@ -25,6 +25,11 @@ class CampaignPolicy
         return $this->isGameMaster($user, $campaign);
     }
 
+    public function delete(User $user, Campaign $campaign): bool
+    {
+        return $this->isGameMaster($user, $campaign);
+    }
+
     public function invite(User $user, Campaign $campaign): bool
     {
         return $this->isGameMaster($user, $campaign);

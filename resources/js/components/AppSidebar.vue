@@ -3,15 +3,15 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     BookOpen,
     CalendarDays,
+    ChevronDown,
+    Crown,
     Dices,
     FolderGit2,
     House,
     LibraryBig,
-    Mountain,
     Settings,
-    Users,
 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -24,11 +24,13 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarMenuSub,
+    SidebarMenuSubButton,
     SidebarMenuSubItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { campaignSections } from '@/lib/campaignNavigation';
 import { dashboard } from '@/routes';
-import { index, show } from '@/routes/campaigns';
+import { index } from '@/routes/campaigns';
 import { edit } from '@/routes/profile';
 import type { NavItem } from '@/types';
 
@@ -48,17 +50,23 @@ const campaign = computed(() => {
         return null;
     }
 
-    return page.props.campaign as { id: number } | undefined;
+    return page.props.campaign as { id: number };
 });
 
-const campaignSections = [
-    { title: 'Joueurs', anchor: 'joueurs', icon: Users },
-    { title: 'Lieux', anchor: 'lieux', icon: Mountain },
-    { title: 'Quêtes', anchor: 'quetes', icon: BookOpen },
-];
+const navigationCampaigns = computed(
+    () => page.props.navigationCampaigns as { id: number; name: string }[],
+);
+const openCampaign = ref<number | null>(null);
+watch(
+    [() => campaign.value?.id, () => page.props.section],
+    () => {
+        openCampaign.value = campaign.value?.id ?? null;
+    },
+    { immediate: true },
+);
 
 const unavailableSections = [
-    { title: 'Systèmes de jeu', icon: Dices },
+    { title: 'Mes parties', icon: Dices },
     { title: 'Calendrier', icon: CalendarDays },
 ];
 
@@ -163,26 +171,72 @@ const footerNavItems: NavItem[] = [
                                 <span>Campagnes</span>
                             </Link>
                         </SidebarMenuButton>
-                        <SidebarMenuSub v-if="campaign">
+                        <SidebarMenuSub v-if="navigationCampaigns.length">
                             <SidebarMenuSubItem
-                                v-for="item in campaignSections"
-                                :key="item.title"
+                                v-for="entry in navigationCampaigns"
+                                :key="entry.id"
                             >
-                                <a
-                                    :href="
-                                        show.url(campaign.id) +
-                                        '#' +
-                                        item.anchor
+                                <SidebarMenuSubButton
+                                    as="button"
+                                    type="button"
+                                    class="w-full text-left"
+                                    :is-active="campaign?.id === entry.id"
+                                    :aria-expanded="openCampaign === entry.id"
+                                    :aria-controls="'campaign-menu-' + entry.id"
+                                    @click="
+                                        openCampaign =
+                                            openCampaign === entry.id
+                                                ? null
+                                                : entry.id
                                     "
-                                    class="dashboard-sidebar-unavailable rounded-sm hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-                                    @click="setOpenMobile(false)"
                                 >
-                                    <component
-                                        :is="item.icon"
+                                    <Crown aria-hidden="true" />
+                                    <span class="min-w-0 flex-1 truncate">{{
+                                        entry.name
+                                    }}</span>
+                                    <ChevronDown
                                         aria-hidden="true"
+                                        :class="{
+                                            'rotate-180':
+                                                openCampaign === entry.id,
+                                        }"
                                     />
-                                    {{ item.title }}
-                                </a>
+                                </SidebarMenuSubButton>
+                                <SidebarMenuSub
+                                    v-show="openCampaign === entry.id"
+                                    :id="'campaign-menu-' + entry.id"
+                                    class="mx-1 pr-0"
+                                >
+                                    <SidebarMenuSubItem
+                                        v-for="(item, key) in campaignSections"
+                                        :key="key"
+                                    >
+                                        <SidebarMenuSubButton
+                                            as-child
+                                            :is-active="
+                                                campaign?.id === entry.id &&
+                                                page.props.section === key
+                                            "
+                                        >
+                                            <Link
+                                                :href="item.route(entry.id)"
+                                                :aria-current="
+                                                    campaign?.id === entry.id &&
+                                                    page.props.section === key
+                                                        ? 'page'
+                                                        : undefined
+                                                "
+                                                @click="setOpenMobile(false)"
+                                            >
+                                                <component
+                                                    :is="item.icon"
+                                                    aria-hidden="true"
+                                                />
+                                                <span>{{ item.title }}</span>
+                                            </Link>
+                                        </SidebarMenuSubButton>
+                                    </SidebarMenuSubItem>
+                                </SidebarMenuSub>
                             </SidebarMenuSubItem>
                         </SidebarMenuSub>
                     </SidebarMenuItem>

@@ -48,6 +48,14 @@ class HandleInertiaRequests extends Middleware
                     'create_campaign' => $user !== null && Gate::forUser($user)->allows('create', Campaign::class),
                 ],
             ],
+            'navigationCampaigns' => fn () => $user?->campaigns()
+                ->orderBy('campaigns.name')
+                ->orderBy('campaigns.id')
+                ->get(['campaigns.id', 'campaigns.name'])
+                ->map(fn (Campaign $campaign): array => [
+                    'id' => $campaign->id,
+                    'name' => $campaign->name,
+                ]) ?? [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
