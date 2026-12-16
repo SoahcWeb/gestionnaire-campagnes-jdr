@@ -6,7 +6,9 @@ use App\Enums\CampaignRole;
 use App\Models\Campaign;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -393,6 +395,347 @@ class CampaignAuthorizationTest extends TestCase
             'title' => 'Une quête publiée',
             'status' => 'saved',
         ]);
+    }
+
+    public function test_quest_images_are_preserved_on_edit_and_drafts_remain_private(): void
+    {
+        Storage::fake('local');
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+
+        $this->actingAs($gameMaster)->post(route('campaigns.quests.store', $campaign), [
+            'title' => 'Une quête illustrée',
+            'details' => ['private_notes' => 'Secret de quête'],
+            'image_settings' => ['mode' => 'upload'],
+            'image_file' => $this->questImage(),
+        ])->assertRedirect();
+        $quest = $campaign->quests()->sole();
+        $path = $quest->image_path ?? throw new \RuntimeException('Image de quête absente.');
+        $imageUrl = route('campaigns.quests.image', [$campaign, $quest]);
+        $saveUrl = route('campaigns.quests.save', [$campaign, $quest]);
+        Storage::disk('local')->assertExists($path);
+
+        $this->get($imageUrl)->assertOk();
+        $this->actingAs($player)->get($imageUrl)->assertForbidden();
+        $this->actingAs($gameMaster)->post($saveUrl, [
+            '_method' => 'PUT',
+            'title' => 'Quête révisée',
+            'status' => 'proposed',
+            'image_settings' => ['mode' => 'upload'],
+        ])->assertRedirect();
+        $this->assertSame($path, $quest->refresh()->image_path);
+        $this->put($saveUrl, ['title' => 'Quête publiée', 'status' => 'saved'])->assertRedirect();
+
+        $this->actingAs($player)->get($imageUrl)->assertOk();
+        $this->get(route('campaigns.quests.index', $campaign))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('campaign.quests.0.title', 'Quête publiée')
+                ->has('campaign.quests.0.image_url')
+                ->missing('campaign.quests.0.image_path')
+                ->missing('campaign.quests.0.image_settings')
+                ->missing('campaign.quests.0.details'));
+    }
+
+    public function test_default_quest_images_are_stable_and_drafts_are_hidden_from_players(): void
+    {
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+
+        foreach ([
+            'AD&D' => 'dnd5e',
+            'Dungeons & Dragons 5e' => 'dnd5e',
+            'L’Appel de Cthulhu' => 'cthulhu',
+            'Vampire : la Mascarade' => 'vampire',
+        ] as $system => $artwork) {
+            $campaign->update(['game_type' => $system]);
+            $this->actingAs($gameMaster)->post(route('campaigns.quests.store', $campaign), [
+                'title' => 'Quête '.$system,
+                'image_settings' => ['mode' => 'default'],
+            ])->assertRedirect();
+            $quest = $campaign->quests()->where('title', 'Quête '.$system)->sole();
+            $path = $quest->image_settings['default_path'];
+            $this->assertMatchesRegularExpression(
+                '~^/images/campaigns/quests/default-quest-'.$artwork.'(?:-[23])?\.png$~',
+                $path,
+            );
+            $this->assertFileExists(public_path(ltrim($path, '/')));
+
+            $this->put(route('campaigns.quests.save', [$campaign, $quest]), [
+                'title' => 'Quête révisée '.$system,
+                'status' => 'proposed',
+                'image_settings' => ['mode' => 'default'],
+            ])->assertRedirect();
+            $this->assertSame($path, $quest->refresh()->image_settings['default_path']);
+            foreach (['campaigns.show', 'campaigns.quests.index'] as $route) {
+                $this->get(route($route, $campaign))->assertInertia(fn (Assert $page) => $page
+                    ->where('campaign.quests.0.id', $quest->getKey())
+                    ->where('campaign.quests.0.image_url', $path));
+                $this->actingAs($player)->get(route($route, $campaign))
+                    ->assertInertia(fn (Assert $page) => $page->has('campaign.quests', 0));
+                $this->actingAs($gameMaster);
+            }
+        }
+    }
+
+    public function test_replacing_and_removing_a_quest_image_cleans_up_old_files(): void
+    {
+        Storage::fake('local');
+        [$campaign, $gameMaster] = $this->campaignWithMembers();
+        $this->actingAs($gameMaster)->post(route('campaigns.quests.store', $campaign), [
+            'title' => 'Un brouillon',
+            'image_settings' => ['mode' => 'upload'],
+            'image_file' => $this->questImage(),
+        ])->assertRedirect();
+        $quest = $campaign->quests()->sole();
+        $previousPath = $quest->image_path ?? throw new \RuntimeException('Image de quête absente.');
+        $saveUrl = route('campaigns.quests.save', [$campaign, $quest]);
+
+        $this->post($saveUrl, [
+            '_method' => 'PUT',
+            'title' => 'Un brouillon',
+            'status' => 'proposed',
+            'image_settings' => ['mode' => 'upload'],
+            'image_file' => $this->questImage(),
+        ])->assertRedirect();
+        $newPath = $quest->refresh()->image_path ?? throw new \RuntimeException('Image de remplacement absente.');
+        Storage::disk('local')->assertMissing($previousPath);
+        Storage::disk('local')->assertExists($newPath);
+
+        $settings = ['mode' => 'generate', 'description' => 'Un pont dans la brume', 'style' => 'Gravure'];
+        $this->put($saveUrl, [
+            'title' => 'Un brouillon',
+            'status' => 'proposed',
+            'image_settings' => $settings,
+        ])->assertRedirect();
+        Storage::disk('local')->assertMissing($newPath);
+        $this->assertNull($quest->refresh()->image_path);
+        $this->assertSame($settings, $quest->image_settings);
+    }
+
+    private function questImage(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent(
+            'quest.png',
+            (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR58AAAAASUVORK5CYII='),
+        );
+    }
+
+    public function test_place_details_are_scoped_and_only_game_masters_receive_secrets(): void
+    {
+        Storage::fake('local');
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+        [$otherCampaign, , $outsider] = $this->campaignWithMembers();
+        $neighbor = $campaign->places()->create(['name' => 'Bois voisin']);
+        $foreignPlace = $otherCampaign->places()->create(['name' => 'Lieu extérieur']);
+        $character = $campaign->characters()->create(['name' => 'Veilleur']);
+        $draft = $campaign->quests()->create(['title' => 'Quête privée', 'status' => 'proposed']);
+        $store = route('campaigns.places.store', $campaign);
+
+        $this->actingAs($gameMaster)->post($store, [
+            'name' => 'Forteresse',
+            'details' => ['neighbor_ids' => [$foreignPlace->getKey()]],
+        ])->assertSessionHasErrorsIn('place', 'details.neighbor_ids.0');
+
+        $this->post($store, [
+            'name' => 'Forteresse',
+            'type' => 'building',
+            'status' => 'visited',
+            'summary' => 'Une forteresse isolée.',
+            'description' => 'Le pont-levis grince.',
+            'details' => [
+                'region' => 'Hautes Terres',
+                'access' => 'Par le pont-levis',
+                'ambience' => 'Silencieuse',
+                'points_of_interest' => [['name' => 'Tour', 'description' => 'En ruine']],
+                'character_ids' => [$character->getKey()],
+                'quest_ids' => [$draft->getKey()],
+                'neighbor_ids' => [$neighbor->getKey()],
+            ],
+            'private_details' => ['clues' => 'Marque cachée', 'secrets' => 'Passage dérobé'],
+            'image_file' => $this->questImage(),
+        ])->assertRedirect();
+        $place = $campaign->places()->where('name', 'Forteresse')->sole();
+        $imagePath = $place->image_path ?? throw new \RuntimeException('Image du lieu absente.');
+        $imageUrl = route('campaigns.places.image', [$campaign, $place]);
+        $updateUrl = route('campaigns.places.update', [$campaign, $place]);
+        Storage::disk('local')->assertExists($imagePath);
+
+        $relativeImageUrl = route('campaigns.places.image', [
+            'campaign' => $campaign,
+            'place' => $place,
+            'v' => sha1($imagePath),
+        ], false);
+        $this->get(route('campaigns.show', $campaign))
+            ->assertInertia(fn (Assert $page) => $page
+                ->missing('campaign.places.0.image_url')
+                ->where('campaign.places.1.image_url', $relativeImageUrl)
+                ->missing('campaign.places.1.image_path'));
+
+        $this->get(route('campaigns.places.index', $campaign))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('placeGenerationContext')
+                ->where('campaign.places.1.type', 'building')
+                ->where('campaign.places.1.details.region', 'Hautes Terres')
+                ->where('campaign.places.1.details.access', 'Par le pont-levis')
+                ->where('campaign.places.1.details.points_of_interest.0.name', 'Tour')
+                ->where('campaign.places.1.private_details.secrets', 'Passage dérobé')
+                ->where('campaign.places.1.image_url', $relativeImageUrl)
+                ->has('campaign.places.1.update_url'));
+
+        $this->actingAs($player)->get(route('campaigns.places.index', $campaign))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('placeGenerationContext', null)
+                ->where('campaign.places.1.summary', 'Une forteresse isolée.')
+                ->where('campaign.places.1.details.quest_ids', [])
+                ->missing('campaign.places.1.private_details')
+                ->missing('campaign.places.1.image_path')
+                ->missing('campaign.places.1.update_url'));
+        $this->get($imageUrl)->assertOk();
+        $this->put($updateUrl, ['name' => 'Modification interdite'])->assertForbidden();
+        $this->post($updateUrl, ['_method' => 'PUT', 'image_file' => $this->questImage()])->assertForbidden();
+        $this->actingAs($outsider)->get($imageUrl)->assertForbidden();
+
+        $this->actingAs($gameMaster)->put(route('campaigns.places.update', [$campaign, $foreignPlace]), [
+            'name' => 'Modification hors campagne',
+        ])->assertNotFound();
+        $this->post($updateUrl, [
+            '_method' => 'PUT',
+            'name' => 'Forteresse révisée',
+            'remove_image' => '1',
+        ])->assertRedirect();
+        $this->assertSame('Forteresse révisée', $place->refresh()->name);
+        $this->assertNull($place->image_path);
+        Storage::disk('local')->assertMissing($imagePath);
+
+        $this->from(route('campaigns.places.show', [$campaign, $place]))
+            ->post($updateUrl, ['_method' => 'PUT', 'image_file' => $this->questImage()])
+            ->assertRedirect(route('campaigns.places.show', [$campaign, $place]))
+            ->assertSessionHasNoErrors();
+        $place->refresh();
+        $this->assertSame('Forteresse révisée', $place->name);
+        $this->assertSame('Le pont-levis grince.', $place->description);
+        $this->assertSame('Hautes Terres', $place->details['region']);
+        $bannerPath = $place->image_path ?? throw new RuntimeException('Image de bannière absente.');
+        Storage::disk('local')->assertExists($bannerPath);
+        $this->get($imageUrl)->assertOk();
+    }
+
+    public function test_place_activity_is_scoped_and_quick_notes_are_private(): void
+    {
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+        [$otherCampaign] = $this->campaignWithMembers();
+        $place = $campaign->places()->create(['name' => 'Le port', 'status' => 'discovered']);
+        $foreign = $otherCampaign->places()->create(['name' => 'Le phare']);
+        $session = $campaign->gameSessions()->create(['played_at' => '2026-12-10 20:00:00']);
+        $foreignSession = $otherCampaign->gameSessions()->create(['played_at' => '2026-12-10 20:00:00']);
+        $foreignNote = $otherCampaign->notes()->create(['public_text' => 'Autre campagne']);
+        $activity = route('campaigns.places.activity', [$campaign, $place]);
+        $detail = route('campaigns.places.show', [$campaign, $place]);
+
+        $this->actingAs($player)->post($activity, ['action' => 'visit'])->assertForbidden();
+        $this->actingAs($gameMaster)->post(route('campaigns.places.activity', [$campaign, $foreign]), [
+            'action' => 'note',
+            'note' => 'Hors campagne',
+        ])->assertNotFound();
+        $this->post($activity, ['action' => 'note'])->assertSessionHasErrorsIn('place-activity', 'note');
+        $this->post($activity, ['action' => 'visit', 'session_id' => $foreignSession->getKey()])
+            ->assertSessionHasErrorsIn('place-activity', 'session_id');
+        $this->post($activity, [
+            'action' => 'visit',
+            'visit_date' => '2026-12-10',
+            'group' => 'Les veilleuses',
+            'session_id' => $session->getKey(),
+            'comment' => 'Arrivée au port',
+        ])->assertRedirect();
+        $this->post($activity, ['action' => 'visit'])->assertRedirect();
+        $this->post($activity, ['action' => 'note', 'note' => 'Un passage caché'])->assertRedirect();
+        $this->post($activity, [
+            'action' => 'note',
+            'note' => 'Arrivée confirmée',
+            'visibility' => 'public',
+            'session_id' => $session->getKey(),
+        ])->assertRedirect();
+        $publicNote = $campaign->notes()->where('public_text', 'Arrivée confirmée')->sole();
+        $privateNote = $campaign->notes()->where('private_text', 'Un passage caché')->sole();
+        $this->put(route('campaigns.places.update', [$campaign, $place]), [
+            'name' => 'Le nouveau port',
+            'details' => ['note_ids' => [$foreignNote->getKey()]],
+        ])->assertSessionHasErrorsIn('place-'.$place->getKey(), 'details.note_ids.0');
+        $this->put(route('campaigns.places.update', [$campaign, $place]), [
+            'name' => 'Le nouveau port',
+            'details' => [
+                'region' => 'La côte',
+                'interactions' => 'Interroger le gardien',
+                'public_clues' => 'Une lettre scellée',
+                'note_ids' => [$publicNote->getKey(), $privateNote->getKey()],
+            ],
+            'private_details' => ['secrets' => 'Passage sous le phare'],
+        ])->assertRedirect();
+
+        $this->get($detail)->assertInertia(fn (Assert $page) => $page
+            ->where('campaign.places.0.status', 'visited')
+            ->has('campaign.places.0.details.visits', 2)
+            ->where('campaign.places.0.details.visits.0.group', 'Les veilleuses')
+            ->where('campaign.places.0.private_details.secrets', 'Passage sous le phare')
+            ->where('campaign.notes.1.private_text', 'Un passage caché')
+            ->where('campaign.notes.0.game_session_id', $session->getKey())
+            ->has('campaign.places.0.activity_url'));
+
+        $this->actingAs($player)->get($detail)->assertInertia(fn (Assert $page) => $page
+            ->has('campaign.places.0.details.visits', 2)
+            ->where('campaign.places.0.details.interactions', 'Interroger le gardien')
+            ->where('campaign.places.0.details.public_clues', 'Une lettre scellée')
+            ->where('campaign.places.0.details.note_ids', [$publicNote->getKey()])
+            ->has('campaign.notes', 1)
+            ->missing('campaign.notes.0.private_text')
+            ->missing('campaign.places.0.private_details')
+            ->missing('campaign.places.0.activity_url'));
+    }
+
+    public function test_place_and_quest_pages_and_sidebar_respect_campaign_permissions(): void
+    {
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+        [$otherCampaign, $outsider] = $this->campaignWithMembers();
+        $place = $campaign->places()->create([
+            'name' => 'Le phare',
+            'private_details' => ['secrets' => 'Le sous-sol est hanté'],
+        ]);
+        $published = $campaign->quests()->create([
+            'title' => 'La traversée',
+            'status' => 'saved',
+            'details' => ['private_notes' => 'Le capitaine ment'],
+        ]);
+        $draft = $campaign->quests()->create(['title' => 'Le brouillon secret', 'status' => 'proposed']);
+        $otherPlace = $otherCampaign->places()->create(['name' => 'Lieu extérieur']);
+        $otherQuest = $otherCampaign->quests()->create(['title' => 'Quête extérieure', 'status' => 'saved']);
+        $placeUrl = route('campaigns.places.show', [$campaign, $place]);
+        $questUrl = route('campaigns.quests.show', [$campaign, $published]);
+        $draftUrl = route('campaigns.quests.show', [$campaign, $draft]);
+
+        $this->actingAs($player)->get($placeUrl)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('section', 'places')
+                ->where('sectionItem.name', 'Le phare')
+                ->missing('campaign.places.0.private_details')
+                ->has('navigationCampaigns.0.places', 1)
+                ->has('navigationCampaigns.0.quests', 1)
+                ->where('navigationCampaigns.0.quests.0.name', 'La traversée'));
+        $this->get($questUrl)->assertInertia(fn (Assert $page) => $page
+            ->where('sectionItem.name', 'La traversée')
+            ->missing('campaign.quests.0.details')
+            ->has('campaign.quests', 1));
+        $this->get($draftUrl)->assertNotFound();
+
+        $this->actingAs($gameMaster)->get($draftUrl)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('sectionItem.name', 'Le brouillon secret')
+                ->has('navigationCampaigns.0.quests', 2)
+                ->where('campaign.quests.1.details.private_notes', 'Le capitaine ment'));
+        $this->get($placeUrl)->assertInertia(fn (Assert $page) => $page
+            ->where('campaign.places.0.private_details.secrets', 'Le sous-sol est hanté'));
+        $this->get(route('campaigns.places.show', [$campaign, $otherPlace]))->assertNotFound();
+        $this->get(route('campaigns.quests.show', [$campaign, $otherQuest]))->assertNotFound();
+
+        $this->actingAs($outsider)->get($placeUrl)->assertForbidden();
+        $this->get($questUrl)->assertForbidden();
     }
 
     public function test_missing_campaigns_return_not_found(): void

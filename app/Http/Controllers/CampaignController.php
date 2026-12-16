@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\CampaignRole;
 use App\Http\Requests\CampaignSettingsRequest;
 use App\Models\Campaign;
+use App\Models\CampaignPlace;
+use App\Models\Quest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,29 +56,84 @@ class CampaignController extends Controller
         ]);
     }
 
-    public function show(Campaign $campaign, string $section = 'overview'): InertiaResponse
+    public function showPlace(Campaign $campaign, int $place): InertiaResponse
+    {
+        return $this->show($campaign, 'places', $place);
+    }
+
+    public function showQuest(Campaign $campaign, int $quest): InertiaResponse
+    {
+        return $this->show($campaign, 'quests', $quest);
+    }
+
+    public function show(Campaign $campaign, string $section = 'overview', ?int $itemId = null): InertiaResponse
     {
         Gate::authorize('view', $campaign);
 
         $campaign->load('members');
         $canEdit = Gate::allows('update', $campaign);
         $canGenerateQuest = Gate::allows('generateQuest', $campaign);
+        $theme = $campaign->gameTheme();
+        $defaultQuestImage = Quest::defaultImagePaths($theme)[0];
+        $showQuestImages = in_array($section, ['overview', 'quests'], true);
+        $questColumns = ['id', 'title', 'summary', 'status'];
+        if ($showQuestImages) {
+            array_push($questColumns, 'image_path', 'image_settings');
+        }
+        if ($canGenerateQuest && $section === 'quests') {
+            $questColumns[] = 'details';
+        }
         $quests = $campaign->quests()
-            ->whereIn('status', $canGenerateQuest && $section === 'quests' ? ['proposed', 'saved'] : ['saved'])
+            ->whereIn('status', $canGenerateQuest && ($showQuestImages || $section === 'places') ? ['proposed', 'saved'] : ['saved'])
             ->latest('id')
-            ->get($canGenerateQuest && $section === 'quests'
-                ? ['id', 'title', 'summary', 'status', 'details']
-                : ['id', 'title', 'summary', 'status']);
+            ->get($questColumns);
         // Select private text only for a campaign master. Private-only entries
         // are also absent from the participant's response.
         $notes = $campaign->notes()->latest('id');
         if (! $canEdit) {
             $notes->whereNotNull('public_text');
         }
+        $noteColumns = ['id', 'public_text', 'created_at', 'campaign_place_id', 'game_session_id'];
+        if ($canEdit) {
+            $noteColumns[] = 'private_text';
+        }
+        $visibleNotes = $notes->get($noteColumns);
+        $visibleNoteIds = $visibleNotes->modelKeys();
+        $placeColumns = ['id', 'name', 'description'];
+        $showPlaceImages = in_array($section, ['overview', 'places'], true);
+        if ($showPlaceImages) {
+            $placeColumns[] = 'image_path';
+        }
+        if ($section === 'places') {
+            array_push($placeColumns, 'type', 'status', 'summary', 'details');
+            if ($canEdit) {
+                $placeColumns[] = 'private_details';
+            }
+        }
+        $places = $campaign->places()->orderBy('name')->get($placeColumns);
+        $sectionItem = null;
+        if ($itemId !== null) {
+            $item = $section === 'places' ? $places->find($itemId) : $quests->find($itemId);
+            abort_if($item === null, 404);
+            $sectionItem = [
+                'id' => $item->getKey(),
+                'name' => $item instanceof Quest ? $item->title : $item->name,
+            ];
+        }
+        $visibleQuestIds = $quests->pluck('id')->all();
 
         return Inertia::render('Campaigns/Show', [
             'section' => $section,
-            'theme' => $campaign->gameTheme(),
+            'sectionItem' => $sectionItem,
+            'placeGenerationContext' => $canEdit && $section === 'places' ? [
+                'gameType' => $campaign->game_type,
+                'description' => $campaign->description,
+                'context' => $campaign->context,
+                'includeThemes' => $campaign->settings['include_themes'] ?? null,
+                'avoidThemes' => $campaign->settings['avoid_themes'] ?? null,
+            ] : null,
+            'theme' => $theme,
+            'defaultQuestImage' => $defaultQuestImage,
             'campaign' => [
                 'id' => $campaign->id,
                 'name' => $campaign->name,
@@ -88,19 +145,64 @@ class CampaignController extends Controller
                 'map_url' => $campaign->map_path
                     ? route('campaigns.map', ['campaign' => $campaign, 'v' => sha1($campaign->map_path)], false)
                     : null,
-                'characters' => $canGenerateQuest && $section === 'quests'
-                    ? $campaign->characters()->orderBy('name')->get(['id', 'name'])
+                'characters' => $section === 'places' || ($canGenerateQuest && $section === 'quests')
+                    ? $campaign->characters()->orderBy('name')->get($canEdit && $section === 'places' && $itemId !== null ? ['id', 'name', 'description'] : ['id', 'name'])
                     : [],
-                'quests' => $quests->map(function ($quest) use ($campaign, $canGenerateQuest): array {
+                'quests' => $quests->map(function (Quest $quest) use ($campaign, $canGenerateQuest, $section, $showQuestImages, $defaultQuestImage): array {
                     $data = $quest->toArray();
-                    if ($canGenerateQuest && $quest->status === 'proposed') {
+                    unset($data['image_path'], $data['image_settings']);
+                    if ($showQuestImages) {
+                        $data['image_url'] = $quest->image_path
+                            ? route('campaigns.quests.image', [
+                                'campaign' => $campaign,
+                                'quest' => $quest,
+                                'v' => sha1($quest->image_path),
+                            ], false)
+                            : ($quest->image_settings['default_path'] ?? $defaultQuestImage);
+                    }
+                    if ($canGenerateQuest && $section === 'quests' && $quest->status === 'proposed') {
+                        $data['image_settings'] = $quest->image_settings;
                         $data['save_url'] = route('campaigns.quests.save', [$campaign, $quest], false);
                     }
 
                     return $data;
                 }),
-                'places' => $campaign->places()->orderBy('name')->get(['id', 'name', 'description']),
-                'notes' => $notes->get($canEdit ? ['id', 'public_text', 'private_text'] : ['id', 'public_text'])
+                'places' => $places->map(function (CampaignPlace $place) use ($campaign, $section, $canEdit, $visibleQuestIds, $visibleNoteIds, $itemId, $showPlaceImages): array {
+                    $data = $place->toArray();
+                    unset($data['image_path']);
+                    if ($showPlaceImages && $place->image_path) {
+                        $data['image_url'] = route('campaigns.places.image', [
+                            'campaign' => $campaign,
+                            'place' => $place,
+                            'v' => sha1($place->image_path),
+                        ], false);
+                    }
+                    if ($section !== 'places') {
+                        return $data;
+                    }
+
+                    if (! $canEdit && isset($data['details']['quest_ids'])) {
+                        $data['details']['quest_ids'] = array_values(array_intersect(
+                            $data['details']['quest_ids'],
+                            $visibleQuestIds,
+                        ));
+                    }
+                    if (! $canEdit && isset($data['details']['note_ids'])) {
+                        $data['details']['note_ids'] = array_values(array_intersect($data['details']['note_ids'], $visibleNoteIds));
+                    }
+                    if ($canEdit) {
+                        $data['update_url'] = route('campaigns.places.update', [$campaign, $place], false);
+                        if ($itemId === $place->getKey()) {
+                            $data['activity_url'] = route('campaigns.places.activity', [$campaign, $place], false);
+                        }
+                    }
+
+                    return $data;
+                }),
+                'game_sessions' => in_array($section, ['places', 'notes'], true)
+                    ? $campaign->gameSessions()->latest('played_at')->get(['id', 'played_at'])
+                    : [],
+                'notes' => $visibleNotes
                     ->map(function ($note) use ($campaign, $canEdit): array {
                         $data = $note->toArray();
                         if ($canEdit) {
@@ -231,9 +333,16 @@ class CampaignController extends Controller
     public function destroy(Campaign $campaign): RedirectResponse
     {
         Gate::authorize('delete', $campaign);
-        $campaign->delete();
+        $images = [
+            ...$campaign->quests()->whereNotNull('image_path')->pluck('image_path')->all(),
+            ...$campaign->places()->whereNotNull('image_path')->pluck('image_path')->all(),
+        ];
         if ($campaign->map_path) {
-            Storage::disk('local')->delete($campaign->map_path);
+            $images[] = $campaign->map_path;
+        }
+        $campaign->delete();
+        if ($images !== []) {
+            Storage::disk('local')->delete($images);
         }
 
         return to_route('campaigns.index');

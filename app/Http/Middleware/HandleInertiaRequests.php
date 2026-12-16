@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\CampaignRole;
 use App\Models\Campaign;
+use App\Models\CampaignPlace;
+use App\Models\Quest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
@@ -49,12 +52,20 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             'navigationCampaigns' => fn () => $user?->campaigns()
+                ->with(['places:id,campaign_id,name', 'quests:id,campaign_id,title,status'])
                 ->orderBy('campaigns.name')
                 ->orderBy('campaigns.id')
                 ->get(['campaigns.id', 'campaigns.name'])
                 ->map(fn (Campaign $campaign): array => [
                     'id' => $campaign->id,
                     'name' => $campaign->name,
+                    'places' => $campaign->places->sortBy('name')->values()
+                        ->map(fn (CampaignPlace $place): array => ['id' => $place->getKey(), 'name' => $place->name]),
+                    'quests' => $campaign->quests
+                        ->filter(fn (Quest $quest): bool => $quest->status === 'saved'
+                            || $campaign->pivot->role === CampaignRole::GameMaster->value)
+                        ->sortBy('title')->values()
+                        ->map(fn (Quest $quest): array => ['id' => $quest->getKey(), 'name' => $quest->title]),
                 ]) ?? [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

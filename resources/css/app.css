@@ -981,6 +981,96 @@ body:has(.dashboard-grimoire, .chronicles-workspace)
     }
 }
 
+.campaign-workspace--places {
+    container: campaign-places / inline-size;
+    border: 0;
+    border-radius: 0;
+    background-color: var(--campaign-surface);
+}
+
+.campaign-workspace--places[data-campaign-theme='dnd'] {
+    background-color: #f4d7a2;
+}
+
+.campaign-workspace--places[data-campaign-theme='cthulhu'] {
+    background-color: #e6ca9d;
+}
+
+.campaign-workspace--places[data-campaign-theme='vampire'] {
+    background-color: #edc38e;
+}
+
+.campaign-workspace .campaign-places-content {
+    align-content: start;
+    width: 100%;
+    gap: clamp(0.6rem, 1.15cqi, 1.2rem);
+    padding: clamp(0.4rem, 0.9cqi, 1rem) clamp(0.65rem, 1.2cqi, 1.3rem) 2rem;
+}
+
+.campaign-workspace--place-detail:has(.place-sheet) {
+    display: flex;
+    flex-direction: column;
+}
+
+.campaign-workspace--place-detail .campaign-places-content:has(> .place-sheet) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 0;
+}
+
+.campaign-places-content > .campaign-section-heading {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding-block: 0.75rem;
+}
+
+.campaign-places-content > .campaign-places-banner {
+    min-height: clamp(8rem, 20cqi, 18rem);
+    padding-inline: 8%;
+    border: 1px solid transparent;
+    border-image-slice: 154 235 fill;
+    border-image-width: clamp(1.7rem, 5cqi, 4.25rem) clamp(2.4rem, 13cqi, 12rem);
+    border-image-repeat: stretch;
+}
+
+.campaign-places-banner h1 {
+    font-size: clamp(1.75rem, 4.8cqi, 4rem);
+}
+
+.campaign-places-banner .chronicles-ornament {
+    width: 30%;
+    margin-block: 0.35rem;
+}
+
+.campaign-workspace--places .campaign-places-content > .chronicles-card {
+    background: transparent;
+    padding: clamp(0.85rem, 1.75cqi, 1.65rem);
+}
+
+.campaign-places-content .place-primary {
+    border: 1px solid #d5aa5a;
+    background: var(--campaign-accent);
+    box-shadow: 0 0 0 1px #8e6532;
+    color: #fff8e9;
+    font-family: Georgia, ui-serif, serif;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.campaign-places-content .place-primary:hover {
+    background: color-mix(in srgb, var(--campaign-accent) 87%, #16120d);
+}
+
+@container campaign-places (min-width: 54rem) {
+    .campaign-workspace .campaign-places-content {
+        grid-template-columns: minmax(0, 24fr) minmax(0, 76fr);
+    }
+}
+
 .campaign-panel h2 {
     display: flex;
     align-items: center;
@@ -993,6 +1083,54 @@ body:has(.dashboard-grimoire, .chronicles-workspace)
 .campaign-panel h2 svg {
     flex-shrink: 0;
     color: var(--campaign-accent);
+}
+
+.campaign-panel-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--campaign-border);
+}
+
+.campaign-panel .campaign-panel-heading h2 {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.campaign-panel-heading .campaign-panel-action {
+    margin-top: 0;
+    margin-inline-start: auto;
+}
+
+.campaign-quest-strip {
+    display: flex;
+    gap: 0.75rem;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-block-end: 0.5rem;
+}
+
+.campaign-quest-tile {
+    display: flex;
+    flex: 0 0 12rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    min-width: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--campaign-border);
+    border-radius: 0.45rem;
+}
+
+.campaign-quest-tile img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 0.25rem;
+    object-fit: cover;
 }
 
 .campaign-panel-link {
