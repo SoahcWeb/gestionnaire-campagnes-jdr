@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Campaign;
 use App\Models\Quest;
+use App\Rules\CampaignContentRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -11,7 +12,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -22,9 +22,9 @@ class CampaignContentController extends Controller
     {
         Gate::authorize('generateQuest', $campaign);
 
-        $this->persistQuest($request, $campaign);
+        $entry = $this->persistQuest($request, $campaign);
 
-        return back();
+        return to_route('campaigns.quests.show', [$campaign, $entry]);
     }
 
     public function saveQuest(Request $request, Campaign $campaign, int $quest): RedirectResponse
@@ -54,10 +54,11 @@ class CampaignContentController extends Controller
         ]);
     }
 
-    private function persistQuest(Request $request, Campaign $campaign, ?int $quest = null): void
+    private function persistQuest(Request $request, Campaign $campaign, ?int $quest = null): Quest
     {
         $bag = $quest === null ? 'quest' : 'quest-'.$quest;
-        $data = $this->validateQuest($request, $campaign, $bag, $quest);
+        $data = $request->validateWithBag($bag, CampaignContentRules::quest($campaign, $quest));
+        $data['status'] ??= $quest === null ? 'proposed' : 'saved';
         if ($quest === null) {
             $data['image_settings'] ??= ['mode' => 'default'];
         }
@@ -75,7 +76,7 @@ class CampaignContentController extends Controller
         }
 
         try {
-            $oldPath = DB::transaction(function () use ($campaign, $quest, $data, $mode, $newPath, $bag): ?string {
+            [$entry, $oldPath] = DB::transaction(function () use ($campaign, $quest, $data, $mode, $newPath, $bag): array {
                 $entry = $quest === null
                     ? $campaign->quests()->make()
                     : $campaign->quests()->where('status', 'proposed')->lockForUpdate()->findOrFail($quest);
@@ -97,7 +98,7 @@ class CampaignContentController extends Controller
 
                 $entry->fill($data)->save();
 
-                return $previousPath !== $entry->image_path ? $previousPath : null;
+                return [$entry, $previousPath !== $entry->image_path ? $previousPath : null];
             });
         } catch (Throwable $exception) {
             if ($newPath) {
@@ -110,6 +111,8 @@ class CampaignContentController extends Controller
         if ($oldPath) {
             Storage::disk('local')->delete($oldPath);
         }
+
+        return $entry;
     }
 
     public function storeNote(Request $request, Campaign $campaign): RedirectResponse
@@ -129,47 +132,6 @@ class CampaignContentController extends Controller
         $entry->update($this->validateNote($request, 'note-'.$note));
 
         return back();
-    }
-
-    /** @return array<string, mixed> */
-    private function validateQuest(Request $request, Campaign $campaign, string $bag, ?int $quest = null): array
-    {
-        $textFields = [
-            'description', 'objective', 'secondary_objectives', 'duration',
-            'difficulty', 'mood', 'rewards', 'consequences', 'private_notes',
-        ];
-        $keys = [...$textFields, 'type', 'start_place_id', 'place_ids', 'character_ids', 'quest_ids'];
-        $rules = [
-            'title' => ['required', 'string', 'max:255'],
-            'summary' => ['nullable', 'string', 'max:10000'],
-            'status' => ['sometimes', Rule::in(['proposed', 'saved'])],
-            'image_settings' => ['sometimes', 'array:mode,description,style', 'min:1'],
-            'image_settings.mode' => ['required_with:image_settings', Rule::in(['default', 'upload', 'generate'])],
-            'image_settings.description' => ['exclude_unless:image_settings.mode,generate', 'required', 'string', 'max:5000'],
-            'image_settings.style' => ['exclude_unless:image_settings.mode,generate', 'nullable', 'string', 'max:255'],
-            'image_file' => ['exclude_unless:image_settings.mode,upload', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
-            'details' => ['sometimes', 'array:'.implode(',', $keys)],
-            'details.type' => ['nullable', Rule::in(['investigation', 'exploration', 'social', 'combat', 'infiltration', 'survival', 'other'])],
-            'details.start_place_id' => ['nullable', 'integer', Rule::exists('campaign_places', 'id')->where('campaign_id', $campaign->id)],
-        ];
-
-        foreach ($textFields as $field) {
-            $rules['details.'.$field] = ['nullable', 'string', 'max:10000'];
-        }
-
-        foreach (['place_ids' => 'campaign_places', 'character_ids' => 'characters', 'quest_ids' => 'quests'] as $field => $table) {
-            $rules['details.'.$field] = ['sometimes', 'array', 'max:100'];
-            $rules['details.'.$field.'.*'] = ['integer', 'distinct', Rule::exists($table, 'id')->where('campaign_id', $campaign->id)];
-        }
-
-        if ($quest !== null) {
-            $rules['details.quest_ids.*'][] = Rule::notIn([$quest]);
-        }
-
-        $data = $request->validateWithBag($bag, $rules);
-        $data['status'] ??= $quest === null ? 'proposed' : 'saved';
-
-        return $data;
     }
 
     /** @return array<string, mixed> */

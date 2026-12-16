@@ -9,24 +9,54 @@ import {
     ScrollText,
     Sparkles,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import CampaignArtwork from '@/components/CampaignArtwork.vue';
+import CampaignGenerationForm from '@/components/CampaignGenerationForm.vue';
 import CampaignSettingsFields from '@/components/CampaignSettingsFields.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCampaignGeneration } from '@/lib/campaignGeneration';
 import { show, store } from '@/routes/campaigns';
+import type { CampaignSettings } from '@/types/campaign';
 
 const props = defineProps<{
     campaigns: { id: number; name: string; frame: string | null }[];
     gameTypes: string[];
+    generateUrl: string | null;
 }>();
 
 const page = usePage();
 const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
 const gameType = ref(props.gameTypes[0] ?? '');
 const optionsOpen = ref(false);
+const aiOpen = ref(false);
+const saving = ref(false);
+const { proposal, revision, busy, error, generate, clear } =
+    useCampaignGeneration<{
+        name: string;
+        description?: string | null;
+        context?: string | null;
+        game_type: string;
+        settings?: CampaignSettings;
+    }>();
+
+watch(proposal, (values) => {
+    if (!values) return;
+    gameType.value = values.game_type;
+    optionsOpen.value = true;
+});
+
+function cancelGeneration() {
+    if (
+        proposal.value &&
+        !window.confirm('Abandonner la proposition de campagne ?')
+    )
+        return;
+    clear();
+    aiOpen.value = false;
+}
 
 function revealAdvancedErrors(errors: Record<string, string>) {
     if (
@@ -81,7 +111,44 @@ function syncOptions(event: Event) {
                     <h2 id="create-heading">Créer une campagne</h2>
                     <div class="chronicles-ornament" aria-hidden="true">✦</div>
 
+                    <Button
+                        v-if="generateUrl && !aiOpen"
+                        type="button"
+                        variant="outline"
+                        :disabled="saving"
+                        @click="aiOpen = true"
+                        >Utiliser l’IA</Button
+                    >
+                    <div v-if="generateUrl && aiOpen" class="grid gap-3">
+                        <p class="text-sm">
+                            Système de jeu utilisé pour la génération ·
+                            {{ gameType }}
+                        </p>
+                        <CampaignGenerationForm
+                            kind="campaign"
+                            :busy="busy"
+                            :disabled="saving"
+                            :error="error"
+                            :has-proposal="!!proposal"
+                            @generate="
+                                generate(generateUrl, {
+                                    ...$event,
+                                    game_type: gameType,
+                                })
+                            "
+                        />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            class="justify-self-start"
+                            :disabled="saving"
+                            @click="cancelGeneration"
+                            >Annuler</Button
+                        >
+                    </div>
+
                     <Form
+                        :key="proposal ? revision : 0"
                         v-bind="store.form()"
                         class="campaign-form"
                         :options="{
@@ -89,6 +156,8 @@ function syncOptions(event: Event) {
                             preserveState: 'errors',
                         }"
                         reset-on-success
+                        @start="saving = true"
+                        @finish="saving = false"
                         @error="revealAdvancedErrors"
                         v-slot="{ errors, processing }"
                     >
@@ -109,6 +178,7 @@ function syncOptions(event: Event) {
                                 <Input
                                     id="campaign-name"
                                     name="name"
+                                    :default-value="proposal?.name"
                                     required
                                     maxlength="120"
                                     :aria-invalid="!!errors.name"
@@ -164,6 +234,7 @@ function syncOptions(event: Event) {
                             <textarea
                                 id="campaign-context"
                                 name="context"
+                                :value="proposal?.context ?? ''"
                                 rows="3"
                                 maxlength="10000"
                                 placeholder="Décrivez le contexte, l’ambiance, les thèmes et les enjeux de la campagne."
@@ -196,6 +267,7 @@ function syncOptions(event: Event) {
                                     <textarea
                                         id="campaign-description"
                                         name="description"
+                                        :value="proposal?.description ?? ''"
                                         rows="2"
                                         maxlength="10000"
                                         :aria-invalid="!!errors.description"
@@ -213,6 +285,7 @@ function syncOptions(event: Event) {
                                 <CampaignSettingsFields
                                     id-prefix="create-campaign"
                                     :game-type="gameType"
+                                    :settings="proposal?.settings"
                                     :errors="errors"
                                 />
                             </div>
@@ -221,7 +294,7 @@ function syncOptions(event: Event) {
                         <Button
                             type="submit"
                             class="campaign-submit"
-                            :disabled="processing"
+                            :disabled="processing || busy"
                         >
                             <Sparkles aria-hidden="true" />
                             {{

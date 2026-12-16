@@ -185,6 +185,7 @@ class CampaignAuthorizationTest extends TestCase
 
     public function test_quest_generation_route_checks_the_policy_before_reporting_it_is_unavailable(): void
     {
+        config(['services.openrouter.key' => null]);
         [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
 
         $this->actingAs($player)

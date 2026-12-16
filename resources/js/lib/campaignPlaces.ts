@@ -151,9 +151,21 @@ export type CampaignPlace = PlaceOption & {
 };
 
 export type PlaceGenerationContext = {
+    name: string;
     gameType: string | null;
     description: string | null;
     context: string | null;
     includeThemes: string | null;
     avoidThemes: string | null;
 };
+
+export type PlaceProposal = Pick<
+    CampaignPlace,
+    | 'name'
+    | 'type'
+    | 'status'
+    | 'summary'
+    | 'description'
+    | 'details'
+    | 'private_details'
+>;

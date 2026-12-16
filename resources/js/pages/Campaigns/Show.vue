@@ -80,6 +80,8 @@ const props = defineProps<{
         createPlace: string | null;
         createNote: string | null;
         createQuest: string | null;
+        generatePlace: string | null;
+        generateQuest: string | null;
         deleteCampaign: string | null;
     };
     permissions: {
@@ -381,6 +383,7 @@ const campaignBackground = computed(
 
             <CampaignPlaces
                 v-if="section === 'places'"
+                :key="campaign.id"
                 :place-id="sectionItem?.id"
                 :campaign-id="campaign.id"
                 :places="campaign.places"
@@ -389,6 +392,7 @@ const campaignBackground = computed(
                 :notes="campaign.notes"
                 :sessions="campaign.game_sessions"
                 :create-url="contentActions.createPlace"
+                :generate-url="contentActions.generatePlace"
                 :panel-frame="panelFrame"
                 :default-image="defaultPlaceImage"
                 :artwork="backgroundArtwork"
@@ -403,6 +407,7 @@ const campaignBackground = computed(
                 :campaign-name="campaign.name"
                 :quests="campaign.quests"
                 :create-url="contentActions.createQuest"
+                :generate-url="contentActions.generateQuest"
                 :default-image="defaultQuestImage"
                 :places="campaign.places"
                 :characters="campaign.characters"

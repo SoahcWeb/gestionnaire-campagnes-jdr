@@ -7,12 +7,14 @@ import CampaignPlaceSheet from '@/components/CampaignPlaceSheet.vue';
 import CampaignPlaceForm from '@/components/CampaignPlaceForm.vue';
 import CampaignPlaceImage from '@/components/CampaignPlaceImage.vue';
 import { Button } from '@/components/ui/button';
+import { useCampaignGeneration } from '@/lib/campaignGeneration';
 import { placeStatuses, placeTypes } from '@/lib/campaignPlaces';
 import type {
     CampaignPlace,
     PlaceEditTab,
     PlaceNote,
     PlaceOption,
+    PlaceProposal,
     PlaceSession,
     PlaceGenerationContext,
     PlaceRelations,
@@ -28,6 +30,7 @@ const props = defineProps<{
     notes: PlaceNote[];
     sessions: PlaceSession[];
     createUrl: string | null;
+    generateUrl: string | null;
     panelFrame?: string;
     defaultImage: string;
     artwork?: string;
@@ -38,6 +41,9 @@ const editingId = ref<number>();
 const editingTab = ref<PlaceEditTab>('general');
 const mode = ref<'choice' | 'manual' | 'ai'>('choice');
 const manualStarted = ref(false);
+const saving = ref(false);
+const { proposal, revision, busy, error, generate, clear } =
+    useCampaignGeneration<PlaceProposal>();
 const editorHeading = ref<HTMLElement>();
 const editing = computed(() =>
     props.places.find(
@@ -91,6 +97,14 @@ function showCreation() {
 }
 
 async function selectMode(value: typeof mode.value) {
+    if (value === 'choice' && mode.value === 'ai') {
+        if (
+            proposal.value &&
+            !window.confirm('Abandonner la proposition de lieu ?')
+        )
+            return;
+        clear();
+    }
     if (value === 'manual') manualStarted.value = true;
     mode.value = value;
     await nextTick();
@@ -98,6 +112,7 @@ async function selectMode(value: typeof mode.value) {
 }
 
 function cancelEdit() {
+    clear();
     editingId.value = undefined;
     manualStarted.value = false;
     void selectMode('choice');
@@ -291,6 +306,7 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
                 variant="outline"
                 size="sm"
                 class="ml-auto"
+                :disabled="saving"
                 @click="selectMode('choice')"
                 >Changer de méthode</Button
             >
@@ -337,16 +353,23 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
                 v-if="generationContext"
                 v-show="mode === 'ai'"
                 :context="generationContext"
-                :relations="relations"
+                :busy="busy"
+                :disabled="saving"
+                :error="error"
+                :has-proposal="!!proposal"
+                @generate="generate(generateUrl, $event)"
             />
         </template>
 
         <CampaignPlaceForm
-            v-if="formAction && (editing || manualStarted)"
-            v-show="editing || mode === 'manual'"
-            :key="editing?.id ?? 'new'"
+            v-if="formAction && (editing || manualStarted || proposal)"
+            v-show="editing || mode === 'manual' || (mode === 'ai' && proposal)"
+            :key="editing?.id ?? (proposal ? `ai-${revision}` : 'new')"
             :action="formAction"
             :place="editing"
+            :initial-values="proposal"
+            :generating="busy"
+            @saving="saving = $event"
             :initial-tab="editingTab"
             :relations="formRelations"
             :default-image="defaultImage"

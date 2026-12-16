@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { Form, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import CampaignGenerationForm from '@/components/CampaignGenerationForm.vue';
 import CampaignQuestStrip from '@/components/CampaignQuestStrip.vue';
 import InputError from '@/components/InputError.vue';
 import QuestImageFields from '@/components/QuestImageFields.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCampaignGeneration } from '@/lib/campaignGeneration';
 import { campaignEntryUrl } from '@/lib/campaignNavigation';
 import type {
     CampaignQuestPreview,
@@ -27,13 +29,39 @@ const props = defineProps<{
     campaignName: string;
     quests: Quest[];
     createUrl: string | null;
+    generateUrl: string | null;
     defaultImage: string;
     panelFrame?: string;
     places: { id: number; name: string }[];
     characters: { id: number; name: string }[];
 }>();
 
+type QuestProposal = Pick<Quest, 'title' | 'summary' | 'details'>;
+
 const creationMode = ref('manual');
+const saving = ref(false);
+const { proposal, revision, busy, error, generate, clear } =
+    useCampaignGeneration<QuestProposal>();
+
+function cancelGeneration() {
+    if (
+        proposal.value &&
+        !window.confirm('Abandonner la proposition de quête ?')
+    )
+        return;
+    clear();
+    creationMode.value = 'manual';
+}
+
+function selectCreationMode(event: Event) {
+    const input = event.target as HTMLSelectElement;
+    if (input.value === 'manual') {
+        cancelGeneration();
+        input.value = creationMode.value;
+    } else {
+        creationMode.value = input.value;
+    }
+}
 const newImageFieldsKey = ref(0);
 const questTypes = [
     { value: 'investigation', label: 'Enquête' },
@@ -249,23 +277,38 @@ const forms = computed(() => [
             <Label for="quest-creation-mode">Mode de création</Label>
             <select
                 id="quest-creation-mode"
-                v-model="creationMode"
+                :value="creationMode"
+                :disabled="saving"
+                @change="selectCreationMode"
                 class="chronicles-textarea"
             >
                 <option value="manual">Création manuelle</option>
                 <option value="ai">Génération par IA</option>
             </select>
-            <div v-if="creationMode === 'ai'" class="grid gap-2">
-                <p class="text-sm text-muted-foreground">
-                    Aucun fournisseur IA n’est configuré dans ce projet.
-                </p>
-                <Button type="button" class="justify-self-start" disabled
-                    >Générer une quête</Button
-                >
-            </div>
+            <CampaignGenerationForm
+                v-show="creationMode === 'ai'"
+                kind="quest"
+                :characters="characters"
+                :busy="busy"
+                :disabled="saving"
+                :error="error"
+                :has-proposal="!!proposal"
+                @generate="generate(generateUrl, $event)"
+            />
+            <Button
+                v-if="creationMode === 'ai' && !proposal"
+                type="button"
+                variant="outline"
+                class="justify-self-start"
+                @click="cancelGeneration"
+                >Annuler</Button
+            >
         </div>
         <Form
-            v-show="draft || creationMode === 'manual'"
+            v-show="draft || creationMode === 'manual' || proposal"
+            :key="draft?.id ?? revision"
+            @start="!draft && (saving = true)"
+            @finish="!draft && (saving = false)"
             :action="action"
             method="post"
             :error-bag="draft ? 'quest-' + draft.id : 'quest'"
@@ -288,7 +331,7 @@ const forms = computed(() => [
                 <Input
                     :id="'quest-title-' + (draft?.id ?? 'new')"
                     name="title"
-                    :default-value="draft?.title"
+                    :default-value="(draft ?? proposal)?.title"
                     required
                     maxlength="255"
                     :aria-invalid="!!errors.title"
@@ -302,7 +345,7 @@ const forms = computed(() => [
                 <textarea
                     :id="'quest-summary-' + (draft?.id ?? 'new')"
                     name="summary"
-                    :value="draft?.summary ?? ''"
+                    :value="(draft ?? proposal)?.summary ?? ''"
                     rows="3"
                     maxlength="10000"
                     class="chronicles-textarea"
@@ -318,7 +361,7 @@ const forms = computed(() => [
                     :id="`quest-type-${draft?.id ?? 'new'}`"
                     name="details[type]"
                     class="chronicles-textarea"
-                    :value="draft?.details?.type ?? ''"
+                    :value="(draft ?? proposal)?.details?.type ?? ''"
                     :aria-invalid="!!errors['details.type']"
                 >
                     <option value="">Choisir un type</option>
@@ -343,7 +386,7 @@ const forms = computed(() => [
                 <textarea
                     :id="`quest-${field.key}-${draft?.id ?? 'new'}`"
                     :name="`details[${field.key}]`"
-                    :value="draft?.details?.[field.key] ?? ''"
+                    :value="(draft ?? proposal)?.details?.[field.key] ?? ''"
                     :rows="field.rows"
                     maxlength="10000"
                     class="chronicles-textarea"
@@ -358,7 +401,7 @@ const forms = computed(() => [
                 <select
                     :id="`quest-start-${draft?.id ?? 'new'}`"
                     name="details[start_place_id]"
-                    :value="draft?.details?.start_place_id ?? ''"
+                    :value="(draft ?? proposal)?.details?.start_place_id ?? ''"
                     :aria-invalid="!!errors['details.start_place_id']"
                     class="chronicles-textarea"
                 >
@@ -403,7 +446,7 @@ const forms = computed(() => [
                         :name="`details[${field.key}][]`"
                         :value="option.id"
                         :checked="
-                            draft?.details?.[field.key]
+                            (draft ?? proposal)?.details?.[field.key]
                                 ?.map(Number)
                                 .includes(option.id)
                         "
@@ -458,8 +501,16 @@ const forms = computed(() => [
                 :settings="draft?.image_settings"
                 :errors="errors"
             />
-            <div class="quest-form-wide">
-                <Button type="submit" :disabled="processing"
+            <div class="quest-form-wide flex flex-wrap gap-2">
+                <Button
+                    v-if="!draft && proposal"
+                    type="button"
+                    variant="outline"
+                    :disabled="processing"
+                    @click="cancelGeneration"
+                    >Annuler</Button
+                >
+                <Button type="submit" :disabled="processing || (!draft && busy)"
                     >Enregistrer la quête</Button
                 >
             </div>

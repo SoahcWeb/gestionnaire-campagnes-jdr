@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Campaign;
 use App\Models\CampaignPlace;
+use App\Rules\CampaignContentRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -20,9 +21,9 @@ class CampaignPlaceController extends Controller
     public function store(Request $request, Campaign $campaign): RedirectResponse
     {
         Gate::authorize('update', $campaign);
-        $this->persist($request, $campaign);
+        $entry = $this->persist($request, $campaign);
 
-        return back();
+        return to_route('campaigns.places.show', [$campaign, $entry]);
     }
 
     public function update(Request $request, Campaign $campaign, int $place): RedirectResponse
@@ -90,10 +91,10 @@ class CampaignPlaceController extends Controller
         return back();
     }
 
-    private function persist(Request $request, Campaign $campaign, ?int $place = null): void
+    private function persist(Request $request, Campaign $campaign, ?int $place = null): CampaignPlace
     {
         $bag = $place === null ? 'place' : 'place-'.$place;
-        $data = $this->validatePlace($request, $campaign, $bag, $place);
+        $data = $request->validateWithBag($bag, CampaignContentRules::place($campaign, $place));
         $file = $data['image_file'] ?? null;
         $remove = $request->boolean('remove_image');
         unset($data['image_file'], $data['remove_image']);
@@ -106,7 +107,7 @@ class CampaignPlaceController extends Controller
         }
 
         try {
-            $oldPath = DB::transaction(function () use ($campaign, $place, $data, $newPath, $remove): ?string {
+            [$entry, $oldPath] = DB::transaction(function () use ($campaign, $place, $data, $newPath, $remove): array {
                 $entry = $place === null
                     ? $campaign->places()->make(['status' => 'undiscovered'])
                     : $campaign->places()->lockForUpdate()->findOrFail($place);
@@ -133,7 +134,7 @@ class CampaignPlaceController extends Controller
 
                 $entry->fill($data)->save();
 
-                return $previousPath !== $entry->image_path ? $previousPath : null;
+                return [$entry, $previousPath !== $entry->image_path ? $previousPath : null];
             });
         } catch (Throwable $exception) {
             if ($newPath) {
@@ -146,48 +147,7 @@ class CampaignPlaceController extends Controller
         if ($oldPath) {
             Storage::disk('local')->delete($oldPath);
         }
-    }
 
-    /** @return array<string, mixed> */
-    private function validatePlace(Request $request, Campaign $campaign, string $bag, ?int $place): array
-    {
-        $rules = [
-            'name' => [$place === null ? 'required' : 'required_without:image_file', 'string', 'max:120'],
-            'type' => ['sometimes', 'required', Rule::in(CampaignPlace::TYPES)],
-            'status' => ['sometimes', 'required', Rule::in(CampaignPlace::STATUSES)],
-            'summary' => ['nullable', 'string', 'max:5000'],
-            'description' => ['nullable', 'string', 'max:10000'],
-            'details' => ['sometimes', 'array:region,access,ambience,sensory_details,interactions,public_clues,examinable,consequences,points_of_interest,character_ids,quest_ids,neighbor_ids,note_ids'],
-            'details.region' => ['nullable', 'string', 'max:255'],
-            'details.access' => ['nullable', 'string', 'max:5000'],
-            'details.ambience' => ['nullable', 'string', 'max:5000'],
-            'details.sensory_details' => ['nullable', 'string', 'max:5000'],
-            'details.interactions' => ['nullable', 'string', 'max:5000'],
-            'details.public_clues' => ['nullable', 'string', 'max:5000'],
-            'details.examinable' => ['nullable', 'string', 'max:5000'],
-            'details.consequences' => ['nullable', 'string', 'max:5000'],
-            'details.points_of_interest' => ['sometimes', 'array', 'max:30'],
-            'details.points_of_interest.*' => ['array:name,description'],
-            'details.points_of_interest.*.name' => ['required', 'string', 'max:120'],
-            'details.points_of_interest.*.description' => ['nullable', 'string', 'max:5000'],
-            'private_details' => ['sometimes', 'array:clues,dangers,notes,secrets,moment,event'],
-            'image_file' => ['nullable', 'prohibited_if:remove_image,1', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
-            'remove_image' => ['sometimes', 'boolean'],
-        ];
-
-        foreach (['clues', 'dangers', 'notes', 'secrets', 'moment', 'event'] as $field) {
-            $rules['private_details.'.$field] = ['nullable', 'string', 'max:10000'];
-        }
-
-        foreach (['character_ids' => 'characters', 'quest_ids' => 'quests', 'neighbor_ids' => 'campaign_places', 'note_ids' => 'campaign_notes'] as $field => $table) {
-            $rules['details.'.$field] = ['sometimes', 'array', 'max:100'];
-            $rules['details.'.$field.'.*'] = ['integer', 'distinct', Rule::exists($table, 'id')->where('campaign_id', $campaign->id)];
-        }
-
-        if ($place !== null) {
-            $rules['details.neighbor_ids.*'][] = Rule::notIn([$place]);
-        }
-
-        return $request->validateWithBag($bag, $rules);
+        return $entry;
     }
 }
