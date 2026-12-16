@@ -14,18 +14,23 @@ const props = defineProps<{
 const frameUrl = computed(() => placeCardFrameUrl(props.frame, props.system));
 const failedUrl = ref<string>();
 const frameImage = ref<HTMLImageElement>();
-const illustrated = computed(() => frameUrl.value && frameUrl.value !== failedUrl.value);
+const illustrated = computed(
+    () => frameUrl.value && frameUrl.value !== failedUrl.value,
+);
 
 watchPostEffect(() => {
     const image = frameImage.value;
-    if (image?.complete && !image.naturalWidth) failedUrl.value = frameUrl.value;
+    if (image?.complete && !image.naturalWidth)
+        failedUrl.value = frameUrl.value;
 });
 </script>
 
 <template>
     <section
         class="place-sheet-card"
-        :class="illustrated ? 'place-sheet-card--illustrated' : 'chronicles-card'"
+        :class="
+            illustrated ? 'place-sheet-card--illustrated' : 'chronicles-card'
+        "
         :style="{ borderImageSource: illustrated ? undefined : fallbackFrame }"
     >
         <img
@@ -43,12 +48,23 @@ watchPostEffect(() => {
             :style="{ borderImageSource: `url(${frameUrl})` }"
             aria-hidden="true"
         />
-        <header class="place-sheet-card-heading" :data-long-title="title.length > 23 || undefined">
+        <header
+            class="place-sheet-card-heading"
+            :data-long-title="title.length > 23 || undefined"
+        >
             <h2>{{ title }}</h2>
         </header>
         <div class="place-sheet-card-content">
-            <div v-if="props.private || $slots.actions" class="place-sheet-card-actions">
-                <span v-if="props.private" class="campaign-badge" data-tone="private">Privé</span>
+            <div
+                v-if="props.private || $slots.actions"
+                class="place-sheet-card-actions"
+            >
+                <span
+                    v-if="props.private"
+                    class="campaign-badge"
+                    data-tone="private"
+                    >Privé</span
+                >
                 <slot name="actions" />
             </div>
             <slot />
@@ -116,7 +132,8 @@ watchPostEffect(() => {
 }
 
 .place-sheet-card--illustrated .place-sheet-card-content {
-    padding: 0.4rem clamp(1rem, 4cqi, 1.75rem) calc(var(--frame-bottom) + 0.45rem);
+    padding: 0.4rem clamp(1rem, 4cqi, 1.75rem)
+        calc(var(--frame-bottom) + 0.45rem);
 }
 
 .place-sheet-card-actions {

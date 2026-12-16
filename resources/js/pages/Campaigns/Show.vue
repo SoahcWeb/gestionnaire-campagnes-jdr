@@ -19,7 +19,12 @@ import {
 } from '@/lib/campaignNavigation';
 import type { CampaignEntry } from '@/lib/campaignNavigation';
 import { placeDefaultImageUrl } from '@/lib/campaignPlaces';
-import type { CampaignPlace, PlaceGenerationContext, PlaceNote, PlaceSession } from '@/lib/campaignPlaces';
+import type {
+    CampaignPlace,
+    PlaceGenerationContext,
+    PlaceNote,
+    PlaceSession,
+} from '@/lib/campaignPlaces';
 import { update } from '@/routes/campaigns';
 import type {
     CampaignSettings,
@@ -134,7 +139,9 @@ const panelFrames: Record<string, string> = {
 const panelFrame = computed(() => panelFrames[props.theme]);
 
 const backgroundArtwork = computed(() => artworkNames[props.theme]);
-const defaultPlaceImage = computed(() => placeDefaultImageUrl(backgroundArtwork.value));
+const defaultPlaceImage = computed(() =>
+    placeDefaultImageUrl(backgroundArtwork.value),
+);
 const placeArtwork = computed(() =>
     props.section === 'places' && backgroundArtwork.value
         ? `/images/campaigns/places/place-bg-${backgroundArtwork.value}.png`
@@ -150,7 +157,13 @@ const campaignBackground = computed(
 </script>
 
 <template>
-    <Head :title="(sectionItem?.name ?? campaignSections[section].title) + ' · ' + campaign.name" />
+    <Head
+        :title="
+            (sectionItem?.name ?? campaignSections[section].title) +
+            ' · ' +
+            campaign.name
+        "
+    />
 
     <div
         class="chronicles chronicles-workspace campaign-workspace dashboard-parchment"
@@ -158,11 +171,17 @@ const campaignBackground = computed(
             'campaign-overview': section === 'overview',
             'campaign-workspace--themed': backgroundArtwork,
             'campaign-workspace--places': section === 'places',
-            'campaign-workspace--place-detail': section === 'places' && sectionItem,
+            'campaign-workspace--place-detail':
+                section === 'places' && sectionItem,
         }"
         :data-campaign-theme="theme"
         :key="campaign.id"
-        :style="{ backgroundImage: section === 'places' ? 'none' : 'url(' + campaignBackground + ')' }"
+        :style="{
+            backgroundImage:
+                section === 'places'
+                    ? 'none'
+                    : 'url(' + campaignBackground + ')',
+        }"
     >
         <div
             :key="`${section}-${sectionItem?.id ?? 'index'}`"
@@ -192,9 +211,20 @@ const campaignBackground = computed(
                 v-else-if="section !== 'places' || !sectionItem"
                 class="campaign-section-heading"
                 :class="{ 'campaign-places-banner': placeArtwork }"
-                :style="{ borderImageSource: placeArtwork ? 'url(' + placeArtwork + ')' : undefined }"
+                :style="{
+                    borderImageSource: placeArtwork
+                        ? 'url(' + placeArtwork + ')'
+                        : undefined,
+                }"
             >
-                <h1>{{ section === 'places' ? campaignSections.places.title : (sectionItem?.name ?? campaignSections[section].title) }}</h1>
+                <h1>
+                    {{
+                        section === 'places'
+                            ? campaignSections.places.title
+                            : (sectionItem?.name ??
+                              campaignSections[section].title)
+                    }}
+                </h1>
                 <div
                     class="chronicles-ornament my-3 max-w-xs"
                     aria-hidden="true"
@@ -395,9 +425,35 @@ const campaignBackground = computed(
                         :key="note.id"
                         class="scroll-mt-4 py-4 wrap-anywhere"
                     >
-                        <p v-if="note.campaign_place_id || note.game_session_id" class="mb-2 text-sm">
-                            <Link v-if="note.campaign_place_id" :href="campaignEntryUrl('places', campaign.id, note.campaign_place_id)" class="underline">Voir le lieu associé</Link>
-                            <span v-if="note.game_session_id" class="ml-2">Séance du {{ campaign.game_sessions.find(({ id }) => id === note.game_session_id)?.played_at.slice(0, 10) }}</span>
+                        <p
+                            v-if="
+                                note.campaign_place_id || note.game_session_id
+                            "
+                            class="mb-2 text-sm"
+                        >
+                            <Link
+                                v-if="note.campaign_place_id"
+                                :href="
+                                    campaignEntryUrl(
+                                        'places',
+                                        campaign.id,
+                                        note.campaign_place_id,
+                                    )
+                                "
+                                class="underline"
+                                >Voir le lieu associé</Link
+                            >
+                            <span v-if="note.game_session_id" class="ml-2"
+                                >Séance du
+                                {{
+                                    campaign.game_sessions
+                                        .find(
+                                            ({ id }) =>
+                                                id === note.game_session_id,
+                                        )
+                                        ?.played_at.slice(0, 10)
+                                }}</span
+                            >
                         </p>
                         <div v-if="note.public_text">
                             <h3>Visible aux joueurs</h3>

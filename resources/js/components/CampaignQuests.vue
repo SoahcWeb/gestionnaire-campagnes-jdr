@@ -77,19 +77,25 @@ const selectedQuest = computed(() =>
     props.quests.find(({ id }) => id === props.questId),
 );
 const startPlace = computed(() =>
-    props.places.find(({ id }) => id === Number(selectedQuest.value?.details?.start_place_id)),
+    props.places.find(
+        ({ id }) => id === Number(selectedQuest.value?.details?.start_place_id),
+    ),
 );
 const selectedRelations = computed(() =>
     relatedFields.value.map(({ key, label, options }) => ({
         key,
         label,
         options: options.filter(({ id }) =>
-            selectedQuest.value?.details?.[key]?.some((entry) => Number(entry) === id),
+            selectedQuest.value?.details?.[key]?.some(
+                (entry) => Number(entry) === id,
+            ),
         ),
     })),
 );
 const forms = computed(() => [
-    ...(props.createUrl && !props.questId ? [{ action: props.createUrl, draft: null }] : []),
+    ...(props.createUrl && !props.questId
+        ? [{ action: props.createUrl, draft: null }]
+        : []),
     ...props.quests.flatMap((quest) =>
         quest.save_url && (!props.questId || props.questId === quest.id)
             ? [{ action: quest.save_url, draft: quest }]
@@ -107,39 +113,89 @@ const forms = computed(() => [
     >
         <div class="flex flex-wrap items-center gap-3">
             <h2 id="campaign-quest-detail">Fiche de la quête</h2>
-            <span class="campaign-badge" :data-tone="selectedQuest.status === 'proposed' ? 'private' : 'shared'">
-                {{ selectedQuest.status === 'proposed' ? 'Brouillon' : 'Publiée' }}
+            <span
+                class="campaign-badge"
+                :data-tone="
+                    selectedQuest.status === 'proposed' ? 'private' : 'shared'
+                "
+            >
+                {{
+                    selectedQuest.status === 'proposed'
+                        ? 'Brouillon'
+                        : 'Publiée'
+                }}
             </span>
         </div>
-        <img :src="selectedQuest.image_url ?? defaultImage" alt="" class="max-h-80 max-w-full rounded object-contain" />
-        <p v-if="selectedQuest.summary" class="whitespace-pre-wrap">{{ selectedQuest.summary }}</p>
+        <img
+            :src="selectedQuest.image_url ?? defaultImage"
+            alt=""
+            class="max-h-80 max-w-full rounded object-contain"
+        />
+        <p v-if="selectedQuest.summary" class="whitespace-pre-wrap">
+            {{ selectedQuest.summary }}
+        </p>
         <template v-if="selectedQuest.details">
-            <section class="grid gap-3 border-t pt-4" aria-labelledby="quest-private-heading">
+            <section
+                class="grid gap-3 border-t pt-4"
+                aria-labelledby="quest-private-heading"
+            >
                 <h3 id="quest-private-heading">Réservé au maître de jeu</h3>
                 <p v-if="selectedQuest.details.type">
                     <strong>Type de quête</strong>
-                    {{ questTypes.find(({ value }) => value === selectedQuest?.details?.type)?.label }}
+                    {{
+                        questTypes.find(
+                            ({ value }) =>
+                                value === selectedQuest?.details?.type,
+                        )?.label
+                    }}
                 </p>
                 <template v-for="field in textFields" :key="field.key">
                     <div v-if="selectedQuest.details[field.key]">
                         <h4 class="font-semibold">{{ field.label }}</h4>
-                        <p class="whitespace-pre-wrap">{{ selectedQuest.details[field.key] }}</p>
+                        <p class="whitespace-pre-wrap">
+                            {{ selectedQuest.details[field.key] }}
+                        </p>
                     </div>
                 </template>
                 <div v-if="startPlace">
                     <h4 class="font-semibold">Lieu de départ</h4>
-                    <Link :href="campaignEntryUrl('places', campaignId, startPlace.id)" class="underline">{{ startPlace.name }}</Link>
+                    <Link
+                        :href="
+                            campaignEntryUrl(
+                                'places',
+                                campaignId,
+                                startPlace.id,
+                            )
+                        "
+                        class="underline"
+                        >{{ startPlace.name }}</Link
+                    >
                 </div>
-                <template v-for="relation in selectedRelations" :key="relation.key">
+                <template
+                    v-for="relation in selectedRelations"
+                    :key="relation.key"
+                >
                     <div v-if="relation.options.length">
                         <h4 class="font-semibold">{{ relation.label }}</h4>
                         <ul class="list-inside list-disc">
-                            <li v-for="option in relation.options" :key="option.id">
+                            <li
+                                v-for="option in relation.options"
+                                :key="option.id"
+                            >
                                 <Link
                                     v-if="relation.key !== 'character_ids'"
-                                    :href="campaignEntryUrl(relation.key === 'place_ids' ? 'places' : 'quests', campaignId, option.id)"
+                                    :href="
+                                        campaignEntryUrl(
+                                            relation.key === 'place_ids'
+                                                ? 'places'
+                                                : 'quests',
+                                            campaignId,
+                                            option.id,
+                                        )
+                                    "
                                     class="underline"
-                                >{{ option.name }}</Link>
+                                    >{{ option.name }}</Link
+                                >
                                 <span v-else>{{ option.name }}</span>
                             </li>
                         </ul>
@@ -327,8 +383,7 @@ const forms = computed(() => [
                     v-if="
                         !field.options.some(
                             ({ id }) =>
-                                field.key !== 'quest_ids' ||
-                                id !== draft?.id,
+                                field.key !== 'quest_ids' || id !== draft?.id,
                         )
                     "
                     class="text-sm text-muted-foreground"
@@ -375,12 +430,8 @@ const forms = computed(() => [
                     class="chronicles-textarea"
                     :aria-invalid="!!errors.status"
                 >
-                    <option value="proposed">
-                        Brouillon (maître de jeu)
-                    </option>
-                    <option value="saved">
-                        Publiée (visible aux joueurs)
-                    </option>
+                    <option value="proposed">Brouillon (maître de jeu)</option>
+                    <option value="saved">Publiée (visible aux joueurs)</option>
                 </select>
                 <InputError :message="errors.status" />
             </div>

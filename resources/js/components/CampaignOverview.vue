@@ -27,7 +27,12 @@ const props = defineProps<{
         name: string;
         description: string | null;
         game_type?: string | null;
-        places: { id: number; name: string; description: string | null; image_url?: string }[];
+        places: {
+            id: number;
+            name: string;
+            description: string | null;
+            image_url?: string;
+        }[];
         quests: CampaignQuestPreview[];
         notes: {
             id: number;
@@ -110,7 +115,8 @@ const noteGroups = computed(() => [
         : []),
 ]);
 
-const placeUrl = (id: number) => campaignEntryUrl('places', props.campaign.id, id);
+const placeUrl = (id: number) =>
+    campaignEntryUrl('places', props.campaign.id, id);
 
 function deleteCampaign() {
     if (props.deleteUrl) {
@@ -361,7 +367,9 @@ function deleteCampaign() {
                                 class="line-clamp-3 text-sm whitespace-pre-wrap"
                                 >{{ place.description }}</span
                             >
-                            <span class="campaign-panel-action">Voir le lieu</span>
+                            <span class="campaign-panel-action"
+                                >Voir le lieu</span
+                            >
                         </span>
                         <ChevronRight
                             class="size-4 shrink-0"

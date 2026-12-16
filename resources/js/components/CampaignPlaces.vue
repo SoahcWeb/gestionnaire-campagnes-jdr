@@ -7,10 +7,7 @@ import CampaignPlaceSheet from '@/components/CampaignPlaceSheet.vue';
 import CampaignPlaceForm from '@/components/CampaignPlaceForm.vue';
 import CampaignPlaceImage from '@/components/CampaignPlaceImage.vue';
 import { Button } from '@/components/ui/button';
-import {
-    placeStatuses,
-    placeTypes,
-} from '@/lib/campaignPlaces';
+import { placeStatuses, placeTypes } from '@/lib/campaignPlaces';
 import type {
     CampaignPlace,
     PlaceEditTab,
@@ -43,12 +40,16 @@ const mode = ref<'choice' | 'manual' | 'ai'>('choice');
 const manualStarted = ref(false);
 const editorHeading = ref<HTMLElement>();
 const editing = computed(() =>
-    props.places.find(({ id, update_url }) => id === editingId.value && update_url),
+    props.places.find(
+        ({ id, update_url }) => id === editingId.value && update_url,
+    ),
 );
 const formAction = computed(
     () => editing.value?.update_url ?? (props.placeId ? null : props.createUrl),
 );
-const selectedPlace = computed(() => props.places.find(({ id }) => id === props.placeId));
+const selectedPlace = computed(() =>
+    props.places.find(({ id }) => id === props.placeId),
+);
 const creationBanner = computed(() =>
     !props.placeId && props.artwork
         ? `/images/campaigns/places/banners/titre-creer-un-lieu-${props.artwork}.png`
@@ -78,7 +79,8 @@ const methods = [
         asset: 'generation-ia',
         icon: Sparkles,
         title: 'Générer avec l’IA',
-        description: 'Décrivez votre idée et obtenez une proposition adaptée à votre campagne.',
+        description:
+            'Décrivez votre idée et obtenez une proposition adaptée à votre campagne.',
         action: 'Utiliser l’IA',
     },
 ] as const;
@@ -101,7 +103,11 @@ function cancelEdit() {
     void selectMode('choice');
 }
 const relations = computed<PlaceRelations>(() => [
-    { key: 'character_ids', label: 'Personnages et PNJ liés', options: props.characters },
+    {
+        key: 'character_ids',
+        label: 'Personnages et PNJ liés',
+        options: props.characters,
+    },
     {
         key: 'quest_ids',
         label: 'Quêtes liées',
@@ -113,7 +119,9 @@ const relations = computed<PlaceRelations>(() => [
         label: 'Notes de séance',
         options: props.notes.map(({ id, public_text, private_text }) => ({
             id,
-            name: (public_text || private_text || '').trim().slice(0, 65) || `Note ${id}`,
+            name:
+                (public_text || private_text || '').trim().slice(0, 65) ||
+                `Note ${id}`,
         })),
     },
 ]);
@@ -122,7 +130,9 @@ const formRelations = computed(() =>
         relation.key === 'neighbor_ids'
             ? {
                   ...relation,
-                  options: relation.options.filter(({ id }) => id !== editing.value?.id),
+                  options: relation.options.filter(
+                      ({ id }) => id !== editing.value?.id,
+                  ),
               }
             : relation,
     ),
@@ -147,11 +157,24 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
         <h2 id="campaign-places-heading" :class="{ 'text-center': !placeId }">
             Lieux de la campagne
         </h2>
-        <div v-if="!places.length" class="place-empty mt-4 grid justify-items-center gap-3 text-center">
-            <img v-if="artwork" :src="`/images/campaigns/places/emblems/embleme-lieux-${artwork}.png`" class="w-full max-w-52" alt="" />
+        <div
+            v-if="!places.length"
+            class="place-empty mt-4 grid justify-items-center gap-3 text-center"
+        >
+            <img
+                v-if="artwork"
+                :src="`/images/campaigns/places/emblems/embleme-lieux-${artwork}.png`"
+                class="w-full max-w-52"
+                alt=""
+            />
             <MapPin v-else class="size-10" aria-hidden="true" />
             <p>Aucun lieu enregistré.</p>
-            <Button v-if="formAction && !selectedPlace" type="button" class="place-primary" @click="showCreation">
+            <Button
+                v-if="formAction && !selectedPlace"
+                type="button"
+                class="place-primary"
+                @click="showCreation"
+            >
                 Créer un lieu
             </Button>
         </div>
@@ -170,8 +193,17 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
                 />
                 <h3>{{ place.name }}</h3>
                 <div class="flex flex-wrap gap-2">
-                    <span class="campaign-badge">{{ placeTypes[place.type ?? 'other'] }}</span>
-                    <span class="campaign-badge" :data-tone="place.status === 'undiscovered' ? 'private' : 'shared'">
+                    <span class="campaign-badge">{{
+                        placeTypes[place.type ?? 'other']
+                    }}</span>
+                    <span
+                        class="campaign-badge"
+                        :data-tone="
+                            place.status === 'undiscovered'
+                                ? 'private'
+                                : 'shared'
+                        "
+                    >
                         {{ placeStatuses[place.status ?? 'discovered'] }}
                     </span>
                 </div>
@@ -203,7 +235,11 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
     <section
         v-if="formAction"
         class="chronicles-card campaign-place-editor min-w-0 wrap-anywhere"
-        :class="{ 'campaign-place-editor--compact': bannerVisible && mode === 'choice', 'campaign-place-editor--detail': placeId }"
+        :class="{
+            'campaign-place-editor--compact':
+                bannerVisible && mode === 'choice',
+            'campaign-place-editor--detail': placeId,
+        }"
         aria-labelledby="campaign-place-editor"
         :style="{ borderImageSource: panelFrame }"
     >
@@ -220,10 +256,16 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
             >
                 <template v-if="placeId">
                     <MapPin class="size-5 shrink-0" aria-hidden="true" />
-                    {{ editing ? `Modifier « ${editing.name} »` : selectedPlace?.name }}
+                    {{
+                        editing
+                            ? `Modifier « ${editing.name} »`
+                            : selectedPlace?.name
+                    }}
                 </template>
                 <template v-else>
-                    <span :class="{ 'sr-only': bannerVisible }">Créer un lieu</span>
+                    <span :class="{ 'sr-only': bannerVisible }"
+                        >Créer un lieu</span
+                    >
                     <span
                         v-if="creationBanner"
                         v-show="bannerVisible"
@@ -243,7 +285,15 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
                     </span>
                 </template>
             </h2>
-            <Button v-if="!selectedPlace && mode !== 'choice'" type="button" variant="outline" size="sm" class="ml-auto" @click="selectMode('choice')">Changer de méthode</Button>
+            <Button
+                v-if="!selectedPlace && mode !== 'choice'"
+                type="button"
+                variant="outline"
+                size="sm"
+                class="ml-auto"
+                @click="selectMode('choice')"
+                >Changer de méthode</Button
+            >
         </div>
 
         <template v-if="!selectedPlace && formAction">
@@ -253,18 +303,42 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
                     :key="method.mode"
                     class="place-method"
                     :class="{ 'place-method--illustrated': artwork }"
-                    :style="artwork ? { backgroundImage: `url(/images/campaigns/places/backgrounds/bg-${method.asset}-${artwork}.png)` } : undefined"
+                    :style="
+                        artwork
+                            ? {
+                                  backgroundImage: `url(/images/campaigns/places/backgrounds/bg-${method.asset}-${artwork}.png)`,
+                              }
+                            : undefined
+                    "
                 >
                     <div class="place-method-emblem">
-                        <img v-if="artwork" :src="`/images/campaigns/places/emblems/embleme-${method.asset}-${artwork}.png`" alt="" />
-                        <component :is="method.icon" v-else aria-hidden="true" />
+                        <img
+                            v-if="artwork"
+                            :src="`/images/campaigns/places/emblems/embleme-${method.asset}-${artwork}.png`"
+                            alt=""
+                        />
+                        <component
+                            :is="method.icon"
+                            v-else
+                            aria-hidden="true"
+                        />
                     </div>
                     <h3>{{ method.title }}</h3>
                     <p>{{ method.description }}</p>
-                    <Button type="button" class="place-primary" @click="selectMode(method.mode)">{{ method.action }}</Button>
+                    <Button
+                        type="button"
+                        class="place-primary"
+                        @click="selectMode(method.mode)"
+                        >{{ method.action }}</Button
+                    >
                 </article>
             </div>
-            <CampaignPlaceAiForm v-if="generationContext" v-show="mode === 'ai'" :context="generationContext" :relations="relations" />
+            <CampaignPlaceAiForm
+                v-if="generationContext"
+                v-show="mode === 'ai'"
+                :context="generationContext"
+                :relations="relations"
+            />
         </template>
 
         <CampaignPlaceForm
@@ -279,7 +353,6 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
             @cancel="cancelEdit"
             @saved="cancelEdit"
         />
-
     </section>
 </template>
 

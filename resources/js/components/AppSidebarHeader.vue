@@ -38,7 +38,12 @@ const breadcrumbs = computed(() => {
         { title: campaign.name, href: show(campaign.id) },
         { title: section.title, href: section.route(campaign.id) },
         ...(entry && isCampaignEntrySection(sectionKey)
-            ? [{ title: entry.name, href: campaignEntryUrl(sectionKey, campaign.id, entry.id) }]
+            ? [
+                  {
+                      title: entry.name,
+                      href: campaignEntryUrl(sectionKey, campaign.id, entry.id),
+                  },
+              ]
             : []),
     ];
 });

@@ -22,7 +22,11 @@ const tabs = [
                     :value="tab.key"
                     class="place-tab"
                 >
-                    <component :is="tab.icon" class="size-4" aria-hidden="true" />
+                    <component
+                        :is="tab.icon"
+                        class="size-4"
+                        aria-hidden="true"
+                    />
                     {{ tab.label }}
                 </TabsTrigger>
             </template>

@@ -7,10 +7,30 @@ import { toast } from 'vue-sonner';
 import CampaignPlaceCard from '@/components/CampaignPlaceCard.vue';
 import CampaignPlaceActivityDialog from '@/components/CampaignPlaceActivityDialog.vue';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { campaignEntryUrl, campaignSections } from '@/lib/campaignNavigation';
-import { placeBannerUrl, placeInteractionFields, placeMarbleUrl, placePrivateFields, placePublicFields, placeSheetBackgroundUrl, placeStatuses, placeTypes } from '@/lib/campaignPlaces';
-import type { CampaignPlace, PlaceEditTab, PlaceNote, PlaceRelations, PlaceSession } from '@/lib/campaignPlaces';
+import {
+    placeBannerUrl,
+    placeInteractionFields,
+    placeMarbleUrl,
+    placePrivateFields,
+    placePublicFields,
+    placeSheetBackgroundUrl,
+    placeStatuses,
+    placeTypes,
+} from '@/lib/campaignPlaces';
+import type {
+    CampaignPlace,
+    PlaceEditTab,
+    PlaceNote,
+    PlaceRelations,
+    PlaceSession,
+} from '@/lib/campaignPlaces';
 
 const props = defineProps<{
     place: CampaignPlace;
@@ -43,17 +63,42 @@ const links = computed(() =>
     props.relations.map((relation) => ({
         ...relation,
         options: relation.options.filter(({ id }) =>
-            props.place.details?.[relation.key]?.some((entry) => Number(entry) === id),
+            props.place.details?.[relation.key]?.some(
+                (entry) => Number(entry) === id,
+            ),
         ),
     })),
 );
-const characters = computed(() => links.value.find(({ key }) => key === 'character_ids')?.options ?? []);
-const dateFormat = new Intl.DateTimeFormat('fr', { dateStyle: 'medium', timeStyle: 'short' });
-const visits = computed(() => [...(props.place.details?.visits ?? [])].reverse()
-    .map((visit) => typeof visit === 'string' ? { date: visit, group: null, session_id: null, comment: null } : visit));
-const quickNotes = computed(() => props.notes.filter(({ campaign_place_id }) => campaign_place_id === props.place.id));
-const legacyNotes = computed(() => [...(props.place.private_details?.quick_notes ?? [])].reverse());
-const hasInteractions = computed(() => Object.keys(placeInteractionFields).some((field) => props.place.details?.[field as keyof typeof placeInteractionFields]));
+const characters = computed(
+    () => links.value.find(({ key }) => key === 'character_ids')?.options ?? [],
+);
+const dateFormat = new Intl.DateTimeFormat('fr', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+});
+const visits = computed(() =>
+    [...(props.place.details?.visits ?? [])]
+        .reverse()
+        .map((visit) =>
+            typeof visit === 'string'
+                ? { date: visit, group: null, session_id: null, comment: null }
+                : visit,
+        ),
+);
+const quickNotes = computed(() =>
+    props.notes.filter(
+        ({ campaign_place_id }) => campaign_place_id === props.place.id,
+    ),
+);
+const legacyNotes = computed(() =>
+    [...(props.place.private_details?.quick_notes ?? [])].reverse(),
+);
+const hasInteractions = computed(() =>
+    Object.keys(placeInteractionFields).some(
+        (field) =>
+            props.place.details?.[field as keyof typeof placeInteractionFields],
+    ),
+);
 
 function uploadPlaceImage(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
@@ -68,15 +113,25 @@ function uploadPlaceImage(event: Event) {
         return false;
     };
 
-    router.post(updateUrl, { _method: 'PUT', image_file: image }, {
-        errorBag: `place-${props.place.id}`,
-        preserveScroll: true,
-        onSuccess: () => toast.success('Image du lieu enregistrée.'),
-        onError: (errors) => toast.error(errors.image_file ?? 'Impossible d’importer l’image du lieu.'),
-        onHttpException: uploadFailed,
-        onNetworkError: uploadFailed,
-        onFinish: () => { uploadingImage.value = false; },
-    });
+    router.post(
+        updateUrl,
+        { _method: 'PUT', image_file: image },
+        {
+            errorBag: `place-${props.place.id}`,
+            preserveScroll: true,
+            onSuccess: () => toast.success('Image du lieu enregistrée.'),
+            onError: (errors) =>
+                toast.error(
+                    errors.image_file ??
+                        'Impossible d’importer l’image du lieu.',
+                ),
+            onHttpException: uploadFailed,
+            onNetworkError: uploadFailed,
+            onFinish: () => {
+                uploadingImage.value = false;
+            },
+        },
+    );
 }
 
 function requestPlaceImageGeneration() {
@@ -89,18 +144,28 @@ function noteUrl(id: number) {
 
 function sessionLabel(id?: number | null) {
     const session = props.sessions.find((item) => item.id === Number(id));
-    return session ? `Séance du ${dateFormat.format(new Date(session.played_at))}` : undefined;
+    return session
+        ? `Séance du ${dateFormat.format(new Date(session.played_at))}`
+        : undefined;
 }
 
 function formatDate(value: string) {
     return value.length === 10
-        ? new Intl.DateTimeFormat('fr', { dateStyle: 'medium' }).format(new Date(value + 'T12:00:00'))
+        ? new Intl.DateTimeFormat('fr', { dateStyle: 'medium' }).format(
+              new Date(value + 'T12:00:00'),
+          )
         : dateFormat.format(new Date(value));
 }
 
 function activitySaved(kind: 'visit' | 'note', visibility?: string) {
-    tab.value = kind === 'visit' ? 'visits' : visibility === 'public' ? 'interactions' : 'secrets';
-    confirmation.value = kind === 'visit' ? 'Visite enregistrée.' : 'Note enregistrée.';
+    tab.value =
+        kind === 'visit'
+            ? 'visits'
+            : visibility === 'public'
+              ? 'interactions'
+              : 'secrets';
+    confirmation.value =
+        kind === 'visit' ? 'Visite enregistrée.' : 'Note enregistrée.';
 }
 
 async function copyDescription() {
@@ -109,16 +174,20 @@ async function copyDescription() {
         await navigator.clipboard.writeText(props.place.description);
         copyMessage.value = 'Description copiée.';
     } catch {
-        copyMessage.value = 'Copie indisponible. Vous pouvez sélectionner le texte.';
+        copyMessage.value =
+            'Copie indisponible. Vous pouvez sélectionner le texte.';
     }
 }
-
 </script>
 
 <template>
     <div class="place-sheet">
         <header class="sheet-hero" :data-artwork="artwork ?? 'dnd5e'">
-            <img :src="placeMarbleUrl(artwork)" class="sheet-hero-marble" alt="" />
+            <img
+                :src="placeMarbleUrl(artwork)"
+                class="sheet-hero-marble"
+                alt=""
+            />
             <div class="sheet-hero-art">
                 <div class="sheet-hero-illustration">
                     <img :src="bannerImage" class="sheet-hero-photo" alt="" />
@@ -130,7 +199,12 @@ async function copyDescription() {
                     height="724"
                     alt=""
                 />
-                <div v-if="gm" class="sheet-hero-image-actions" role="group" aria-label="Image du lieu">
+                <div
+                    v-if="gm"
+                    class="sheet-hero-image-actions"
+                    role="group"
+                    aria-label="Image du lieu"
+                >
                     <input
                         ref="imageInput"
                         type="file"
@@ -148,9 +222,15 @@ async function copyDescription() {
                                     aria-label="Importer une image"
                                     :aria-disabled="uploadingImage"
                                     :aria-busy="uploadingImage"
-                                    @click="!uploadingImage && imageInput?.click()"
+                                    @click="
+                                        !uploadingImage && imageInput?.click()
+                                    "
                                 >
-                                    <LoaderCircle v-if="uploadingImage" class="motion-safe:animate-spin" aria-hidden="true" />
+                                    <LoaderCircle
+                                        v-if="uploadingImage"
+                                        class="motion-safe:animate-spin"
+                                        aria-hidden="true"
+                                    />
                                     <Upload v-else aria-hidden="true" />
                                 </Button>
                             </TooltipTrigger>
@@ -178,18 +258,32 @@ async function copyDescription() {
                 <div class="chronicles-ornament my-2" aria-hidden="true">✦</div>
                 <ul class="sheet-badges">
                     <li>{{ placeTypes[place.type ?? 'other'] }}</li>
-                    <li v-if="place.details?.region">{{ place.details.region }}</li>
+                    <li v-if="place.details?.region">
+                        {{ place.details.region }}
+                    </li>
                     <li>{{ placeStatuses[place.status ?? 'discovered'] }}</li>
                     <li>Visible aux joueurs</li>
                 </ul>
             </div>
         </header>
 
-        <section class="place-cards-background" aria-label="Informations du lieu">
-            <img v-if="sheetBackground" :src="sheetBackground" class="sheet-background" alt="" />
+        <section
+            class="place-cards-background"
+            aria-label="Informations du lieu"
+        >
+            <img
+                v-if="sheetBackground"
+                :src="sheetBackground"
+                class="sheet-background"
+                alt=""
+            />
             <div class="place-cards-content">
                 <div v-if="gm" class="flex justify-end">
-                    <Button class="place-primary" type="button" @click="$emit('edit', 'general')">
+                    <Button
+                        class="place-primary"
+                        type="button"
+                        @click="$emit('edit', 'general')"
+                    >
                         <Pencil aria-hidden="true" /> Modifier le lieu
                     </Button>
                 </div>
@@ -201,7 +295,12 @@ async function copyDescription() {
                             :system="artwork"
                             :fallback-frame="panelFrame"
                         >
-                            <p class="whitespace-pre-wrap">{{ place.summary || 'Aucune description publique renseignée.' }}</p>
+                            <p class="whitespace-pre-wrap">
+                                {{
+                                    place.summary ||
+                                    'Aucune description publique renseignée.'
+                                }}
+                            </p>
                         </CampaignPlaceCard>
                         <CampaignPlaceCard
                             title="Description à lire aux joueurs"
@@ -210,12 +309,25 @@ async function copyDescription() {
                             :fallback-frame="panelFrame"
                         >
                             <template #actions>
-                                <Button v-if="place.description" type="button" variant="outline" size="sm" @click="copyDescription">
+                                <Button
+                                    v-if="place.description"
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    @click="copyDescription"
+                                >
                                     <Clipboard aria-hidden="true" /> Copier
                                 </Button>
                             </template>
-                            <p class="whitespace-pre-wrap">{{ place.description || 'Aucun texte à lire renseigné.' }}</p>
-                            <p v-if="copyMessage" role="status" class="text-sm">{{ copyMessage }}</p>
+                            <p class="whitespace-pre-wrap">
+                                {{
+                                    place.description ||
+                                    'Aucun texte à lire renseigné.'
+                                }}
+                            </p>
+                            <p v-if="copyMessage" role="status" class="text-sm">
+                                {{ copyMessage }}
+                            </p>
                         </CampaignPlaceCard>
                         <CampaignPlaceCard
                             title="Ambiance et accès"
@@ -223,15 +335,29 @@ async function copyDescription() {
                             :system="artwork"
                             :fallback-frame="panelFrame"
                         >
-                            <dl v-if="place.details?.ambience || place.details?.sensory_details || place.details?.access" class="sheet-facts">
-                                <template v-for="(label, field) in placePublicFields" :key="field">
+                            <dl
+                                v-if="
+                                    place.details?.ambience ||
+                                    place.details?.sensory_details ||
+                                    place.details?.access
+                                "
+                                class="sheet-facts"
+                            >
+                                <template
+                                    v-for="(label, field) in placePublicFields"
+                                    :key="field"
+                                >
                                     <div v-if="place.details?.[field]">
                                         <dt>{{ label }}</dt>
-                                        <dd class="whitespace-pre-wrap">{{ place.details[field] }}</dd>
+                                        <dd class="whitespace-pre-wrap">
+                                            {{ place.details[field] }}
+                                        </dd>
                                     </div>
                                 </template>
                             </dl>
-                            <p v-else>Aucun détail d’ambiance ou d’accès renseigné.</p>
+                            <p v-else>
+                                Aucun détail d’ambiance ou d’accès renseigné.
+                            </p>
                         </CampaignPlaceCard>
                         <CampaignPlaceCard
                             title="Points d’intérêt"
@@ -239,38 +365,81 @@ async function copyDescription() {
                             :system="artwork"
                             :fallback-frame="panelFrame"
                         >
-                            <ul v-if="place.details?.points_of_interest?.length" class="sheet-list">
-                                <li v-for="(point, index) in place.details.points_of_interest" :key="index">
+                            <ul
+                                v-if="place.details?.points_of_interest?.length"
+                                class="sheet-list"
+                            >
+                                <li
+                                    v-for="(point, index) in place.details
+                                        .points_of_interest"
+                                    :key="index"
+                                >
                                     <strong>{{ point.name }}</strong>
-                                    <p v-if="point.description" class="whitespace-pre-wrap">{{ point.description }}</p>
+                                    <p
+                                        v-if="point.description"
+                                        class="whitespace-pre-wrap"
+                                    >
+                                        {{ point.description }}
+                                    </p>
                                 </li>
                             </ul>
                             <p v-else>Aucun point d’intérêt renseigné.</p>
                         </CampaignPlaceCard>
                     </div>
                     <div class="sheet-stack">
-                        <CampaignPlaceCard v-if="gm"
+                        <CampaignPlaceCard
+                            v-if="gm"
                             title="Repères du maître du jeu"
                             frame="gm"
                             :system="artwork"
                             :fallback-frame="panelFrame"
                             private
                         >
-                            <dl v-if="place.private_details?.moment || place.private_details?.event || place.private_details?.notes" class="sheet-facts">
-                                <div v-if="place.private_details.moment"><dt>Moment</dt><dd class="whitespace-pre-wrap">{{ place.private_details.moment }}</dd></div>
-                                <div v-if="place.private_details.event"><dt>Événement</dt><dd class="whitespace-pre-wrap">{{ place.private_details.event }}</dd></div>
-                                <div v-if="place.private_details.notes"><dt>Notes du maître du jeu</dt><dd class="whitespace-pre-wrap">{{ place.private_details.notes }}</dd></div>
+                            <dl
+                                v-if="
+                                    place.private_details?.moment ||
+                                    place.private_details?.event ||
+                                    place.private_details?.notes
+                                "
+                                class="sheet-facts"
+                            >
+                                <div v-if="place.private_details.moment">
+                                    <dt>Moment</dt>
+                                    <dd class="whitespace-pre-wrap">
+                                        {{ place.private_details.moment }}
+                                    </dd>
+                                </div>
+                                <div v-if="place.private_details.event">
+                                    <dt>Événement</dt>
+                                    <dd class="whitespace-pre-wrap">
+                                        {{ place.private_details.event }}
+                                    </dd>
+                                </div>
+                                <div v-if="place.private_details.notes">
+                                    <dt>Notes du maître du jeu</dt>
+                                    <dd class="whitespace-pre-wrap">
+                                        {{ place.private_details.notes }}
+                                    </dd>
+                                </div>
                             </dl>
-                            <p v-else>Aucun repère du maître du jeu renseigné.</p>
+                            <p v-else>
+                                Aucun repère du maître du jeu renseigné.
+                            </p>
                         </CampaignPlaceCard>
-                        <CampaignPlaceCard v-if="gm"
+                        <CampaignPlaceCard
+                            v-if="gm"
                             title="Dangers et obstacles"
                             frame="dangers"
                             :system="artwork"
                             :fallback-frame="panelFrame"
                             private
                         >
-                            <p class="whitespace-pre-wrap">{{ place.private_details?.dangers || 'Aucun danger privé renseigné.' }}</p>
+                            <p class="whitespace-pre-wrap">
+                                {{
+                                    place.private_details?.dangers ||
+                                    'Aucun danger privé renseigné.'
+                                }}
+                            </p>
                         </CampaignPlaceCard>
                         <CampaignPlaceCard
                             title="PNJ présents"
@@ -279,9 +448,19 @@ async function copyDescription() {
                             :fallback-frame="panelFrame"
                         >
                             <ul v-if="characters.length" class="sheet-list">
-                                <li v-for="character in characters" :id="`pnj-${character.id}`" :key="character.id" tabindex="-1">
+                                <li
+                                    v-for="character in characters"
+                                    :id="`pnj-${character.id}`"
+                                    :key="character.id"
+                                    tabindex="-1"
+                                >
                                     <strong>{{ character.name }}</strong>
-                                    <p v-if="gm && character.description" class="whitespace-pre-wrap">{{ character.description }}</p>
+                                    <p
+                                        v-if="gm && character.description"
+                                        class="whitespace-pre-wrap"
+                                    >
+                                        {{ character.description }}
+                                    </p>
                                 </li>
                             </ul>
                             <p v-else>Aucun PNJ associé à ce lieu.</p>
@@ -289,9 +468,16 @@ async function copyDescription() {
                     </div>
                 </div>
 
-                <TabsRoot v-model="tab" class="chronicles-card sheet-card min-w-0" :style="{ borderImageSource: panelFrame }">
+                <TabsRoot
+                    v-model="tab"
+                    class="chronicles-card sheet-card min-w-0"
+                    :style="{ borderImageSource: panelFrame }"
+                >
                     <div class="sheet-card-heading">
-                        <TabsList aria-label="Informations complémentaires du lieu" class="sheet-tabs">
+                        <TabsList
+                            aria-label="Informations complémentaires du lieu"
+                            class="sheet-tabs"
+                        >
                             <template v-for="item in tabs" :key="item.key">
                                 <TabsTrigger
                                     v-if="item.key !== 'secrets' || gm"
@@ -302,11 +488,22 @@ async function copyDescription() {
                                 </TabsTrigger>
                             </template>
                         </TabsList>
-                        <div v-if="place.activity_url" class="flex flex-wrap gap-2">
-                            <Button type="button" class="place-primary" @click="activity = 'visit'">
+                        <div
+                            v-if="place.activity_url"
+                            class="flex flex-wrap gap-2"
+                        >
+                            <Button
+                                type="button"
+                                class="place-primary"
+                                @click="activity = 'visit'"
+                            >
                                 Marquer comme visité
                             </Button>
-                            <Button type="button" class="place-primary" @click="activity = 'note'">
+                            <Button
+                                type="button"
+                                class="place-primary"
+                                @click="activity = 'note'"
+                            >
                                 Note rapide
                             </Button>
                         </div>
@@ -321,70 +518,194 @@ async function copyDescription() {
                         @saved="activitySaved"
                     />
                     <TabsContent value="interactions" class="grid gap-3">
-                        <Button v-if="gm" type="button" variant="outline" class="justify-self-start" @click="$emit('edit', 'description')">Modifier les interactions</Button>
-                        <template v-for="(label, field) in placeInteractionFields" :key="field">
+                        <Button
+                            v-if="gm"
+                            type="button"
+                            variant="outline"
+                            class="justify-self-start"
+                            @click="$emit('edit', 'description')"
+                            >Modifier les interactions</Button
+                        >
+                        <template
+                            v-for="(label, field) in placeInteractionFields"
+                            :key="field"
+                        >
                             <div v-if="place.details?.[field]">
                                 <h3>{{ label }}</h3>
-                                <p class="whitespace-pre-wrap">{{ place.details[field] }}</p>
+                                <p class="whitespace-pre-wrap">
+                                    {{ place.details[field] }}
+                                </p>
                             </div>
                         </template>
-                        <p v-if="!hasInteractions">Aucune interaction ni aucun indice public renseigné.</p>
+                        <p v-if="!hasInteractions">
+                            Aucune interaction ni aucun indice public renseigné.
+                        </p>
                         <div v-if="gm && place.private_details?.clues">
                             <h3>Indices du MJ (privé)</h3>
-                            <p class="whitespace-pre-wrap">{{ place.private_details.clues }}</p>
+                            <p class="whitespace-pre-wrap">
+                                {{ place.private_details.clues }}
+                            </p>
                         </div>
                         <template v-for="note in quickNotes" :key="note.id">
                             <div v-if="note.public_text">
-                                <Link :href="noteUrl(note.id)" class="underline">Note du {{ formatDate(note.created_at) }}</Link>
-                                <p v-if="sessionLabel(note.game_session_id)">{{ sessionLabel(note.game_session_id) }}</p>
-                                <p class="whitespace-pre-wrap">{{ note.public_text }}</p>
+                                <Link :href="noteUrl(note.id)" class="underline"
+                                    >Note du
+                                    {{ formatDate(note.created_at) }}</Link
+                                >
+                                <p v-if="sessionLabel(note.game_session_id)">
+                                    {{ sessionLabel(note.game_session_id) }}
+                                </p>
+                                <p class="whitespace-pre-wrap">
+                                    {{ note.public_text }}
+                                </p>
                             </div>
                         </template>
                     </TabsContent>
                     <TabsContent v-if="gm" value="secrets" class="grid gap-3">
-                        <Button type="button" variant="outline" class="justify-self-start" @click="$emit('edit', 'secrets')">Modifier les informations privées</Button>
-                        <div v-for="field in (['secrets', 'clues', 'notes', 'dangers'] as const)" :key="field">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            class="justify-self-start"
+                            @click="$emit('edit', 'secrets')"
+                            >Modifier les informations privées</Button
+                        >
+                        <div
+                            v-for="field in [
+                                'secrets',
+                                'clues',
+                                'notes',
+                                'dangers',
+                            ] as const"
+                            :key="field"
+                        >
                             <h3>{{ placePrivateFields[field] }}</h3>
-                            <p class="whitespace-pre-wrap">{{ place.private_details?.[field] || 'Aucune information renseignée.' }}</p>
+                            <p class="whitespace-pre-wrap">
+                                {{
+                                    place.private_details?.[field] ||
+                                    'Aucune information renseignée.'
+                                }}
+                            </p>
                         </div>
-                        <h3 v-if="legacyNotes.length || quickNotes.some(({ private_text }) => private_text)">Notes rapides privées</h3>
+                        <h3
+                            v-if="
+                                legacyNotes.length ||
+                                quickNotes.some(
+                                    ({ private_text }) => private_text,
+                                )
+                            "
+                        >
+                            Notes rapides privées
+                        </h3>
                         <ul class="sheet-list">
                             <template v-for="note in quickNotes" :key="note.id">
                                 <li v-if="note.private_text">
-                                    <Link :href="noteUrl(note.id)" class="underline">Note du {{ formatDate(note.created_at) }}</Link>
-                                    <p v-if="sessionLabel(note.game_session_id)">{{ sessionLabel(note.game_session_id) }}</p>
-                                    <p class="whitespace-pre-wrap">{{ note.private_text }}</p>
+                                    <Link
+                                        :href="noteUrl(note.id)"
+                                        class="underline"
+                                        >Note du
+                                        {{ formatDate(note.created_at) }}</Link
+                                    >
+                                    <p
+                                        v-if="
+                                            sessionLabel(note.game_session_id)
+                                        "
+                                    >
+                                        {{ sessionLabel(note.game_session_id) }}
+                                    </p>
+                                    <p class="whitespace-pre-wrap">
+                                        {{ note.private_text }}
+                                    </p>
                                 </li>
                             </template>
-                            <li v-for="(note, index) in legacyNotes" :key="'legacy-' + index">
-                                <time :datetime="note.date">{{ formatDate(note.date) }}</time>
-                                <p class="whitespace-pre-wrap">{{ note.text }}</p>
+                            <li
+                                v-for="(note, index) in legacyNotes"
+                                :key="'legacy-' + index"
+                            >
+                                <time :datetime="note.date">{{
+                                    formatDate(note.date)
+                                }}</time>
+                                <p class="whitespace-pre-wrap">
+                                    {{ note.text }}
+                                </p>
                             </li>
                         </ul>
                     </TabsContent>
                     <TabsContent value="links" class="grid gap-3">
-                        <Button v-if="gm" type="button" variant="outline" class="justify-self-start" @click="$emit('edit', 'links')">Modifier les associations</Button>
+                        <Button
+                            v-if="gm"
+                            type="button"
+                            variant="outline"
+                            class="justify-self-start"
+                            @click="$emit('edit', 'links')"
+                            >Modifier les associations</Button
+                        >
                         <template v-for="relation in links" :key="relation.key">
                             <div v-if="relation.options.length">
                                 <h3>{{ relation.label }}</h3>
                                 <ul class="list-inside list-disc">
-                                    <li v-for="option in relation.options" :key="option.id">
-                                        <a v-if="relation.key === 'character_ids'" :href="`#pnj-${option.id}`" class="underline">{{ option.name }}</a>
-                                        <Link v-else-if="relation.key === 'note_ids'" :href="noteUrl(option.id)" class="underline">{{ option.name }}</Link>
-                                        <Link v-else :href="campaignEntryUrl(relation.key === 'neighbor_ids' ? 'places' : 'quests', campaignId, option.id)" class="underline">{{ option.name }}</Link>
+                                    <li
+                                        v-for="option in relation.options"
+                                        :key="option.id"
+                                    >
+                                        <a
+                                            v-if="
+                                                relation.key === 'character_ids'
+                                            "
+                                            :href="`#pnj-${option.id}`"
+                                            class="underline"
+                                            >{{ option.name }}</a
+                                        >
+                                        <Link
+                                            v-else-if="
+                                                relation.key === 'note_ids'
+                                            "
+                                            :href="noteUrl(option.id)"
+                                            class="underline"
+                                            >{{ option.name }}</Link
+                                        >
+                                        <Link
+                                            v-else
+                                            :href="
+                                                campaignEntryUrl(
+                                                    relation.key ===
+                                                        'neighbor_ids'
+                                                        ? 'places'
+                                                        : 'quests',
+                                                    campaignId,
+                                                    option.id,
+                                                )
+                                            "
+                                            class="underline"
+                                            >{{ option.name }}</Link
+                                        >
                                     </li>
                                 </ul>
                             </div>
                         </template>
-                        <p v-if="!links.some(({ options }) => options.length)">Aucun élément associé.</p>
+                        <p v-if="!links.some(({ options }) => options.length)">
+                            Aucun élément associé.
+                        </p>
                     </TabsContent>
                     <TabsContent value="visits">
                         <ul v-if="visits.length" class="sheet-list">
                             <li v-for="(visit, index) in visits" :key="index">
-                                <time :datetime="visit.date" class="font-semibold">{{ formatDate(visit.date) }}</time>
-                                <p v-if="visit.group">Groupe {{ visit.group }}</p>
-                                <p v-if="sessionLabel(visit.session_id)">{{ sessionLabel(visit.session_id) }}</p>
-                                <p v-if="visit.comment" class="whitespace-pre-wrap">{{ visit.comment }}</p>
+                                <time
+                                    :datetime="visit.date"
+                                    class="font-semibold"
+                                    >{{ formatDate(visit.date) }}</time
+                                >
+                                <p v-if="visit.group">
+                                    Groupe {{ visit.group }}
+                                </p>
+                                <p v-if="sessionLabel(visit.session_id)">
+                                    {{ sessionLabel(visit.session_id) }}
+                                </p>
+                                <p
+                                    v-if="visit.comment"
+                                    class="whitespace-pre-wrap"
+                                >
+                                    {{ visit.comment }}
+                                </p>
                             </li>
                         </ul>
                         <p v-else>Aucune visite datée dans l’historique.</p>
@@ -503,9 +824,17 @@ async function copyDescription() {
     inset-block-start: var(--illustration-top);
     inset-inline-end: var(--illustration-right);
     /* The 3:1 frame converts the available height to one third of its width. */
-    width: calc((100% - var(--illustration-top) - var(--illustration-bottom)) * 1024 / 1800);
+    width: calc(
+        (100% - var(--illustration-top) - var(--illustration-bottom)) * 1024 /
+            1800
+    );
     aspect-ratio: 1024 / 600;
-    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 45%) 14%, black 32%);
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        rgb(0 0 0 / 45%) 14%,
+        black 32%
+    );
 }
 
 .sheet-hero[data-artwork='dnd5e'] .sheet-hero-art {
@@ -556,8 +885,10 @@ async function copyDescription() {
     z-index: 2;
     min-width: 0;
     padding-block: 0.75rem;
-    padding-inline:
-        calc(clamp(1rem, var(--place-content-inset), 6rem) + var(--place-content-shift))
+    padding-inline: calc(
+            clamp(1rem, var(--place-content-inset), 6rem) +
+                var(--place-content-shift)
+        )
         clamp(1rem, 6cqi, 6rem);
     overflow-wrap: anywhere;
 }
@@ -661,7 +992,11 @@ async function copyDescription() {
         --place-content-shift: clamp(4px, 2cqi, 12px);
         width: 52%;
         padding-block: 0.5rem;
-        padding-inline: calc(max(8.5cqi, var(--place-content-inset)) + var(--place-content-shift)) 0;
+        padding-inline: calc(
+                max(8.5cqi, var(--place-content-inset)) +
+                    var(--place-content-shift)
+            )
+            0;
     }
 
     .sheet-hero h1 {

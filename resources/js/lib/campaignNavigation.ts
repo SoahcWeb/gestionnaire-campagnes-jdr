@@ -19,11 +19,17 @@ export type CampaignEntrySection = 'places' | 'quests';
 
 export type CampaignEntry = { id: number; name: string };
 
-export function isCampaignEntrySection(section: unknown): section is CampaignEntrySection {
+export function isCampaignEntrySection(
+    section: unknown,
+): section is CampaignEntrySection {
     return section === 'places' || section === 'quests';
 }
 
-export function campaignEntryUrl(section: CampaignEntrySection, campaignId: number, entryId: number) {
+export function campaignEntryUrl(
+    section: CampaignEntrySection,
+    campaignId: number,
+    entryId: number,
+) {
     return section === 'places'
         ? showPlace.url({ campaign: campaignId, place: entryId })
         : showQuest.url({ campaign: campaignId, quest: entryId });

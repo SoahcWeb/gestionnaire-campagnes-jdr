@@ -10,7 +10,9 @@ const placeCardFrames = {
 
 export type PlaceCardFrame = keyof typeof placeCardFrames;
 
-function hasPlaceArtwork(system?: string): system is 'cthulhu' | 'dnd5e' | 'vampire' {
+function hasPlaceArtwork(
+    system?: string,
+): system is 'cthulhu' | 'dnd5e' | 'vampire' {
     return system === 'cthulhu' || system === 'dnd5e' || system === 'vampire';
 }
 
@@ -83,7 +85,11 @@ export const placePrivateFields = {
     event: 'Événement',
 };
 
-export type PlaceOption = { id: number; name: string; description?: string | null };
+export type PlaceOption = {
+    id: number;
+    name: string;
+    description?: string | null;
+};
 export type PlaceSession = { id: number; played_at: string };
 export type PlaceNote = {
     id: number;
@@ -94,9 +100,18 @@ export type PlaceNote = {
     private_text?: string | null;
     update_url?: string;
 };
-export type PlaceVisit = { date: string; group?: string | null; session_id?: number | null; comment?: string | null };
+export type PlaceVisit = {
+    date: string;
+    group?: string | null;
+    session_id?: number | null;
+    comment?: string | null;
+};
 export type PlaceEditTab = 'general' | 'description' | 'links' | 'secrets';
-export type PlaceRelation = 'character_ids' | 'quest_ids' | 'neighbor_ids' | 'note_ids';
+export type PlaceRelation =
+    | 'character_ids'
+    | 'quest_ids'
+    | 'neighbor_ids'
+    | 'note_ids';
 export type PlaceRelations = {
     key: PlaceRelation;
     label: string;
@@ -109,7 +124,13 @@ export type CampaignPlace = PlaceOption & {
     status?: keyof typeof placeStatuses;
     summary?: string | null;
     details?:
-        | (Partial<Record<keyof typeof placePublicFields | keyof typeof placeInteractionFields, string | null>> &
+        | (Partial<
+              Record<
+                  | keyof typeof placePublicFields
+                  | keyof typeof placeInteractionFields,
+                  string | null
+              >
+          > &
               Partial<Record<PlaceRelation, (number | string)[]>> & {
                   points_of_interest?: {
                       name: string;
@@ -119,9 +140,11 @@ export type CampaignPlace = PlaceOption & {
                   visits?: (string | PlaceVisit)[];
               })
         | null;
-    private_details?: (Partial<
-        Record<keyof typeof placePrivateFields, string | null>
-    > & { quick_notes?: { date: string; text: string }[] }) | null;
+    private_details?:
+        | (Partial<Record<keyof typeof placePrivateFields, string | null>> & {
+              quick_notes?: { date: string; text: string }[];
+          })
+        | null;
     image_url?: string;
     update_url?: string;
     activity_url?: string;
