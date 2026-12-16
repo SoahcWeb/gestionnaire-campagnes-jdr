@@ -15,8 +15,8 @@ defineProps<{
         name: string;
         description: string | null;
         role?: string | null;
-        game_type?: string | null;
-        frame?: string | null;
+        game_type: string | null;
+        frame: string | null;
         status: 'active' | 'archived';
         members_count: number;
     }[];
@@ -142,6 +142,27 @@ const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
                             <option value="archived">Archivée</option>
                         </select>
                         <InputError :message="errors.status" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="campaign-game-type">Type de jeu</Label>
+                        <Input
+                            id="campaign-game-type"
+                            name="game_type"
+                            maxlength="80"
+                            placeholder="Ex. fantasy, science-fiction..."
+                        />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="campaign-status">Statut</Label>
+                        <select
+                            id="campaign-status"
+                            name="status"
+                            required
+                            class="h-10 rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="active">Active</option>
+                            <option value="archived">Archivée</option>
+                        </select>
                     </div>
                     <div class="grid gap-2">
                         <Label for="campaign-description"

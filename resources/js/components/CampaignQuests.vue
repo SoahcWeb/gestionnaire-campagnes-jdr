@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { generateQuest } from '@/actions/App/Http/Controllers/CampaignController';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { generateQuest } from '@/actions/App/Http/Controllers/CampaignController';
 import type { QuestDetails } from '@/types/campaign';
 
 type Quest = {
@@ -48,9 +48,6 @@ watch(
 
 const history = computed(() =>
     props.quests.filter((quest) => quest.status === 'saved'),
-);
-const drafts = computed(() =>
-    props.quests.filter((quest) => quest.status === 'proposed'),
 );
 const forms = computed(() => [
     ...(props.createUrl ? [{ action: props.createUrl, draft: null }] : []),
@@ -298,13 +295,22 @@ function relatedNames(quest: Quest) {
         <section v-if="canGenerate" class="chronicles-card">
             <h2>Brouillons de quête</h2>
             <p
-                v-if="!drafts.length && !generatedDraft"
+                v-if="
+                    !quests.some((quest) => quest.status === 'proposed') &&
+                    !generatedDraft
+                "
                 class="chronicles-empty mt-4"
             >
                 Aucun brouillon disponible.
             </p>
             <ul v-else class="mt-4 divide-y">
-                <li v-for="draft in drafts" :key="draft.id" class="py-4">
+                <li
+                    v-for="draft in quests.filter(
+                        (quest) => quest.status === 'proposed',
+                    )"
+                    :key="draft.id"
+                    class="py-4"
+                >
                     <h3>{{ draft.title }}</h3>
                     <p
                         v-if="draft.summary"
@@ -330,7 +336,6 @@ function relatedNames(quest: Quest) {
                         Brouillon proposé par l’IA : relisez et modifiez-le
                         avant de l’enregistrer.
                     </p>
-                    <h3>{{ generatedDraft.title }}</h3>
                     <div class="grid gap-2">
                         <Label for="generated-quest-title"
                             >Titre de la quête</Label
@@ -366,7 +371,7 @@ function relatedNames(quest: Quest) {
             </div>
         </section>
 
-        <section v-if="forms.length" class="chronicles-card">
+        <section v-if="forms.length && canUpdate" class="chronicles-card">
             <p v-if="gameType" class="text-sm">
                 Système de jeu : {{ gameType }}
             </p>
@@ -480,6 +485,12 @@ function relatedNames(quest: Quest) {
                     class="grid gap-2"
                 >
                     <legend>{{ field.label }}</legend>
+                    <p
+                        v-if="!field.options.length"
+                        class="text-sm text-muted-foreground"
+                    >
+                        Aucun élément disponible.
+                    </p>
                     <label
                         v-for="option in field.options.filter(
                             ({ id }) =>

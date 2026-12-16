@@ -48,6 +48,7 @@ const props = defineProps<{
             summary: string | null;
             status: 'proposed' | 'saved';
             save_url?: string;
+            update_url?: string;
             details?: QuestDetails | null;
         }[];
         places: { id: number; name: string; description: string | null }[];
