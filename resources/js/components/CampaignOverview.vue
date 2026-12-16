@@ -6,18 +6,20 @@ import {
     Crown,
     Eye,
     FileText,
-    Flag,
     LockKeyhole,
     MapPin,
     Swords,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import CampaignDetails from '@/components/CampaignDetails.vue';
+import CampaignPlaceImage from '@/components/CampaignPlaceImage.vue';
+import CampaignQuestStrip from '@/components/CampaignQuestStrip.vue';
+import { campaignEntryUrl } from '@/lib/campaignNavigation';
 import { index as members } from '@/routes/campaigns/members';
 import { index as notes } from '@/routes/campaigns/notes';
 import { index as places } from '@/routes/campaigns/places';
 import { index as quests } from '@/routes/campaigns/quests';
-import type { CampaignSettings } from '@/types/campaign';
+import type { CampaignQuestPreview, CampaignSettings } from '@/types/campaign';
 
 const props = defineProps<{
     campaign: {
@@ -25,13 +27,13 @@ const props = defineProps<{
         name: string;
         description: string | null;
         game_type?: string | null;
-        places: { id: number; name: string; description: string | null }[];
-        quests: {
+        places: {
             id: number;
-            title: string;
-            summary: string | null;
-            status: 'proposed' | 'saved';
+            name: string;
+            description: string | null;
+            image_url?: string;
         }[];
+        quests: CampaignQuestPreview[];
         notes: {
             id: number;
             public_text: string | null;
@@ -45,6 +47,8 @@ const props = defineProps<{
     mapUrl?: string | null;
     mapMode?: CampaignSettings['map_mode'] | null;
     panelFrame?: string;
+    defaultQuestImage: string;
+    defaultPlaceImage: string;
     canEdit: boolean;
     canCreateQuest: boolean;
     canInvite: boolean;
@@ -53,9 +57,6 @@ const props = defineProps<{
 
 const playerCount = computed(
     () => props.campaign.members.filter(({ role }) => role === 'player').length,
-);
-const activeQuests = computed(() =>
-    props.campaign.quests.filter(({ status }) => status === 'saved'),
 );
 const mapStyle = computed(() => {
     if (props.mapUrl) {
@@ -114,7 +115,8 @@ const noteGroups = computed(() => [
         : []),
 ]);
 
-const placeUrl = (id: number) => places.url(props.campaign.id) + '#lieu-' + id;
+const placeUrl = (id: number) =>
+    campaignEntryUrl('places', props.campaign.id, id);
 
 function deleteCampaign() {
     if (props.deleteUrl) {
@@ -226,40 +228,23 @@ function deleteCampaign() {
             :style="{ borderImageSource: panelFrame }"
             aria-labelledby="active-quests"
         >
-            <h2 id="active-quests">
-                <Swords aria-hidden="true" /> Quêtes en cours
-            </h2>
-            <p v-if="!activeQuests.length" class="campaign-empty">
+            <div class="campaign-panel-heading">
+                <h2 id="active-quests">
+                    <Swords aria-hidden="true" /> Quêtes en cours
+                </h2>
+                <Link :href="quests(campaign.id)" class="campaign-panel-action"
+                    >Ouvrir les quêtes</Link
+                >
+            </div>
+            <p v-if="!campaign.quests.length" class="campaign-empty">
                 Aucune quête enregistrée.
             </p>
-            <ul v-else class="divide-y divide-border">
-                <li
-                    v-for="quest in activeQuests"
-                    :key="quest.id"
-                    class="flex items-start gap-3 py-3"
-                >
-                    <Flag class="campaign-row-icon" aria-hidden="true" />
-                    <div class="min-w-0 flex-1">
-                        <div
-                            class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
-                        >
-                            <h3>{{ quest.title }}</h3>
-                            <span class="campaign-badge" data-tone="shared"
-                                >Enregistrée</span
-                            >
-                        </div>
-                        <p
-                            v-if="quest.summary"
-                            class="mt-1 line-clamp-3 text-sm whitespace-pre-wrap"
-                        >
-                            {{ quest.summary }}
-                        </p>
-                    </div>
-                </li>
-            </ul>
-            <Link :href="quests(campaign.id)" class="campaign-panel-action"
-                >Ouvrir les quêtes</Link
-            >
+            <CampaignQuestStrip
+                v-else
+                :campaign-id="campaign.id"
+                :quests="campaign.quests"
+                :default-image="defaultQuestImage"
+            />
         </section>
 
         <section
@@ -366,7 +351,13 @@ function deleteCampaign() {
                         :href="placeUrl(place.id)"
                         class="campaign-panel-link"
                     >
-                        <MapPin class="campaign-row-icon" aria-hidden="true" />
+                        <div class="w-24 shrink-0">
+                            <CampaignPlaceImage
+                                :src="place.image_url || defaultPlaceImage"
+                                alt=""
+                                class="rounded"
+                            />
+                        </div>
                         <span class="min-w-0 flex-1">
                             <span class="campaign-row-title">{{
                                 place.name
@@ -375,6 +366,9 @@ function deleteCampaign() {
                                 v-if="place.description"
                                 class="line-clamp-3 text-sm whitespace-pre-wrap"
                                 >{{ place.description }}</span
+                            >
+                            <span class="campaign-panel-action"
+                                >Voir le lieu</span
                             >
                         </span>
                         <ChevronRight

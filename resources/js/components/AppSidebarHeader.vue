@@ -5,9 +5,12 @@ import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import NavUser from '@/components/NavUser.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import {
+    campaignEntryUrl,
     campaignSections,
+    isCampaignEntrySection,
     type CampaignSection,
 } from '@/lib/campaignNavigation';
+import type { CampaignEntry } from '@/lib/campaignNavigation';
 import { dashboard } from '@/routes';
 import { index, show } from '@/routes/campaigns';
 import type { BreadcrumbItem } from '@/types';
@@ -25,13 +28,23 @@ const breadcrumbs = computed(() => {
     if (page.component !== 'Campaigns/Show') return props.breadcrumbs;
 
     const campaign = page.props.campaign as { id: number; name: string };
-    const section = campaignSections[page.props.section as CampaignSection];
+    const sectionKey = page.props.section as CampaignSection;
+    const section = campaignSections[sectionKey];
+    const entry = page.props.sectionItem as CampaignEntry | null;
 
     return [
         { title: 'Accueil', href: dashboard() },
         { title: 'Campagnes', href: index() },
         { title: campaign.name, href: show(campaign.id) },
         { title: section.title, href: section.route(campaign.id) },
+        ...(entry && isCampaignEntrySection(sectionKey)
+            ? [
+                  {
+                      title: entry.name,
+                      href: campaignEntryUrl(sectionKey, campaign.id, entry.id),
+                  },
+              ]
+            : []),
     ];
 });
 const isDashboard = computed(() => page.component === 'Dashboard');

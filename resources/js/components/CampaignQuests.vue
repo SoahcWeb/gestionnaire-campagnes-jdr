@@ -1,30 +1,40 @@
 <script setup lang="ts">
-import { Form } from '@inertiajs/vue3';
+import { Form, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import CampaignQuestStrip from '@/components/CampaignQuestStrip.vue';
 import InputError from '@/components/InputError.vue';
+import QuestImageFields from '@/components/QuestImageFields.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { QuestDetails } from '@/types/campaign';
+import { campaignEntryUrl } from '@/lib/campaignNavigation';
+import type {
+    CampaignQuestPreview,
+    QuestDetails,
+    QuestImageSettings,
+} from '@/types/campaign';
 
-type Quest = {
-    id: number;
-    title: string;
+type Quest = CampaignQuestPreview & {
     summary: string | null;
-    status: 'proposed' | 'saved';
     save_url?: string;
     details?: QuestDetails | null;
+    image_settings?: QuestImageSettings | null;
 };
 
 const props = defineProps<{
+    campaignId: number;
+    questId?: number;
+    campaignName: string;
     quests: Quest[];
     createUrl: string | null;
-    gameType?: string | null;
+    defaultImage: string;
+    panelFrame?: string;
     places: { id: number; name: string }[];
     characters: { id: number; name: string }[];
 }>();
 
 const creationMode = ref('manual');
+const newImageFieldsKey = ref(0);
 const questTypes = [
     { value: 'investigation', label: 'Enquête' },
     { value: 'exploration', label: 'Exploration' },
@@ -63,298 +73,417 @@ const relatedFields = computed(() => [
     },
 ]);
 
-function relatedNames(quest: Quest) {
-    return relatedFields.value.flatMap(({ key, label, options }) => {
-        const selected = options.filter(({ id }) =>
-            quest.details?.[key]?.map(Number).includes(id),
-        );
-
-        return selected.length
-            ? [{ label, names: selected.map(({ name }) => name).join(', ') }]
-            : [];
-    });
-}
-
-const history = computed(() =>
-    props.quests.filter((quest) => quest.status === 'saved'),
+const selectedQuest = computed(() =>
+    props.quests.find(({ id }) => id === props.questId),
+);
+const startPlace = computed(() =>
+    props.places.find(
+        ({ id }) => id === Number(selectedQuest.value?.details?.start_place_id),
+    ),
+);
+const selectedRelations = computed(() =>
+    relatedFields.value.map(({ key, label, options }) => ({
+        key,
+        label,
+        options: options.filter(({ id }) =>
+            selectedQuest.value?.details?.[key]?.some(
+                (entry) => Number(entry) === id,
+            ),
+        ),
+    })),
 );
 const forms = computed(() => [
-    ...(props.createUrl ? [{ action: props.createUrl, draft: null }] : []),
+    ...(props.createUrl && !props.questId
+        ? [{ action: props.createUrl, draft: null }]
+        : []),
     ...props.quests.flatMap((quest) =>
-        quest.save_url ? [{ action: quest.save_url, draft: quest }] : [],
+        quest.save_url && (!props.questId || props.questId === quest.id)
+            ? [{ action: quest.save_url, draft: quest }]
+            : [],
     ),
 ]);
 </script>
 
 <template>
-    <section class="chronicles-card scroll-mt-4" aria-labelledby="quetes">
-        <h2 id="quetes" tabindex="-1">Quêtes</h2>
-        <p v-if="!history.length" class="chronicles-empty mt-4">
-            Aucune quête enregistrée pour cette campagne.
+    <section
+        v-if="selectedQuest"
+        class="chronicles-card grid gap-4"
+        aria-labelledby="campaign-quest-detail"
+        :style="{ borderImageSource: panelFrame }"
+    >
+        <div class="flex flex-wrap items-center gap-3">
+            <h2 id="campaign-quest-detail">Fiche de la quête</h2>
+            <span
+                class="campaign-badge"
+                :data-tone="
+                    selectedQuest.status === 'proposed' ? 'private' : 'shared'
+                "
+            >
+                {{
+                    selectedQuest.status === 'proposed'
+                        ? 'Brouillon'
+                        : 'Publiée'
+                }}
+            </span>
+        </div>
+        <img
+            :src="selectedQuest.image_url ?? defaultImage"
+            alt=""
+            class="max-h-80 max-w-full rounded object-contain"
+        />
+        <p v-if="selectedQuest.summary" class="whitespace-pre-wrap">
+            {{ selectedQuest.summary }}
         </p>
-        <ul v-else class="mt-4 divide-y">
-            <li
-                v-for="quest in history"
-                :key="quest.id"
-                class="py-4 wrap-anywhere"
-            >
-                <h3>{{ quest.title }}</h3>
-                <p
-                    v-if="quest.summary"
-                    class="mt-1 whitespace-pre-wrap text-muted-foreground"
-                >
-                    {{ quest.summary }}
-                </p>
-                <details v-if="quest.details" class="mt-2">
-                    <summary class="cursor-pointer">
-                        Détails de la quête
-                    </summary>
-                    <dl class="mt-2 grid gap-2">
-                        <template v-if="quest.details.type">
-                            <dt class="font-semibold">Type de quête</dt>
-                            <dd>
-                                {{
-                                    questTypes.find(
-                                        ({ value }) =>
-                                            value === quest.details?.type,
-                                    )?.label
-                                }}
-                            </dd>
-                        </template>
-                        <template v-for="field in textFields" :key="field.key">
-                            <template v-if="quest.details[field.key]">
-                                <dt class="font-semibold">{{ field.label }}</dt>
-                                <dd class="whitespace-pre-wrap">
-                                    {{ quest.details[field.key] }}
-                                </dd>
-                            </template>
-                        </template>
-                        <template v-if="quest.details.start_place_id">
-                            <dt class="font-semibold">Lieu de départ</dt>
-                            <dd>
-                                {{
-                                    places.find(
-                                        ({ id }) =>
-                                            id ===
-                                            Number(
-                                                quest.details?.start_place_id,
-                                            ),
-                                    )?.name
-                                }}
-                            </dd>
-                        </template>
-                        <template
-                            v-for="{ label, names } in relatedNames(quest)"
-                            :key="label"
-                        >
-                            <dt class="font-semibold">{{ label }}</dt>
-                            <dd>{{ names }}</dd>
-                        </template>
-                    </dl>
-                </details>
-            </li>
-        </ul>
-        <div v-if="forms.length" class="mt-5 grid gap-5">
-            <div v-if="createUrl" class="grid gap-2">
-                <p v-if="gameType" class="text-sm">
-                    Système de jeu : {{ gameType }}
-                </p>
-                <Label for="quest-creation-mode">Mode de création</Label>
-                <select
-                    id="quest-creation-mode"
-                    v-model="creationMode"
-                    class="chronicles-textarea"
-                >
-                    <option value="manual">Création manuelle</option>
-                    <option value="ai">Génération par IA</option>
-                </select>
-                <div v-if="creationMode === 'ai'" class="grid gap-2">
-                    <p class="text-sm text-muted-foreground">
-                        Aucun fournisseur IA n’est configuré dans ce projet.
-                    </p>
-                    <Button type="button" class="justify-self-start" disabled
-                        >Générer une quête</Button
-                    >
-                </div>
-            </div>
-            <Form
-                v-for="{ action, draft } in forms"
-                v-show="draft || creationMode === 'manual'"
-                :key="action"
-                :action="action"
-                :method="draft ? 'put' : 'post'"
-                :error-bag="draft ? 'quest-' + draft.id : 'quest'"
-                :options="{ preserveScroll: true }"
-                :reset-on-success="!draft"
+        <template v-if="selectedQuest.details">
+            <section
                 class="grid gap-3 border-t pt-4"
-                v-slot="{ errors, processing }"
+                aria-labelledby="quest-private-heading"
             >
-                <h3>{{ draft ? 'Brouillon de quête' : 'Nouvelle quête' }}</h3>
-                <div class="grid gap-2">
-                    <Label :for="'quest-title-' + (draft?.id ?? 'new')"
-                        >Titre</Label
-                    >
-                    <Input
-                        :id="'quest-title-' + (draft?.id ?? 'new')"
-                        name="title"
-                        :default-value="draft?.title"
-                        required
-                        maxlength="255"
-                        :aria-invalid="!!errors.title"
-                    />
-                    <InputError :message="errors.title" />
-                </div>
-                <div class="grid gap-2">
-                    <Label :for="'quest-summary-' + (draft?.id ?? 'new')"
-                        >Résumé joueur sans secrets</Label
-                    >
-                    <textarea
-                        :id="'quest-summary-' + (draft?.id ?? 'new')"
-                        name="summary"
-                        :value="draft?.summary ?? ''"
-                        rows="3"
-                        maxlength="10000"
-                        class="chronicles-textarea"
-                        :aria-invalid="!!errors.summary"
-                    />
-                    <InputError :message="errors.summary" />
-                </div>
-                <div class="grid gap-2">
-                    <Label :for="`quest-type-${draft?.id ?? 'new'}`"
-                        >Type de quête</Label
-                    >
-                    <select
-                        :id="`quest-type-${draft?.id ?? 'new'}`"
-                        name="details[type]"
-                        class="chronicles-textarea"
-                        :value="draft?.details?.type ?? ''"
-                        :aria-invalid="!!errors['details.type']"
-                    >
-                        <option value="">Choisir un type</option>
-                        <option
-                            v-for="type in questTypes"
-                            :key="type.value"
-                            :value="type.value"
-                        >
-                            {{ type.label }}
-                        </option>
-                    </select>
-                    <InputError :message="errors['details.type']" />
-                </div>
-                <div
-                    v-for="field in textFields"
-                    :key="field.key"
-                    class="grid gap-2"
-                >
-                    <Label :for="`quest-${field.key}-${draft?.id ?? 'new'}`">{{
-                        field.label
-                    }}</Label>
-                    <textarea
-                        :id="`quest-${field.key}-${draft?.id ?? 'new'}`"
-                        :name="`details[${field.key}]`"
-                        :value="draft?.details?.[field.key] ?? ''"
-                        :rows="field.rows"
-                        maxlength="10000"
-                        class="chronicles-textarea"
-                        :aria-invalid="!!errors[`details.${field.key}`]"
-                    />
-                    <InputError :message="errors[`details.${field.key}`]" />
-                </div>
-                <div class="grid gap-2">
-                    <Label :for="`quest-start-${draft?.id ?? 'new'}`"
-                        >Lieu de départ</Label
-                    >
-                    <select
-                        :id="`quest-start-${draft?.id ?? 'new'}`"
-                        name="details[start_place_id]"
-                        :value="draft?.details?.start_place_id ?? ''"
-                        :aria-invalid="!!errors['details.start_place_id']"
-                        class="chronicles-textarea"
-                    >
-                        <option value="">Aucun lieu sélectionné</option>
-                        <option
-                            v-for="place in places"
-                            :key="place.id"
-                            :value="place.id"
-                        >
-                            {{ place.name }}
-                        </option>
-                    </select>
-                    <InputError :message="errors['details.start_place_id']" />
-                </div>
-                <fieldset
-                    v-for="field in relatedFields"
-                    :key="field.key"
-                    class="grid gap-2"
-                >
-                    <legend>{{ field.label }}</legend>
-                    <p
-                        v-if="
-                            !field.options.some(
-                                ({ id }) =>
-                                    field.key !== 'quest_ids' ||
-                                    id !== draft?.id,
+                <h3 id="quest-private-heading">Réservé au maître de jeu</h3>
+                <p v-if="selectedQuest.details.type">
+                    <strong>Type de quête</strong>
+                    {{
+                        questTypes.find(
+                            ({ value }) =>
+                                value === selectedQuest?.details?.type,
+                        )?.label
+                    }}
+                </p>
+                <template v-for="field in textFields" :key="field.key">
+                    <div v-if="selectedQuest.details[field.key]">
+                        <h4 class="font-semibold">{{ field.label }}</h4>
+                        <p class="whitespace-pre-wrap">
+                            {{ selectedQuest.details[field.key] }}
+                        </p>
+                    </div>
+                </template>
+                <div v-if="startPlace">
+                    <h4 class="font-semibold">Lieu de départ</h4>
+                    <Link
+                        :href="
+                            campaignEntryUrl(
+                                'places',
+                                campaignId,
+                                startPlace.id,
                             )
                         "
-                        class="text-sm text-muted-foreground"
+                        class="underline"
+                        >{{ startPlace.name }}</Link
                     >
-                        Aucun élément disponible.
-                    </p>
-                    <label
-                        v-for="option in field.options.filter(
+                </div>
+                <template
+                    v-for="relation in selectedRelations"
+                    :key="relation.key"
+                >
+                    <div v-if="relation.options.length">
+                        <h4 class="font-semibold">{{ relation.label }}</h4>
+                        <ul class="list-inside list-disc">
+                            <li
+                                v-for="option in relation.options"
+                                :key="option.id"
+                            >
+                                <Link
+                                    v-if="relation.key !== 'character_ids'"
+                                    :href="
+                                        campaignEntryUrl(
+                                            relation.key === 'place_ids'
+                                                ? 'places'
+                                                : 'quests',
+                                            campaignId,
+                                            option.id,
+                                        )
+                                    "
+                                    class="underline"
+                                    >{{ option.name }}</Link
+                                >
+                                <span v-else>{{ option.name }}</span>
+                            </li>
+                        </ul>
+                    </div>
+                </template>
+            </section>
+        </template>
+    </section>
+
+    <section
+        v-else
+        class="chronicles-card scroll-mt-4"
+        aria-labelledby="quetes"
+        :style="{ borderImageSource: panelFrame }"
+    >
+        <h2 id="quetes" tabindex="-1">
+            Les quêtes liées à la campagne « {{ campaignName }} »
+        </h2>
+        <p
+            v-if="!quests.length"
+            class="chronicles-empty mt-4"
+            :class="{ 'bg-transparent': panelFrame }"
+        >
+            Aucune quête enregistrée pour cette campagne.
+        </p>
+        <CampaignQuestStrip
+            v-else
+            class="mt-4"
+            :campaign-id="campaignId"
+            :quests="quests"
+            :default-image="defaultImage"
+        />
+    </section>
+
+    <section
+        v-for="{ action, draft } in forms"
+        :key="action"
+        class="chronicles-card"
+        :class="{ 'quest-creation-card': !draft }"
+        :aria-labelledby="`quest-form-${draft?.id ?? 'new'}`"
+        :style="{ borderImageSource: panelFrame }"
+    >
+        <h2 :id="`quest-form-${draft?.id ?? 'new'}`">
+            {{
+                draft
+                    ? 'Brouillon de quête'
+                    : `Créer une nouvelle quête pour la campagne « ${campaignName} »`
+            }}
+        </h2>
+        <div v-if="!draft" class="mt-4 grid gap-2">
+            <Label for="quest-creation-mode">Mode de création</Label>
+            <select
+                id="quest-creation-mode"
+                v-model="creationMode"
+                class="chronicles-textarea"
+            >
+                <option value="manual">Création manuelle</option>
+                <option value="ai">Génération par IA</option>
+            </select>
+            <div v-if="creationMode === 'ai'" class="grid gap-2">
+                <p class="text-sm text-muted-foreground">
+                    Aucun fournisseur IA n’est configuré dans ce projet.
+                </p>
+                <Button type="button" class="justify-self-start" disabled
+                    >Générer une quête</Button
+                >
+            </div>
+        </div>
+        <Form
+            v-show="draft || creationMode === 'manual'"
+            :action="action"
+            method="post"
+            :error-bag="draft ? 'quest-' + draft.id : 'quest'"
+            :options="{ preserveScroll: true }"
+            :reset-on-success="!draft"
+            @success="
+                () => {
+                    if (!draft) newImageFieldsKey++;
+                }
+            "
+            class="mt-4 grid gap-3"
+            :class="{ 'quest-creation-form': !draft }"
+            v-slot="{ errors, processing }"
+        >
+            <input v-if="draft" type="hidden" name="_method" value="PUT" />
+            <div class="grid gap-2">
+                <Label :for="'quest-title-' + (draft?.id ?? 'new')"
+                    >Titre</Label
+                >
+                <Input
+                    :id="'quest-title-' + (draft?.id ?? 'new')"
+                    name="title"
+                    :default-value="draft?.title"
+                    required
+                    maxlength="255"
+                    :aria-invalid="!!errors.title"
+                />
+                <InputError :message="errors.title" />
+            </div>
+            <div class="grid gap-2">
+                <Label :for="'quest-summary-' + (draft?.id ?? 'new')"
+                    >Résumé joueur sans secrets</Label
+                >
+                <textarea
+                    :id="'quest-summary-' + (draft?.id ?? 'new')"
+                    name="summary"
+                    :value="draft?.summary ?? ''"
+                    rows="3"
+                    maxlength="10000"
+                    class="chronicles-textarea"
+                    :aria-invalid="!!errors.summary"
+                />
+                <InputError :message="errors.summary" />
+            </div>
+            <div class="grid gap-2">
+                <Label :for="`quest-type-${draft?.id ?? 'new'}`"
+                    >Type de quête</Label
+                >
+                <select
+                    :id="`quest-type-${draft?.id ?? 'new'}`"
+                    name="details[type]"
+                    class="chronicles-textarea"
+                    :value="draft?.details?.type ?? ''"
+                    :aria-invalid="!!errors['details.type']"
+                >
+                    <option value="">Choisir un type</option>
+                    <option
+                        v-for="type in questTypes"
+                        :key="type.value"
+                        :value="type.value"
+                    >
+                        {{ type.label }}
+                    </option>
+                </select>
+                <InputError :message="errors['details.type']" />
+            </div>
+            <div
+                v-for="field in textFields"
+                :key="field.key"
+                class="grid gap-2"
+            >
+                <Label :for="`quest-${field.key}-${draft?.id ?? 'new'}`">{{
+                    field.label
+                }}</Label>
+                <textarea
+                    :id="`quest-${field.key}-${draft?.id ?? 'new'}`"
+                    :name="`details[${field.key}]`"
+                    :value="draft?.details?.[field.key] ?? ''"
+                    :rows="field.rows"
+                    maxlength="10000"
+                    class="chronicles-textarea"
+                    :aria-invalid="!!errors[`details.${field.key}`]"
+                />
+                <InputError :message="errors[`details.${field.key}`]" />
+            </div>
+            <div class="grid gap-2">
+                <Label :for="`quest-start-${draft?.id ?? 'new'}`"
+                    >Lieu de départ</Label
+                >
+                <select
+                    :id="`quest-start-${draft?.id ?? 'new'}`"
+                    name="details[start_place_id]"
+                    :value="draft?.details?.start_place_id ?? ''"
+                    :aria-invalid="!!errors['details.start_place_id']"
+                    class="chronicles-textarea"
+                >
+                    <option value="">Aucun lieu sélectionné</option>
+                    <option
+                        v-for="place in places"
+                        :key="place.id"
+                        :value="place.id"
+                    >
+                        {{ place.name }}
+                    </option>
+                </select>
+                <InputError :message="errors['details.start_place_id']" />
+            </div>
+            <fieldset
+                v-for="field in relatedFields"
+                :key="field.key"
+                class="grid gap-2"
+            >
+                <legend>{{ field.label }}</legend>
+                <p
+                    v-if="
+                        !field.options.some(
                             ({ id }) =>
                                 field.key !== 'quest_ids' || id !== draft?.id,
-                        )"
-                        :key="option.id"
-                        class="flex items-center gap-2"
-                    >
-                        <input
-                            type="checkbox"
-                            :name="`details[${field.key}][]`"
-                            :value="option.id"
-                            :checked="
-                                draft?.details?.[field.key]
-                                    ?.map(Number)
-                                    .includes(option.id)
-                            "
-                        />
-                        {{ option.name }}
-                    </label>
-                    <InputError
-                        v-for="(message, path) in errors"
-                        v-show="
-                            String(path) === `details.${field.key}` ||
-                            String(path).startsWith(`details.${field.key}.`)
+                        )
+                    "
+                    class="text-sm text-muted-foreground"
+                >
+                    Aucun élément disponible.
+                </p>
+                <label
+                    v-for="option in field.options.filter(
+                        ({ id }) =>
+                            field.key !== 'quest_ids' || id !== draft?.id,
+                    )"
+                    :key="option.id"
+                    class="flex items-center gap-2"
+                >
+                    <input
+                        type="checkbox"
+                        :name="`details[${field.key}][]`"
+                        :value="option.id"
+                        :checked="
+                            draft?.details?.[field.key]
+                                ?.map(Number)
+                                .includes(option.id)
                         "
-                        :key="path"
-                        :message="message"
                     />
-                </fieldset>
-                <div class="grid gap-2">
-                    <Label :for="`quest-status-${draft?.id ?? 'new'}`"
-                        >Statut</Label
-                    >
-                    <select
-                        :id="`quest-status-${draft?.id ?? 'new'}`"
-                        name="status"
-                        class="chronicles-textarea"
-                        :aria-invalid="!!errors.status"
-                    >
-                        <option value="proposed">
-                            Brouillon (maître de jeu)
-                        </option>
-                        <option value="saved">
-                            Publiée (visible aux joueurs)
-                        </option>
-                    </select>
-                    <InputError :message="errors.status" />
-                </div>
-                <div>
-                    <Button type="submit" :disabled="processing"
-                        >Enregistrer la quête</Button
-                    >
-                </div>
-            </Form>
-        </div>
+                    {{ option.name }}
+                </label>
+                <InputError
+                    v-for="(message, path) in errors"
+                    v-show="
+                        String(path) === `details.${field.key}` ||
+                        String(path).startsWith(`details.${field.key}.`)
+                    "
+                    :key="path"
+                    :message="message"
+                />
+            </fieldset>
+            <div class="grid gap-2">
+                <Label :for="`quest-status-${draft?.id ?? 'new'}`"
+                    >Statut</Label
+                >
+                <select
+                    :id="`quest-status-${draft?.id ?? 'new'}`"
+                    name="status"
+                    class="chronicles-textarea"
+                    :aria-invalid="!!errors.status"
+                >
+                    <option value="proposed">Brouillon (maître de jeu)</option>
+                    <option value="saved">Publiée (visible aux joueurs)</option>
+                </select>
+                <InputError :message="errors.status" />
+            </div>
+            <QuestImageFields
+                class="quest-form-wide"
+                :key="
+                    draft
+                        ? (draft.image_url ??
+                          draft.image_settings?.mode ??
+                          'default')
+                        : newImageFieldsKey
+                "
+                :id-prefix="`quest-${draft?.id ?? 'new'}`"
+                :default-image="
+                    draft?.image_settings?.mode === 'default'
+                        ? (draft.image_url ?? defaultImage)
+                        : defaultImage
+                "
+                :image-url="
+                    draft?.image_settings?.mode === 'upload'
+                        ? draft.image_url
+                        : undefined
+                "
+                :settings="draft?.image_settings"
+                :errors="errors"
+            />
+            <div class="quest-form-wide">
+                <Button type="submit" :disabled="processing"
+                    >Enregistrer la quête</Button
+                >
+            </div>
+        </Form>
     </section>
 </template>
+
+<style scoped>
+.quest-creation-card {
+    container: quest-creation / inline-size;
+}
+
+.quest-creation-form > * {
+    min-width: 0;
+}
+
+@container quest-creation (min-width: 42rem) {
+    .quest-creation-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    .quest-creation-form > .quest-form-wide {
+        grid-column: 1 / -1;
+    }
+}
+</style>

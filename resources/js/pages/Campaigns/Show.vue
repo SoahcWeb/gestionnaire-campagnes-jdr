@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Form, Head, router, usePage } from '@inertiajs/vue3';
+import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import CampaignNoteForm from '@/components/CampaignNoteForm.vue';
 import CampaignOverview from '@/components/CampaignOverview.vue';
+import CampaignPlaces from '@/components/CampaignPlaces.vue';
 import CampaignQuests from '@/components/CampaignQuests.vue';
 import CampaignSettingsFields from '@/components/CampaignSettingsFields.vue';
 import InputError from '@/components/InputError.vue';
@@ -12,11 +13,24 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useInitials } from '@/composables/useInitials';
 import {
+    campaignEntryUrl,
     campaignSections,
     type CampaignSection,
 } from '@/lib/campaignNavigation';
+import type { CampaignEntry } from '@/lib/campaignNavigation';
+import { placeDefaultImageUrl } from '@/lib/campaignPlaces';
+import type {
+    CampaignPlace,
+    PlaceGenerationContext,
+    PlaceNote,
+    PlaceSession,
+} from '@/lib/campaignPlaces';
 import { update } from '@/routes/campaigns';
-import type { CampaignSettings, QuestDetails } from '@/types/campaign';
+import type {
+    CampaignSettings,
+    QuestDetails,
+    QuestImageSettings,
+} from '@/types/campaign';
 
 import {
     destroy as removeMember,
@@ -25,7 +39,10 @@ import {
 
 const props = defineProps<{
     section: CampaignSection;
+    sectionItem: CampaignEntry | null;
     theme: string;
+    defaultQuestImage: string;
+    placeGenerationContext?: PlaceGenerationContext | null;
     campaign: {
         id: number;
         name: string;
@@ -35,7 +52,7 @@ const props = defineProps<{
         settings?: CampaignSettings | null;
         map_mode?: CampaignSettings['map_mode'] | null;
         map_url?: string | null;
-        characters: { id: number; name: string }[];
+        characters: { id: number; name: string; description?: string | null }[];
         status?: string | null;
         quests: {
             id: number;
@@ -44,14 +61,12 @@ const props = defineProps<{
             status: 'proposed' | 'saved';
             save_url?: string;
             details?: QuestDetails | null;
+            image_settings?: QuestImageSettings | null;
+            image_url?: string | null;
         }[];
-        places: { id: number; name: string; description: string | null }[];
-        notes: {
-            id: number;
-            public_text: string | null;
-            private_text?: string | null;
-            update_url?: string;
-        }[];
+        places: CampaignPlace[];
+        notes: PlaceNote[];
+        game_sessions: PlaceSession[];
         members: {
             id: number;
             name: string;
@@ -124,29 +139,55 @@ const panelFrames: Record<string, string> = {
 const panelFrame = computed(() => panelFrames[props.theme]);
 
 const backgroundArtwork = computed(() => artworkNames[props.theme]);
-const campaignBackground = computed(() =>
-    backgroundArtwork.value
-        ? '/images/campaigns/themes/campaign-bg-' +
-          backgroundArtwork.value +
-          '.png'
-        : '/images/dashboard/parchment-dashboard-bg.png',
+const defaultPlaceImage = computed(() =>
+    placeDefaultImageUrl(backgroundArtwork.value),
+);
+const placeArtwork = computed(() =>
+    props.section === 'places' && backgroundArtwork.value
+        ? `/images/campaigns/places/place-bg-${backgroundArtwork.value}.png`
+        : undefined,
+);
+const campaignBackground = computed(
+    () =>
+        placeArtwork.value ??
+        (backgroundArtwork.value
+            ? `/images/campaigns/themes/campaign-bg-${backgroundArtwork.value}.png`
+            : '/images/dashboard/parchment-dashboard-bg.png'),
 );
 </script>
 
 <template>
-    <Head :title="campaignSections[section].title + ' · ' + campaign.name" />
+    <Head
+        :title="
+            (sectionItem?.name ?? campaignSections[section].title) +
+            ' · ' +
+            campaign.name
+        "
+    />
 
     <div
         class="chronicles chronicles-workspace campaign-workspace dashboard-parchment"
         :class="{
             'campaign-overview': section === 'overview',
             'campaign-workspace--themed': backgroundArtwork,
+            'campaign-workspace--places': section === 'places',
+            'campaign-workspace--place-detail':
+                section === 'places' && sectionItem,
         }"
         :data-campaign-theme="theme"
         :key="campaign.id"
-        :style="{ backgroundImage: 'url(' + campaignBackground + ')' }"
+        :style="{
+            backgroundImage:
+                section === 'places'
+                    ? 'none'
+                    : 'url(' + campaignBackground + ')',
+        }"
     >
-        <div class="chronicles-content" :key="section">
+        <div
+            :key="`${section}-${sectionItem?.id ?? 'index'}`"
+            class="chronicles-content"
+            :class="{ 'campaign-places-content': section === 'places' }"
+        >
             <CampaignOverview
                 v-if="section === 'overview'"
                 :campaign="campaign"
@@ -158,14 +199,32 @@ const campaignBackground = computed(() =>
                 :map-artwork="backgroundArtwork"
                 :map-url="campaign.map_url"
                 :map-mode="campaign.map_mode"
+                :default-quest-image="defaultQuestImage"
+                :default-place-image="defaultPlaceImage"
                 :panel-frame="panelFrame"
                 :can-edit="permissions.edit"
                 :can-create-quest="!!contentActions.createQuest"
                 :can-invite="permissions.invite"
                 :delete-url="contentActions.deleteCampaign"
             />
-            <header v-else class="campaign-section-heading">
-                <h1>{{ campaignSections[section].title }}</h1>
+            <header
+                v-else-if="section !== 'places' || !sectionItem"
+                class="campaign-section-heading"
+                :class="{ 'campaign-places-banner': placeArtwork }"
+                :style="{
+                    borderImageSource: placeArtwork
+                        ? 'url(' + placeArtwork + ')'
+                        : undefined,
+                }"
+            >
+                <h1>
+                    {{
+                        section === 'places'
+                            ? campaignSections.places.title
+                            : (sectionItem?.name ??
+                              campaignSections[section].title)
+                    }}
+                </h1>
                 <div
                     class="chronicles-ornament my-3 max-w-xs"
                     aria-hidden="true"
@@ -320,82 +379,34 @@ const campaignBackground = computed(() =>
                 </section>
             </section>
 
-            <section
+            <CampaignPlaces
                 v-if="section === 'places'"
-                class="chronicles-card scroll-mt-4"
-                :style="{ borderImageSource: panelFrame }"
-                aria-label="Lieux de la campagne"
-            >
-                <p v-if="!campaign.places.length" class="chronicles-empty mt-4">
-                    Aucun lieu enregistré.
-                </p>
-                <ul v-else class="mt-4 divide-y">
-                    <li
-                        v-for="place in campaign.places"
-                        :key="place.id"
-                        :id="'lieu-' + place.id"
-                        tabindex="-1"
-                        class="campaign-place py-3 wrap-anywhere"
-                    >
-                        <h3>{{ place.name }}</h3>
-                        <p
-                            v-if="place.description"
-                            class="whitespace-pre-wrap text-muted-foreground"
-                        >
-                            {{ place.description }}
-                        </p>
-                    </li>
-                </ul>
-                <Form
-                    v-if="contentActions.createPlace"
-                    :action="contentActions.createPlace"
-                    method="post"
-                    error-bag="place"
-                    :options="{ preserveScroll: true }"
-                    reset-on-success
-                    class="mt-5 grid gap-3 border-t pt-4"
-                    v-slot="{ errors, processing }"
-                >
-                    <div class="grid gap-2">
-                        <Label for="place-name">Nom du lieu</Label>
-                        <Input
-                            id="place-name"
-                            name="name"
-                            required
-                            maxlength="120"
-                            :aria-invalid="!!errors.name"
-                        />
-                        <InputError :message="errors.name" />
-                    </div>
-                    <div class="grid gap-2">
-                        <Label for="place-description">Description</Label>
-                        <textarea
-                            id="place-description"
-                            name="description"
-                            rows="3"
-                            maxlength="10000"
-                            class="chronicles-textarea"
-                            :aria-invalid="!!errors.description"
-                        />
-                        <InputError :message="errors.description" />
-                    </div>
-                    <div>
-                        <Button type="submit" :disabled="processing"
-                            >Ajouter le lieu</Button
-                        >
-                    </div>
-                </Form>
-            </section>
+                :place-id="sectionItem?.id"
+                :campaign-id="campaign.id"
+                :places="campaign.places"
+                :characters="campaign.characters"
+                :quests="campaign.quests"
+                :notes="campaign.notes"
+                :sessions="campaign.game_sessions"
+                :create-url="contentActions.createPlace"
+                :panel-frame="panelFrame"
+                :default-image="defaultPlaceImage"
+                :artwork="backgroundArtwork"
+                :generation-context="placeGenerationContext"
+            />
 
             <CampaignQuests
                 v-if="section === 'quests'"
+                :quest-id="sectionItem?.id"
                 :key="campaign.id"
+                :campaign-id="campaign.id"
+                :campaign-name="campaign.name"
                 :quests="campaign.quests"
                 :create-url="contentActions.createQuest"
+                :default-image="defaultQuestImage"
                 :places="campaign.places"
                 :characters="campaign.characters"
-                :game-type="campaign.game_type"
-                :style="{ borderImageSource: panelFrame }"
+                :panel-frame="panelFrame"
             />
 
             <section
@@ -410,9 +421,40 @@ const campaignBackground = computed(() =>
                 <ul v-else class="mt-4 divide-y">
                     <li
                         v-for="note in campaign.notes"
+                        :id="`note-${note.id}`"
                         :key="note.id"
-                        class="py-4 wrap-anywhere"
+                        class="scroll-mt-4 py-4 wrap-anywhere"
                     >
+                        <p
+                            v-if="
+                                note.campaign_place_id || note.game_session_id
+                            "
+                            class="mb-2 text-sm"
+                        >
+                            <Link
+                                v-if="note.campaign_place_id"
+                                :href="
+                                    campaignEntryUrl(
+                                        'places',
+                                        campaign.id,
+                                        note.campaign_place_id,
+                                    )
+                                "
+                                class="underline"
+                                >Voir le lieu associé</Link
+                            >
+                            <span v-if="note.game_session_id" class="ml-2"
+                                >Séance du
+                                {{
+                                    campaign.game_sessions
+                                        .find(
+                                            ({ id }) =>
+                                                id === note.game_session_id,
+                                        )
+                                        ?.played_at.slice(0, 10)
+                                }}</span
+                            >
+                        </p>
                         <div v-if="note.public_text">
                             <h3>Visible aux joueurs</h3>
                             <p class="whitespace-pre-wrap">

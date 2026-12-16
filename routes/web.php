@@ -3,6 +3,7 @@
 use App\Http\Controllers\CampaignContentController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignMemberController;
+use App\Http\Controllers\CampaignPlaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -20,10 +21,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->defaults('section', $section)
             ->name('campaigns.'.$section.'.index');
     }
+    Route::get('campaigns/{campaign}/places/{place}', [CampaignController::class, 'showPlace'])->whereNumber('place')->name('campaigns.places.show');
+    Route::get('campaigns/{campaign}/quests/{quest}', [CampaignController::class, 'showQuest'])->whereNumber('quest')->name('campaigns.quests.show');
     Route::post('campaigns/{campaign}/quests/generate', [CampaignController::class, 'generateQuest'])->name('campaigns.quests.generate');
     Route::post('campaigns/{campaign}/quests', [CampaignContentController::class, 'storeQuest'])->name('campaigns.quests.store');
     Route::put('campaigns/{campaign}/quests/{quest}', [CampaignContentController::class, 'saveQuest'])->whereNumber('quest')->name('campaigns.quests.save');
-    Route::post('campaigns/{campaign}/places', [CampaignContentController::class, 'storePlace'])->name('campaigns.places.store');
+    Route::get('campaigns/{campaign}/quests/{quest}/image', [CampaignContentController::class, 'questImage'])->whereNumber('quest')->name('campaigns.quests.image');
+    Route::post('campaigns/{campaign}/places', [CampaignPlaceController::class, 'store'])->name('campaigns.places.store');
+    Route::put('campaigns/{campaign}/places/{place}', [CampaignPlaceController::class, 'update'])->whereNumber('place')->name('campaigns.places.update');
+    Route::post('campaigns/{campaign}/places/{place}/activity', [CampaignPlaceController::class, 'activity'])->whereNumber('place')->name('campaigns.places.activity');
+    Route::get('campaigns/{campaign}/places/{place}/image', [CampaignPlaceController::class, 'image'])->whereNumber('place')->name('campaigns.places.image');
     Route::post('campaigns/{campaign}/notes', [CampaignContentController::class, 'storeNote'])->name('campaigns.notes.store');
     Route::put('campaigns/{campaign}/notes/{note}', [CampaignContentController::class, 'updateNote'])->whereNumber('note')->name('campaigns.notes.update');
     Route::put('campaigns/{campaign}', [CampaignController::class, 'update'])->name('campaigns.update');

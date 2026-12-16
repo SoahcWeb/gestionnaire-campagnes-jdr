@@ -9,6 +9,19 @@ export type CampaignSettings = {
     map_style?: string | null;
 };
 
+export type CampaignQuestPreview = {
+    id: number;
+    title: string;
+    status: 'proposed' | 'saved';
+    image_url?: string | null;
+};
+
+export type QuestImageSettings = {
+    mode: 'default' | 'upload' | 'generate';
+    description?: string | null;
+    style?: string | null;
+};
+
 export type QuestDetails = {
     description?: string | null;
     objective?: string | null;

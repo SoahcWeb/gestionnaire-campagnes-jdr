@@ -28,7 +28,15 @@ import {
     SidebarMenuSubItem,
     useSidebar,
 } from '@/components/ui/sidebar';
-import { campaignSections } from '@/lib/campaignNavigation';
+import {
+    campaignEntryUrl,
+    campaignSections,
+    isCampaignEntrySection,
+} from '@/lib/campaignNavigation';
+import type {
+    CampaignEntry,
+    CampaignEntrySection,
+} from '@/lib/campaignNavigation';
 import { dashboard } from '@/routes';
 import { index } from '@/routes/campaigns';
 import { edit } from '@/routes/profile';
@@ -54,13 +62,41 @@ const campaign = computed(() => {
 });
 
 const navigationCampaigns = computed(
-    () => page.props.navigationCampaigns as { id: number; name: string }[],
+    () =>
+        page.props.navigationCampaigns as (CampaignEntry & {
+            places: CampaignEntry[];
+            quests: CampaignEntry[];
+        })[],
+);
+const activeEntry = computed(
+    () => page.props.sectionItem as CampaignEntry | null,
 );
 const openCampaign = ref<number | null>(null);
+const openSections = ref<Record<string, boolean>>({});
+
+function isActiveEntry(
+    campaignId: number,
+    section: CampaignEntrySection,
+    entryId: number,
+) {
+    return (
+        campaign.value?.id === campaignId &&
+        page.props.section === section &&
+        activeEntry.value?.id === entryId
+    );
+}
+
 watch(
-    [() => campaign.value?.id, () => page.props.section],
-    () => {
-        openCampaign.value = campaign.value?.id ?? null;
+    [
+        () => campaign.value?.id,
+        () => page.props.section,
+        () => activeEntry.value?.id,
+    ],
+    ([id, section]) => {
+        openCampaign.value = id ?? null;
+        if (id && isCampaignEntrySection(section)) {
+            openSections.value[`${id}-${section}`] = true;
+        }
     },
     { immediate: true },
 );
@@ -211,30 +247,134 @@ const footerNavItems: NavItem[] = [
                                         v-for="(item, key) in campaignSections"
                                         :key="key"
                                     >
-                                        <SidebarMenuSubButton
-                                            as-child
-                                            :is-active="
-                                                campaign?.id === entry.id &&
-                                                page.props.section === key
-                                            "
-                                        >
-                                            <Link
-                                                :href="item.route(entry.id)"
-                                                :aria-current="
+                                        <div class="flex items-center gap-1">
+                                            <SidebarMenuSubButton
+                                                as-child
+                                                :is-active="
                                                     campaign?.id === entry.id &&
                                                     page.props.section === key
-                                                        ? 'page'
-                                                        : undefined
                                                 "
-                                                @click="setOpenMobile(false)"
                                             >
-                                                <component
-                                                    :is="item.icon"
+                                                <Link
+                                                    class="aria-[current=page]:underline"
+                                                    :href="item.route(entry.id)"
+                                                    :aria-current="
+                                                        campaign?.id ===
+                                                            entry.id &&
+                                                        page.props.section ===
+                                                            key &&
+                                                        !activeEntry
+                                                            ? 'page'
+                                                            : undefined
+                                                    "
+                                                    @click="
+                                                        setOpenMobile(false)
+                                                    "
+                                                >
+                                                    <component
+                                                        :is="item.icon"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span>{{
+                                                        item.title
+                                                    }}</span>
+                                                </Link>
+                                            </SidebarMenuSubButton>
+                                            <button
+                                                v-if="
+                                                    isCampaignEntrySection(
+                                                        key,
+                                                    ) && entry[key].length
+                                                "
+                                                type="button"
+                                                class="shrink-0 rounded p-1 text-sidebar-foreground hover:bg-sidebar-accent"
+                                                :aria-label="`Sous-menu ${item.title}`"
+                                                :aria-expanded="
+                                                    !!openSections[
+                                                        `${entry.id}-${key}`
+                                                    ]
+                                                "
+                                                :aria-controls="`campaign-entries-${entry.id}-${key}`"
+                                                @click="
+                                                    openSections[
+                                                        `${entry.id}-${key}`
+                                                    ] =
+                                                        !openSections[
+                                                            `${entry.id}-${key}`
+                                                        ]
+                                                "
+                                            >
+                                                <ChevronDown
+                                                    :class="{
+                                                        'rotate-180':
+                                                            openSections[
+                                                                `${entry.id}-${key}`
+                                                            ],
+                                                    }"
+                                                    class="size-4"
                                                     aria-hidden="true"
                                                 />
-                                                <span>{{ item.title }}</span>
-                                            </Link>
-                                        </SidebarMenuSubButton>
+                                            </button>
+                                        </div>
+                                        <SidebarMenuSub
+                                            v-if="
+                                                isCampaignEntrySection(key) &&
+                                                entry[key].length
+                                            "
+                                            v-show="
+                                                openSections[
+                                                    `${entry.id}-${key}`
+                                                ]
+                                            "
+                                            :id="`campaign-entries-${entry.id}-${key}`"
+                                            class="mx-1 pr-0"
+                                        >
+                                            <SidebarMenuSubItem
+                                                v-for="record in entry[key]"
+                                                :key="record.id"
+                                            >
+                                                <SidebarMenuSubButton
+                                                    as-child
+                                                    :is-active="
+                                                        isActiveEntry(
+                                                            entry.id,
+                                                            key,
+                                                            record.id,
+                                                        )
+                                                    "
+                                                >
+                                                    <Link
+                                                        :href="
+                                                            campaignEntryUrl(
+                                                                key,
+                                                                entry.id,
+                                                                record.id,
+                                                            )
+                                                        "
+                                                        class="aria-[current=page]:underline"
+                                                        :aria-current="
+                                                            isActiveEntry(
+                                                                entry.id,
+                                                                key,
+                                                                record.id,
+                                                            )
+                                                                ? 'page'
+                                                                : undefined
+                                                        "
+                                                        @click="
+                                                            setOpenMobile(false)
+                                                        "
+                                                    >
+                                                        <span
+                                                            :title="record.name"
+                                                            >{{
+                                                                record.name
+                                                            }}</span
+                                                        >
+                                                    </Link>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        </SidebarMenuSub>
                                     </SidebarMenuSubItem>
                                 </SidebarMenuSub>
                             </SidebarMenuSubItem>
