@@ -203,15 +203,22 @@ function saved() {
     --place-dialog-accent: #792b42;
 }
 
+.place-activity-dialog[data-system='starwars'] {
+    --place-dialog-accent: var(--starwars-accent);
+    background: var(--starwars-surface);
+    border-color: var(--starwars-border);
+    color: var(--starwars-ink);
+}
+
 .place-activity-dialog :is(textarea, select) {
     padding: 0.45rem 0.65rem;
-    border: 1px solid #a68a62;
+    border: 1px solid var(--starwars-border, #a68a62);
     border-radius: 0.35rem;
     background: #fff8e9;
 }
 
 .place-activity-submit {
-    border: 1px solid #bc934d;
+    border: 1px solid var(--starwars-border, #bc934d);
     background: var(--place-dialog-accent);
     color: #fff8e9;
 }

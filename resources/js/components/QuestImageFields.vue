@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
+import CampaignImageGenerator from '@/components/CampaignImageGenerator.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { assignImageFile } from '@/lib/campaignImages';
 import type { QuestImageSettings } from '@/types/campaign';
 
 const props = defineProps<{
@@ -12,10 +14,16 @@ const props = defineProps<{
     imageUrl?: string | null;
     settings?: QuestImageSettings | null;
     errors: Record<string, string>;
+    campaignId: number;
+    questId?: number;
+    replacement?: boolean;
 }>();
 
-const mode = ref(props.settings?.mode ?? 'default');
+const mode = ref(
+    props.replacement ? 'upload' : (props.settings?.mode ?? 'default'),
+);
 const file = ref<File>();
+const fileInput = ref<HTMLInputElement>();
 const preview = ref<string>();
 
 watch(file, (selected, _, onCleanup) => {
@@ -31,13 +39,35 @@ watch(mode, (value) => {
 function chooseImage(event: Event) {
     file.value = (event.target as HTMLInputElement).files?.[0];
 }
+
+async function useGeneratedImage(selected: File) {
+    mode.value = 'upload';
+    await nextTick();
+    assignImageFile(fileInput.value, selected);
+    file.value = selected;
+}
+
+function cancelSelection() {
+    if (fileInput.value) fileInput.value.value = '';
+    file.value = undefined;
+    mode.value = props.replacement
+        ? 'upload'
+        : (props.settings?.mode ?? 'default');
+}
 </script>
 
 <template>
     <fieldset class="grid min-w-0 gap-2">
         <legend class="mb-2 font-semibold">Image de la quête</legend>
-        <Label :for="`${idPrefix}-image-mode`">Source de l’image</Label>
+        <input
+            v-if="replacement"
+            type="hidden"
+            name="image_settings[mode]"
+            value="upload"
+        />
+        <Label v-else :for="`${idPrefix}-image-mode`">Source de l’image</Label>
         <select
+            v-if="!replacement"
             :id="`${idPrefix}-image-mode`"
             v-model="mode"
             name="image_settings[mode]"
@@ -62,13 +92,15 @@ function chooseImage(event: Event) {
                     imageUrl || preview ? 'Remplacer l’image' : 'Fichier image'
                 }}
             </Label>
-            <Input
+            <input
                 :id="`${idPrefix}-image-file`"
+                ref="fileInput"
                 name="image_file"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 :required="!imageUrl"
                 :aria-invalid="!!errors.image_file"
+                class="chronicles-textarea"
                 @change="chooseImage"
             />
             <InputError :message="errors.image_file" />
@@ -79,7 +111,16 @@ function chooseImage(event: Event) {
                 class="max-h-64 max-w-full rounded object-contain"
             />
             <Button
-                v-if="preview || imageUrl"
+                v-if="preview"
+                type="button"
+                variant="outline"
+                class="justify-self-start"
+                @click="cancelSelection"
+            >
+                Annuler la sélection
+            </Button>
+            <Button
+                v-else-if="imageUrl && !replacement"
                 type="button"
                 variant="outline"
                 class="justify-self-start"
@@ -90,9 +131,7 @@ function chooseImage(event: Event) {
         </template>
         <template v-else>
             <p class="text-sm text-muted-foreground">
-                Aucun service de génération d’images n’est configuré. La
-                description et le style seront conservés avec la quête.
-                L’illustration par défaut reste affichée.
+                La description et le style peuvent être conservés avec la quête.
             </p>
             <Label :for="`${idPrefix}-image-description`">
                 Description souhaitée
@@ -118,5 +157,11 @@ function chooseImage(event: Event) {
             />
             <InputError :message="errors['image_settings.style']" />
         </template>
+        <CampaignImageGenerator
+            kind="quest"
+            :campaign-id="campaignId"
+            :item-id="questId"
+            @use="useGeneratedImage"
+        />
     </fieldset>
 </template>

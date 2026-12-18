@@ -76,6 +76,7 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
         const defaultImage = '/default.png';
         const placeForm = await render('CampaignPlaceForm', {
             action: '/places',
+            campaignId: 7,
             initialValues: place,
             defaultImage,
             relations,
@@ -87,6 +88,7 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
             'Lanterne',
             'Trappe cachée',
             'value="42" checked',
+            'Générer une image',
         ]);
         assert.ok(!placeForm.includes('name="_method"'));
         const placeSheet = await render('CampaignPlaceSheet', {
@@ -103,6 +105,8 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
             'Brume',
             'Lanterne',
             'Alix',
+            'aria-label="Importer une image"',
+            'aria-label="Générer une image"',
         ]);
 
         const questProps = {
@@ -122,6 +126,7 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
             'Retrouver la cloche',
             'Secret de quête',
             'value="42" checked',
+            'Générer une image',
         ]);
         const questSheet = await render('CampaignQuests', {
             ...questProps,
@@ -133,6 +138,16 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
             'Retrouver la cloche',
             'Secret de quête',
             'Alix',
+        ]);
+        const campaignFields = await render('CampaignSettingsFields', {
+            idPrefix: 'campaign',
+            campaignId: 7,
+            errors: {},
+        });
+        includes(campaignFields, [
+            'Carte de campagne',
+            'Téléverser une carte',
+            'Générer une image',
         ]);
     } finally {
         await server.close();

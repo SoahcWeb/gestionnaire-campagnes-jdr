@@ -194,8 +194,8 @@ const sections = [
                     Les données sont stockées par le serveur et la base de
                     données configurés pour le déploiement. Le dépôt ne précise
                     pas le fournisseur ni la durée de conservation des
-                    sauvegardes. Aucun service externe de génération par IA
-                    n’est actuellement appelé par le code.
+                    sauvegardes. Les générations effectuées à la demande
+                    utilisent le service externe OpenRouter.
                 </p>
                 <p>
                     Vous pouvez modifier votre nom et votre adresse e-mail dans
@@ -218,10 +218,12 @@ const sections = [
             <section id="intelligence-artificielle" class="space-y-3">
                 <h2><Bot aria-hidden="true" /> Intelligence artificielle</h2>
                 <p>
-                    Le projet prévoit une fonction de génération de quêtes par
-                    IA, mais cette fonction n’est pas encore disponible. Aucune
-                    conversation ni donnée n’est actuellement envoyée à un
-                    modèle d’IA.
+                    La génération de texte ou d’images envoie à OpenRouter les
+                    indications fournies et les éléments utiles de la campagne,
+                    du lieu ou de la quête. Pour une image de quête, le contexte
+                    comprend le résumé destiné aux joueurs et peut inclure le
+                    nom du lieu associé. L’aperçu d’une image reste dans le
+                    navigateur jusqu’à son enregistrement dans la campagne.
                 </p>
             </section>
         </main>

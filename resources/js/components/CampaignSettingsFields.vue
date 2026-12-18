@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import CampaignImageGenerator from '@/components/CampaignImageGenerator.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { assignImageFile } from '@/lib/campaignImages';
 import type { CampaignSettings } from '@/types/campaign';
 
 const props = defineProps<{
@@ -11,11 +13,13 @@ const props = defineProps<{
     gameType?: string | null;
     settings?: CampaignSettings | null;
     mapUrl?: string | null;
+    campaignId?: number;
     errors: Record<string, string>;
 }>();
 
 const mapMode = ref(props.settings?.map_mode ?? 'none');
 const mapFile = ref<File>();
+const fileInput = ref<HTMLInputElement>();
 const preview = ref<string>();
 
 watch(mapFile, (file, _, onCleanup) => {
@@ -45,6 +49,19 @@ const textFields = [
 
 function chooseMap(event: Event) {
     mapFile.value = (event.target as HTMLInputElement).files?.[0];
+}
+
+async function useGeneratedMap(file: File) {
+    mapMode.value = 'upload';
+    await nextTick();
+    assignImageFile(fileInput.value, file);
+    mapFile.value = file;
+}
+
+function cancelMapSelection() {
+    if (fileInput.value) fileInput.value.value = '';
+    mapFile.value = undefined;
+    mapMode.value = props.settings?.map_mode ?? 'none';
 }
 </script>
 
@@ -116,13 +133,15 @@ function chooseMap(event: Event) {
                             : 'Fichier de carte'
                     }}
                 </Label>
-                <Input
+                <input
                     :id="`${idPrefix}-map-file`"
+                    ref="fileInput"
                     name="map_file"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     :required="!mapUrl"
                     :aria-invalid="!!errors.map_file"
+                    class="chronicles-textarea"
                     @change="chooseMap"
                 />
                 <InputError :message="errors.map_file" />
@@ -133,7 +152,16 @@ function chooseMap(event: Event) {
                     class="max-h-64 max-w-full object-contain"
                 />
                 <Button
-                    v-if="preview || mapUrl"
+                    v-if="preview"
+                    type="button"
+                    variant="outline"
+                    class="justify-self-start"
+                    @click="cancelMapSelection"
+                >
+                    Annuler la sélection
+                </Button>
+                <Button
+                    v-else-if="mapUrl"
                     type="button"
                     variant="outline"
                     class="justify-self-start"
@@ -144,8 +172,8 @@ function chooseMap(event: Event) {
             </template>
             <template v-else-if="mapMode === 'generate'">
                 <p class="text-sm">
-                    Aucun service de génération de carte n’est configuré. La
-                    description et le style seront enregistrés avec la campagne.
+                    La description et le style peuvent être enregistrés avec la
+                    campagne.
                 </p>
                 <Label :for="`${idPrefix}-map-description`"
                     >Description souhaitée</Label
@@ -172,6 +200,11 @@ function chooseMap(event: Event) {
                 />
                 <InputError :message="errors['settings.map_style']" />
             </template>
+            <CampaignImageGenerator
+                kind="campaign"
+                :campaign-id="campaignId"
+                @use="useGeneratedMap"
+            />
         </fieldset>
     </div>
 </template>

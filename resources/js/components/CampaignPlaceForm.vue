@@ -3,11 +3,13 @@ import { Form } from '@inertiajs/vue3';
 import { TabsContent } from 'reka-ui';
 import { computed, nextTick, ref, watch } from 'vue';
 import CampaignPlaceImage from '@/components/CampaignPlaceImage.vue';
+import CampaignImageGenerator from '@/components/CampaignImageGenerator.vue';
 import CampaignPlaceTabs from '@/components/CampaignPlaceTabs.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { assignImageFile } from '@/lib/campaignImages';
 import {
     placePrivateFields,
     placeInteractionFields,
@@ -24,6 +26,7 @@ import type {
 
 const props = defineProps<{
     action: string;
+    campaignId?: number;
     place?: CampaignPlace;
     initialValues?: PlaceProposal;
     generating?: boolean;
@@ -104,6 +107,12 @@ function removePlaceImage() {
 function chooseImage(event: Event) {
     file.value = (event.target as HTMLInputElement).files?.[0];
     if (file.value) removeImage.value = false;
+}
+
+function useGeneratedImage(selected: File) {
+    assignImageFile(fileInput.value, selected);
+    file.value = selected;
+    removeImage.value = false;
 }
 
 function resetImageFields() {
@@ -443,6 +452,14 @@ function afterSave() {
                             :value="removeImage ? '1' : '0'"
                         />
                         <InputError :message="errors.image_file" />
+                        <CampaignImageGenerator
+                            v-if="campaignId"
+                            kind="place"
+                            :campaign-id="campaignId"
+                            :item-id="place?.id"
+                            :disabled="processing"
+                            @use="useGeneratedImage"
+                        />
                         <p v-if="!customImage" class="text-sm">
                             Image par défaut
                         </p>
@@ -452,7 +469,15 @@ function afterSave() {
                             class="rounded"
                         />
                         <Button
-                            v-if="preview || (place?.image_url && !removeImage)"
+                            v-if="preview"
+                            type="button"
+                            variant="outline"
+                            class="justify-self-start"
+                            @click="clearFile"
+                            >Annuler la sélection</Button
+                        >
+                        <Button
+                            v-else-if="place?.image_url && !removeImage"
                             type="button"
                             variant="outline"
                             class="justify-self-start"

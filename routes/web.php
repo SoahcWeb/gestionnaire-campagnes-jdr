@@ -3,6 +3,7 @@
 use App\Http\Controllers\CampaignContentController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignGenerationController;
+use App\Http\Controllers\CampaignImageGenerationController;
 use App\Http\Controllers\CampaignMemberController;
 use App\Http\Controllers\CampaignPlaceController;
 use Illuminate\Support\Facades\Route;
@@ -12,10 +13,29 @@ Route::inertia('/mentions-legales', 'Legal')->name('legal');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [CampaignController::class, 'index'])->name('dashboard');
+    Route::inertia('my-games', 'Workspace', [
+        'title' => 'Mes parties',
+        'background' => '/images/my-games/mes-parties-background.png',
+    ])->name('my-games');
+    Route::inertia('calendar', 'Workspace', [
+        'title' => 'Calendrier',
+        'background' => '/images/calendar/calendrier-background.png',
+    ])->name('calendar');
+    Route::inertia('community', 'Workspace', [
+        'title' => 'Communauté',
+        'background' => '/images/Communaut%C3%A9/communaute-background.png',
+    ])->name('community');
+    Route::inertia('pricing', 'Workspace', [
+        'title' => 'Tarifs',
+        'background' => '/images/pricing/tarifs-background.png',
+    ])->name('pricing');
 
     Route::get('campaigns', [CampaignController::class, 'listing'])->name('campaigns.index');
     Route::post('campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
     Route::post('campaigns/generate', [CampaignGenerationController::class, 'campaign'])->name('campaigns.generate');
+    Route::post('campaigns/images/generate', [CampaignImageGenerationController::class, 'campaign'])->name('campaigns.images.generate');
+    Route::post('campaigns/{campaign}/images/{kind}/generate', [CampaignImageGenerationController::class, 'content'])
+        ->whereIn('kind', ['campaign', 'place', 'quest'])->name('campaigns.content.images.generate');
     Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
     Route::get('campaigns/{campaign}/map', [CampaignController::class, 'map'])->name('campaigns.map');
     foreach (['members', 'places', 'quests', 'notes'] as $section) {
@@ -30,6 +50,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('campaigns/{campaign}/quests', [CampaignContentController::class, 'storeQuest'])->name('campaigns.quests.store');
     Route::put('campaigns/{campaign}/quests/{quest}', [CampaignContentController::class, 'saveQuest'])->whereNumber('quest')->name('campaigns.quests.save');
     Route::get('campaigns/{campaign}/quests/{quest}/image', [CampaignContentController::class, 'questImage'])->whereNumber('quest')->name('campaigns.quests.image');
+    Route::put('campaigns/{campaign}/quests/{quest}/image', [CampaignContentController::class, 'updateQuestImage'])->whereNumber('quest')->name('campaigns.quests.image.update');
     Route::post('campaigns/{campaign}/places', [CampaignPlaceController::class, 'store'])->name('campaigns.places.store');
     Route::put('campaigns/{campaign}/places/{place}', [CampaignPlaceController::class, 'update'])->whereNumber('place')->name('campaigns.places.update');
     Route::post('campaigns/{campaign}/places/{place}/activity', [CampaignPlaceController::class, 'activity'])->whereNumber('place')->name('campaigns.places.activity');

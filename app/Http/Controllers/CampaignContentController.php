@@ -54,11 +54,28 @@ class CampaignContentController extends Controller
         ]);
     }
 
-    private function persistQuest(Request $request, Campaign $campaign, ?int $quest = null): Quest
+    public function updateQuestImage(Request $request, Campaign $campaign, int $quest): RedirectResponse
+    {
+        Gate::authorize('generateQuest', $campaign);
+        $campaign->quests()->findOrFail($quest);
+        $this->persistQuest($request, $campaign, $quest, imageOnly: true);
+
+        return back();
+    }
+
+    private function persistQuest(Request $request, Campaign $campaign, ?int $quest = null, bool $imageOnly = false): Quest
     {
         $bag = $quest === null ? 'quest' : 'quest-'.$quest;
-        $data = $request->validateWithBag($bag, CampaignContentRules::quest($campaign, $quest));
-        $data['status'] ??= $quest === null ? 'proposed' : 'saved';
+        $rules = CampaignContentRules::quest($campaign, $quest);
+        if ($imageOnly) {
+            $rules = Arr::where($rules, fn (array $rules, string $key): bool => str_starts_with($key, 'image_'));
+            $rules['image_settings.mode'] = ['required', 'in:upload'];
+            $rules['image_file'][] = 'required';
+        }
+        $data = $request->validateWithBag($bag, $rules);
+        if (! $imageOnly) {
+            $data['status'] ??= $quest === null ? 'proposed' : 'saved';
+        }
         if ($quest === null) {
             $data['image_settings'] ??= ['mode' => 'default'];
         }
@@ -76,10 +93,10 @@ class CampaignContentController extends Controller
         }
 
         try {
-            [$entry, $oldPath] = DB::transaction(function () use ($campaign, $quest, $data, $mode, $newPath, $bag): array {
+            [$entry, $oldPath] = DB::transaction(function () use ($campaign, $quest, $data, $mode, $newPath, $bag, $imageOnly): array {
                 $entry = $quest === null
                     ? $campaign->quests()->make()
-                    : $campaign->quests()->where('status', 'proposed')->lockForUpdate()->findOrFail($quest);
+                    : $campaign->quests()->when(! $imageOnly, fn ($query) => $query->where('status', 'proposed'))->lockForUpdate()->findOrFail($quest);
                 $previousPath = $entry->image_path;
 
                 if ($mode === 'upload' && ! $newPath && ! $previousPath) {

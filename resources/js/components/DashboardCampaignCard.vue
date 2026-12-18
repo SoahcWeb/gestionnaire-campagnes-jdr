@@ -11,6 +11,7 @@ const props = defineProps<{
         name: string;
         role?: string | null;
         game_type?: string | null;
+        theme: string;
         frame?: string | null;
         members_count: number;
     };
@@ -34,10 +35,12 @@ const role = computed(() => {
         :aria-label="campaign.name"
         :title="campaign.name"
         class="campaign-folder"
+        :data-campaign-theme="campaign.theme"
     >
         <CampaignArtwork
             :campaign-id="campaign.id"
             :frame-id="campaign.frame"
+            :theme="campaign.theme"
         />
         <div class="campaign-folder-copy">
             <h3>{{ campaign.name }}</h3>
@@ -85,6 +88,20 @@ const role = computed(() => {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     font-size: clamp(0.9rem, 5cqi, 1.65rem);
+}
+
+.campaign-folder[data-campaign-theme='starwars'] .campaign-folder-copy {
+    position: relative;
+    inset: auto;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--starwars-border);
+    border-radius: 0 0 0.4rem 0.4rem;
+    background: var(--starwars-surface);
+    color: var(--starwars-ink);
+}
+
+.campaign-folder[data-campaign-theme='starwars'] dt svg {
+    color: var(--starwars-accent);
 }
 
 .campaign-folder-copy dl {

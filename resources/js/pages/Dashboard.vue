@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import { BookOpen, CalendarDays, Compass, Feather, Swords } from '@lucide/vue';
 import DashboardCampaignCard from '@/components/DashboardCampaignCard.vue';
+import WorkspaceBackground from '@/components/WorkspaceBackground.vue';
 
 defineProps<{
     campaigns: {
@@ -10,6 +11,7 @@ defineProps<{
         description: string | null;
         role?: string | null;
         game_type?: string | null;
+        theme: string;
         frame?: string | null;
         members_count: number;
     }[];
@@ -19,13 +21,9 @@ defineProps<{
 <template>
     <Head title="Votre grimoire de campagne" />
 
-    <div class="chronicles dashboard-grimoire">
-        <div
-            class="dashboard-parchment"
-            style="
-                background-image: url('/images/dashboard/parchment-dashboard-bg.png');
-            "
-        >
+    <div class="chronicles dashboard-grimoire illustrated-workspace">
+        <WorkspaceBackground image="/images/dashboard/accueil-background.png" />
+        <div class="dashboard-parchment">
             <header class="dashboard-grimoire-heading">
                 <Compass class="dashboard-heading-compass" aria-hidden="true" />
                 <h1>Votre grimoire de campagne</h1>

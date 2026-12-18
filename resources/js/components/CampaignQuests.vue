@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import CampaignCreationMethods from '@/components/CampaignCreationMethods.vue';
 import CampaignGenerationForm from '@/components/CampaignGenerationForm.vue';
 import CampaignQuestStrip from '@/components/CampaignQuestStrip.vue';
 import InputError from '@/components/InputError.vue';
@@ -19,6 +20,7 @@ import type {
 type Quest = CampaignQuestPreview & {
     summary: string | null;
     save_url?: string;
+    image_update_url?: string;
     details?: QuestDetails | null;
     image_settings?: QuestImageSettings | null;
 };
@@ -26,7 +28,7 @@ type Quest = CampaignQuestPreview & {
 const props = defineProps<{
     campaignId: number;
     questId?: number;
-    campaignName: string;
+    artwork?: string;
     quests: Quest[];
     createUrl: string | null;
     generateUrl: string | null;
@@ -38,29 +40,23 @@ const props = defineProps<{
 
 type QuestProposal = Pick<Quest, 'title' | 'summary' | 'details'>;
 
-const creationMode = ref('manual');
+const creationMode = ref<'choice' | 'manual' | 'ai'>('choice');
 const saving = ref(false);
 const { proposal, revision, busy, error, generate, clear } =
     useCampaignGeneration<QuestProposal>();
 
-function cancelGeneration() {
+function cancelGeneration(mode: 'choice' | 'manual' = 'manual') {
     if (
         proposal.value &&
         !window.confirm('Abandonner la proposition de quête ?')
     )
         return;
     clear();
-    creationMode.value = 'manual';
+    creationMode.value = mode;
 }
 
-function selectCreationMode(event: Event) {
-    const input = event.target as HTMLSelectElement;
-    if (input.value === 'manual') {
-        cancelGeneration();
-        input.value = creationMode.value;
-    } else {
-        creationMode.value = input.value;
-    }
+function selectCreationMode(mode: 'manual' | 'ai') {
+    creationMode.value = mode;
 }
 const newImageFieldsKey = ref(0);
 const questTypes = [
@@ -159,6 +155,45 @@ const forms = computed(() => [
             alt=""
             class="max-h-80 max-w-full rounded object-contain"
         />
+        <details
+            v-if="selectedQuest.image_update_url"
+            class="rounded-md border p-3"
+        >
+            <summary class="cursor-pointer">
+                Modifier l’image de la quête
+            </summary>
+            <Form
+                :action="selectedQuest.image_update_url"
+                method="post"
+                :error-bag="`quest-${selectedQuest.id}`"
+                :options="{ preserveScroll: true }"
+                class="mt-3 grid gap-2"
+                v-slot="{ errors, processing }"
+            >
+                <input type="hidden" name="_method" value="PUT" />
+                <QuestImageFields
+                    :key="selectedQuest.image_url ?? selectedQuest.id"
+                    :campaign-id="campaignId"
+                    :quest-id="selectedQuest.id"
+                    :id-prefix="`quest-image-${selectedQuest.id}`"
+                    :default-image="defaultImage"
+                    :image-url="
+                        selectedQuest.image_settings?.mode === 'upload'
+                            ? selectedQuest.image_url
+                            : undefined
+                    "
+                    :settings="selectedQuest.image_settings"
+                    :errors="errors"
+                    replacement
+                />
+                <Button
+                    type="submit"
+                    class="justify-self-start"
+                    :disabled="processing"
+                    >Enregistrer l’image</Button
+                >
+            </Form>
+        </details>
         <p v-if="selectedQuest.summary" class="whitespace-pre-wrap">
             {{ selectedQuest.summary }}
         </p>
@@ -234,57 +269,43 @@ const forms = computed(() => [
     </section>
 
     <section
-        v-else
-        class="chronicles-card scroll-mt-4"
-        aria-labelledby="quetes"
-        :style="{ borderImageSource: panelFrame }"
-    >
-        <h2 id="quetes" tabindex="-1">
-            Les quêtes liées à la campagne « {{ campaignName }} »
-        </h2>
-        <p
-            v-if="!quests.length"
-            class="chronicles-empty mt-4"
-            :class="{ 'bg-transparent': panelFrame }"
-        >
-            Aucune quête enregistrée pour cette campagne.
-        </p>
-        <CampaignQuestStrip
-            v-else
-            class="mt-4"
-            :campaign-id="campaignId"
-            :quests="quests"
-            :default-image="defaultImage"
-        />
-    </section>
-
-    <section
         v-for="{ action, draft } in forms"
         :key="action"
         class="chronicles-card"
-        :class="{ 'quest-creation-card': !draft }"
+        :class="{
+            'quest-creation-card campaign-entry-editor': !draft,
+            'quest-draft-card': draft && !questId,
+        }"
         :aria-labelledby="`quest-form-${draft?.id ?? 'new'}`"
+        :data-entry-form-active="
+            (!draft && creationMode !== 'choice') || undefined
+        "
         :style="{ borderImageSource: panelFrame }"
     >
-        <h2 :id="`quest-form-${draft?.id ?? 'new'}`">
-            {{
-                draft
-                    ? 'Brouillon de quête'
-                    : `Créer une nouvelle quête pour la campagne « ${campaignName} »`
-            }}
-        </h2>
-        <div v-if="!draft" class="mt-4 grid gap-2">
-            <Label for="quest-creation-mode">Mode de création</Label>
-            <select
-                id="quest-creation-mode"
-                :value="creationMode"
-                :disabled="saving"
-                @change="selectCreationMode"
-                class="chronicles-textarea"
+        <div class="flex flex-wrap items-center gap-3">
+            <h2
+                :id="`quest-form-${draft?.id ?? 'new'}`"
+                :class="{ 'grow text-center': !draft }"
             >
-                <option value="manual">Création manuelle</option>
-                <option value="ai">Génération par IA</option>
-            </select>
+                {{ draft ? 'Brouillon de quête' : 'Créer une quête' }}
+            </h2>
+            <Button
+                v-if="!draft && creationMode !== 'choice'"
+                type="button"
+                class="place-primary ml-auto"
+                :disabled="saving"
+                @click="cancelGeneration('choice')"
+                >Changer de méthode</Button
+            >
+        </div>
+        <div v-if="!draft" class="mt-4 grid gap-2">
+            <CampaignCreationMethods
+                v-if="creationMode === 'choice'"
+                kind="quest"
+                :artwork="artwork"
+                :manual-only="!generateUrl"
+                @select="selectCreationMode"
+            />
             <CampaignGenerationForm
                 v-show="creationMode === 'ai'"
                 kind="quest"
@@ -300,12 +321,16 @@ const forms = computed(() => [
                 type="button"
                 variant="outline"
                 class="justify-self-start"
-                @click="cancelGeneration"
+                @click="cancelGeneration()"
                 >Annuler</Button
             >
         </div>
         <Form
-            v-show="draft || creationMode === 'manual' || proposal"
+            v-show="
+                draft ||
+                creationMode === 'manual' ||
+                (creationMode === 'ai' && proposal)
+            "
             :key="draft?.id ?? revision"
             @start="!draft && (saving = true)"
             @finish="!draft && (saving = false)"
@@ -479,6 +504,8 @@ const forms = computed(() => [
                 <InputError :message="errors.status" />
             </div>
             <QuestImageFields
+                :campaign-id="campaignId"
+                :quest-id="draft?.id"
                 class="quest-form-wide"
                 :key="
                     draft
@@ -507,27 +534,61 @@ const forms = computed(() => [
                     type="button"
                     variant="outline"
                     :disabled="processing"
-                    @click="cancelGeneration"
+                    @click="cancelGeneration()"
                     >Annuler</Button
                 >
-                <Button type="submit" :disabled="processing || (!draft && busy)"
+                <Button
+                    type="submit"
+                    :class="{ 'place-primary': !draft }"
+                    :disabled="processing || (!draft && busy)"
                     >Enregistrer la quête</Button
                 >
             </div>
         </Form>
     </section>
+
+    <section
+        v-if="!selectedQuest"
+        class="chronicles-card campaign-entry-list scroll-mt-4"
+        aria-labelledby="quetes"
+        :style="{ borderImageSource: panelFrame }"
+    >
+        <h2 id="quetes" tabindex="-1" class="py-3 text-center">
+            Quêtes de votre campagne
+        </h2>
+        <p
+            v-if="!quests.length"
+            class="chronicles-empty mt-4"
+            :class="{ 'bg-transparent': panelFrame }"
+        >
+            Aucune quête enregistrée pour cette campagne.
+        </p>
+        <CampaignQuestStrip
+            v-else
+            class="mt-4"
+            :campaign-id="campaignId"
+            :quests="quests"
+            :default-image="defaultImage"
+            vertical
+        />
+    </section>
 </template>
 
 <style scoped>
 .quest-creation-card {
-    container: quest-creation / inline-size;
+    container: campaign-editor / inline-size;
+}
+
+.quest-draft-card {
+    grid-column: 1 / -1;
+    order: 1;
 }
 
 .quest-creation-form > * {
     min-width: 0;
 }
 
-@container quest-creation (min-width: 42rem) {
+@container campaign-editor (min-width: 42rem) {
     .quest-creation-form {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;

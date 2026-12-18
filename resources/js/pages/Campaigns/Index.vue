@@ -22,7 +22,12 @@ import { show, store } from '@/routes/campaigns';
 import type { CampaignSettings } from '@/types/campaign';
 
 const props = defineProps<{
-    campaigns: { id: number; name: string; frame: string | null }[];
+    campaigns: {
+        id: number;
+        name: string;
+        frame: string | null;
+        theme: string;
+    }[];
     gameTypes: string[];
     generateUrl: string | null;
 }>();
@@ -80,276 +85,288 @@ function syncOptions(event: Event) {
 <template>
     <Head title="Campagnes" />
     <div class="chronicles chronicles-workspace campaigns-page">
-        <div
-            class="dashboard-parchment campaigns-parchment"
-            style="
-                background-image: url('/images/dashboard/parchment-dashboard-bg.png');
-            "
-        >
-            <header class="dashboard-grimoire-heading">
-                <Compass class="dashboard-heading-compass" aria-hidden="true" />
-                <h1>Votre grimoire de campagne</h1>
-                <div class="chronicles-ornament" aria-hidden="true">✦</div>
-                <p>
-                    Vos mondes, vos héros, leurs aventures... réunis en un seul
-                    lieu.
-                </p>
-            </header>
-
+        <div class="campaigns-background-clip" aria-hidden="true">
             <div
-                class="campaigns-columns"
-                :class="{ 'campaigns-columns--listing': !canCreate }"
-            >
-                <section
-                    v-if="canCreate"
-                    class="campaign-scroll"
-                    aria-labelledby="create-heading"
-                    style="
-                        border-image-source: url('/images/dashboard/campaign-form-scroll.png');
-                    "
-                >
-                    <h2 id="create-heading">Créer une campagne</h2>
-                    <div class="chronicles-ornament" aria-hidden="true">✦</div>
+                class="campaigns-background"
+                style="
+                    background-image: url('/images/campaigns/campaigns-background-vertical.png');
+                "
+            />
+        </div>
+        <header class="dashboard-grimoire-heading">
+            <Compass class="dashboard-heading-compass" aria-hidden="true" />
+            <h1>Votre grimoire de campagne</h1>
+            <div class="chronicles-ornament" aria-hidden="true">✦</div>
+            <p>
+                Vos mondes, vos héros, leurs aventures... réunis en un seul
+                lieu.
+            </p>
+        </header>
 
+        <div
+            class="campaigns-columns"
+            :class="{ 'campaigns-columns--listing': !canCreate }"
+        >
+            <section
+                v-if="canCreate"
+                class="campaign-scroll"
+                aria-labelledby="create-heading"
+                style="
+                    border-image-source: url('/images/dashboard/campaign-form-scroll.png');
+                "
+            >
+                <h2 id="create-heading">Créer une campagne</h2>
+                <div class="chronicles-ornament" aria-hidden="true">✦</div>
+
+                <Button
+                    v-if="generateUrl && !aiOpen"
+                    type="button"
+                    variant="outline"
+                    :disabled="saving"
+                    @click="aiOpen = true"
+                    >Utiliser l’IA</Button
+                >
+                <div v-if="generateUrl && aiOpen" class="grid gap-3">
+                    <p class="text-sm">
+                        Système de jeu utilisé pour la génération ·
+                        {{ gameType }}
+                    </p>
+                    <CampaignGenerationForm
+                        kind="campaign"
+                        :busy="busy"
+                        :disabled="saving"
+                        :error="error"
+                        :has-proposal="!!proposal"
+                        @generate="
+                            generate(generateUrl, {
+                                ...$event,
+                                game_type: gameType,
+                            })
+                        "
+                    />
                     <Button
-                        v-if="generateUrl && !aiOpen"
                         type="button"
                         variant="outline"
+                        class="justify-self-start"
                         :disabled="saving"
-                        @click="aiOpen = true"
-                        >Utiliser l’IA</Button
+                        @click="cancelGeneration"
+                        >Annuler</Button
                     >
-                    <div v-if="generateUrl && aiOpen" class="grid gap-3">
-                        <p class="text-sm">
-                            Système de jeu utilisé pour la génération ·
-                            {{ gameType }}
-                        </p>
-                        <CampaignGenerationForm
-                            kind="campaign"
-                            :busy="busy"
-                            :disabled="saving"
-                            :error="error"
-                            :has-proposal="!!proposal"
-                            @generate="
-                                generate(generateUrl, {
-                                    ...$event,
-                                    game_type: gameType,
-                                })
-                            "
-                        />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            class="justify-self-start"
-                            :disabled="saving"
-                            @click="cancelGeneration"
-                            >Annuler</Button
-                        >
-                    </div>
+                </div>
 
-                    <Form
-                        :key="proposal ? revision : 0"
-                        v-bind="store.form()"
-                        class="campaign-form"
-                        :options="{
-                            preserveScroll: 'errors',
-                            preserveState: 'errors',
-                        }"
-                        reset-on-success
-                        @start="saving = true"
-                        @finish="saving = false"
-                        @error="revealAdvancedErrors"
-                        v-slot="{ errors, processing }"
+                <Form
+                    :key="proposal ? revision : 0"
+                    v-bind="store.form()"
+                    class="campaign-form"
+                    :options="{
+                        preserveScroll: 'errors',
+                        preserveState: 'errors',
+                    }"
+                    reset-on-success
+                    @start="saving = true"
+                    @finish="saving = false"
+                    @error="revealAdvancedErrors"
+                    v-slot="{ errors, processing }"
+                >
+                    <p
+                        v-if="Object.keys(errors).length"
+                        role="alert"
+                        class="text-sm font-medium text-red-800"
                     >
-                        <p
-                            v-if="Object.keys(errors).length"
-                            role="alert"
-                            class="text-sm font-medium text-red-800"
-                        >
-                            Vérifiez les champs signalés.
-                        </p>
+                        Vérifiez les champs signalés.
+                    </p>
 
-                        <div class="campaign-form-primary">
-                            <div class="grid min-w-0 gap-1">
-                                <Label for="campaign-name"
-                                    ><Feather aria-hidden="true" /> Nom de la
-                                    campagne</Label
-                                >
-                                <Input
-                                    id="campaign-name"
-                                    name="name"
-                                    :default-value="proposal?.name"
-                                    required
-                                    maxlength="120"
-                                    :aria-invalid="!!errors.name"
-                                    :aria-describedby="
-                                        errors.name
-                                            ? 'campaign-name-error'
-                                            : undefined
-                                    "
-                                />
-                                <InputError
-                                    id="campaign-name-error"
-                                    :message="errors.name"
-                                />
-                            </div>
-
-                            <div class="grid min-w-0 gap-1">
-                                <Label for="campaign-game-type"
-                                    ><Layers aria-hidden="true" /> Système de
-                                    jeu</Label
-                                >
-                                <select
-                                    id="campaign-game-type"
-                                    v-model="gameType"
-                                    name="game_type"
-                                    required
-                                    :aria-invalid="!!errors.game_type"
-                                    :aria-describedby="
-                                        errors.game_type
-                                            ? 'campaign-game-type-error'
-                                            : undefined
-                                    "
-                                >
-                                    <option
-                                        v-for="gameType in gameTypes"
-                                        :key="gameType"
-                                        :value="gameType"
-                                    >
-                                        {{ gameType }}
-                                    </option>
-                                </select>
-                                <InputError
-                                    id="campaign-game-type-error"
-                                    :message="errors.game_type"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="grid gap-1">
-                            <Label for="campaign-context"
-                                ><ScrollText aria-hidden="true" /> Informations
-                                utiles pour la création</Label
+                    <div class="campaign-form-primary">
+                        <div class="grid min-w-0 gap-1">
+                            <Label for="campaign-name"
+                                ><Feather aria-hidden="true" /> Nom de la
+                                campagne</Label
                             >
-                            <textarea
-                                id="campaign-context"
-                                name="context"
-                                :value="proposal?.context ?? ''"
-                                rows="3"
-                                maxlength="10000"
-                                placeholder="Décrivez le contexte, l’ambiance, les thèmes et les enjeux de la campagne."
-                                :aria-invalid="!!errors.context"
+                            <Input
+                                id="campaign-name"
+                                name="name"
+                                :default-value="proposal?.name"
+                                required
+                                maxlength="120"
+                                :aria-invalid="!!errors.name"
                                 :aria-describedby="
-                                    errors.context
-                                        ? 'campaign-context-error'
+                                    errors.name
+                                        ? 'campaign-name-error'
                                         : undefined
                                 "
                             />
                             <InputError
-                                id="campaign-context-error"
-                                :message="errors.context"
+                                id="campaign-name-error"
+                                :message="errors.name"
                             />
                         </div>
 
-                        <details
-                            class="campaign-form-options"
-                            :open="optionsOpen"
-                            @toggle="syncOptions"
-                        >
-                            <summary class="cursor-pointer text-sm font-medium">
-                                Options facultatives et carte
-                            </summary>
-                            <div class="mt-2 grid min-w-0 gap-3">
-                                <div class="grid gap-1">
-                                    <Label for="campaign-description"
-                                        >Description de la campagne</Label
-                                    >
-                                    <textarea
-                                        id="campaign-description"
-                                        name="description"
-                                        :value="proposal?.description ?? ''"
-                                        rows="2"
-                                        maxlength="10000"
-                                        :aria-invalid="!!errors.description"
-                                        :aria-describedby="
-                                            errors.description
-                                                ? 'campaign-description-error'
-                                                : undefined
-                                        "
-                                    />
-                                    <InputError
-                                        id="campaign-description-error"
-                                        :message="errors.description"
-                                    />
-                                </div>
-                                <CampaignSettingsFields
-                                    id-prefix="create-campaign"
-                                    :game-type="gameType"
-                                    :settings="proposal?.settings"
-                                    :errors="errors"
-                                />
-                            </div>
-                        </details>
-
-                        <Button
-                            type="submit"
-                            class="campaign-submit"
-                            :disabled="processing || busy"
-                        >
-                            <Sparkles aria-hidden="true" />
-                            {{
-                                processing
-                                    ? 'Création en cours…'
-                                    : 'Créer la campagne'
-                            }}
-                        </Button>
-                    </Form>
-                </section>
-
-                <section
-                    class="campaign-list"
-                    aria-labelledby="campaign-list-heading"
-                >
-                    <div class="campaign-list-heading">
-                        <span class="campaign-list-ribbon" aria-hidden="true"
-                            ><Mountain
-                        /></span>
-                        <div>
-                            <h2 id="campaign-list-heading">
-                                Campagnes en cours
-                            </h2>
-                            <div class="chronicles-ornament" aria-hidden="true">
-                                ✦
-                            </div>
+                        <div class="grid min-w-0 gap-1">
+                            <Label for="campaign-game-type"
+                                ><Layers aria-hidden="true" /> Système de
+                                jeu</Label
+                            >
+                            <select
+                                id="campaign-game-type"
+                                v-model="gameType"
+                                name="game_type"
+                                required
+                                :aria-invalid="!!errors.game_type"
+                                :aria-describedby="
+                                    errors.game_type
+                                        ? 'campaign-game-type-error'
+                                        : undefined
+                                "
+                            >
+                                <option
+                                    v-for="gameType in gameTypes"
+                                    :key="gameType"
+                                    :value="gameType"
+                                >
+                                    {{ gameType }}
+                                </option>
+                            </select>
+                            <InputError
+                                id="campaign-game-type-error"
+                                :message="errors.game_type"
+                            />
                         </div>
                     </div>
-                    <p v-if="!campaigns.length" class="campaign-list-empty">
-                        Vous n’avez encore créé aucune campagne.
-                    </p>
-                    <ul v-else class="grid gap-3">
-                        <li
-                            v-for="campaign in campaigns"
-                            :key="campaign.id"
-                            class="min-w-0"
+
+                    <img
+                        v-if="gameType === 'Star Wars'"
+                        src="/images/campaigns/themes/campaign-card-starwars.webp"
+                        alt="Aperçu du thème Star Wars"
+                        width="2172"
+                        height="724"
+                        class="w-full rounded-md"
+                    />
+
+                    <div class="grid gap-1">
+                        <Label for="campaign-context"
+                            ><ScrollText aria-hidden="true" /> Informations
+                            utiles pour la création</Label
                         >
-                            <Link
-                                :href="show(campaign.id)"
-                                class="campaign-row"
-                            >
-                                <CampaignArtwork
-                                    :campaign-id="campaign.id"
-                                    :frame-id="campaign.frame"
+                        <textarea
+                            id="campaign-context"
+                            name="context"
+                            :value="proposal?.context ?? ''"
+                            rows="3"
+                            maxlength="10000"
+                            placeholder="Décrivez le contexte, l’ambiance, les thèmes et les enjeux de la campagne."
+                            :aria-invalid="!!errors.context"
+                            :aria-describedby="
+                                errors.context
+                                    ? 'campaign-context-error'
+                                    : undefined
+                            "
+                        />
+                        <InputError
+                            id="campaign-context-error"
+                            :message="errors.context"
+                        />
+                    </div>
+
+                    <details
+                        class="campaign-form-options"
+                        :open="optionsOpen"
+                        @toggle="syncOptions"
+                    >
+                        <summary class="cursor-pointer text-sm font-medium">
+                            Options facultatives et carte
+                        </summary>
+                        <div class="mt-2 grid min-w-0 gap-3">
+                            <div class="grid gap-1">
+                                <Label for="campaign-description"
+                                    >Description de la campagne</Label
+                                >
+                                <textarea
+                                    id="campaign-description"
+                                    name="description"
+                                    :value="proposal?.description ?? ''"
+                                    rows="2"
+                                    maxlength="10000"
+                                    :aria-invalid="!!errors.description"
+                                    :aria-describedby="
+                                        errors.description
+                                            ? 'campaign-description-error'
+                                            : undefined
+                                    "
                                 />
-                                <span>{{ campaign.name }}</span>
-                                <ArrowRight
-                                    class="campaign-row-arrow"
-                                    aria-hidden="true"
+                                <InputError
+                                    id="campaign-description-error"
+                                    :message="errors.description"
                                 />
-                            </Link>
-                        </li>
-                    </ul>
-                </section>
-            </div>
+                            </div>
+                            <CampaignSettingsFields
+                                id-prefix="create-campaign"
+                                :game-type="gameType"
+                                :settings="proposal?.settings"
+                                :errors="errors"
+                            />
+                        </div>
+                    </details>
+
+                    <Button
+                        type="submit"
+                        class="campaign-submit"
+                        :disabled="processing || busy"
+                    >
+                        <Sparkles aria-hidden="true" />
+                        {{
+                            processing
+                                ? 'Création en cours…'
+                                : 'Créer la campagne'
+                        }}
+                    </Button>
+                </Form>
+            </section>
+
+            <section
+                class="campaign-list"
+                aria-labelledby="campaign-list-heading"
+            >
+                <div class="campaign-list-heading">
+                    <span class="campaign-list-ribbon" aria-hidden="true"
+                        ><Mountain
+                    /></span>
+                    <div>
+                        <h2 id="campaign-list-heading">
+                            Campagnes en cours
+                        </h2>
+                        <div class="chronicles-ornament" aria-hidden="true">
+                            ✦
+                        </div>
+                    </div>
+                </div>
+                <p v-if="!campaigns.length" class="campaign-list-empty">
+                    Vous n’avez encore créé aucune campagne.
+                </p>
+                <ul v-else class="grid gap-3">
+                    <li
+                        v-for="campaign in campaigns"
+                        :key="campaign.id"
+                        class="min-w-0"
+                    >
+                        <Link
+                            :href="show(campaign.id)"
+                            class="campaign-row"
+                            :data-campaign-theme="campaign.theme"
+                        >
+                            <CampaignArtwork
+                                :campaign-id="campaign.id"
+                                :frame-id="campaign.frame"
+                                :theme="campaign.theme"
+                            />
+                            <span>{{ campaign.name }}</span>
+                            <ArrowRight
+                                class="campaign-row-arrow"
+                                aria-hidden="true"
+                            />
+                        </Link>
+                    </li>
+                </ul>
+            </section>
         </div>
     </div>
 </template>
@@ -359,11 +376,49 @@ function syncOptions(event: Event) {
     --foreground: #301b0c;
     --muted-foreground: #644a2e;
     --ring: #80530e;
+    position: relative;
+    isolation: isolate;
+    flex: 1 0 auto;
+    padding: clamp(2rem, 3.8vw, 4.5rem) clamp(1.25rem, 2.6vw, 3rem)
+        clamp(3rem, 5vw, 6rem);
+    border: 1px solid #ad7940;
+    border-radius: 0.875rem;
+    box-shadow: 0 4px 12px #080c1490;
     font-family: Georgia, ui-serif, serif;
 }
 
-.campaigns-parchment {
-    min-height: 100%;
+.campaigns-background-clip {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    clip-path: inset(0 round 0.875rem);
+    pointer-events: none;
+}
+
+.campaigns-background {
+    position: fixed;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    pointer-events: none;
+}
+
+.campaigns-page > :is(header, .campaigns-columns) {
+    position: relative;
+    z-index: 1;
+}
+
+@media (min-aspect-ratio: 1/1) {
+    .campaigns-background {
+        background-position: center bottom;
+    }
+}
+
+.campaign-row[data-campaign-theme='starwars'] {
+    border-color: var(--starwars-border);
+    background: var(--starwars-surface);
+    color: var(--starwars-ink);
 }
 
 .campaigns-columns {

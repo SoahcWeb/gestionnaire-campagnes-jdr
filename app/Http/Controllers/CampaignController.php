@@ -33,6 +33,7 @@ class CampaignController extends Controller
                 'description' => $campaign->description,
                 'role' => $campaign->pivot->role,
                 'game_type' => $campaign->game_type,
+                'theme' => $campaign->gameTheme(),
                 'frame' => $campaign->frame,
                 'members_count' => $campaign->members_count,
             ]);
@@ -46,10 +47,11 @@ class CampaignController extends Controller
             'campaigns' => $request->user()->campaigns()
                 ->where('campaigns.created_by', $request->user()->getKey())
                 ->orderBy('campaigns.name')
-                ->get(['campaigns.id', 'campaigns.name', 'campaigns.frame'])
+                ->get(['campaigns.id', 'campaigns.name', 'campaigns.frame', 'campaigns.game_type'])
                 ->map(fn (Campaign $campaign): array => [
                     'id' => $campaign->id,
                     'name' => $campaign->name,
+                    'theme' => $campaign->gameTheme(),
                     'frame' => $campaign->frame,
                 ]),
             'gameTypes' => array_keys(Campaign::GAME_SYSTEMS),
@@ -162,9 +164,13 @@ class CampaignController extends Controller
                             ], false)
                             : ($quest->image_settings['default_path'] ?? $defaultQuestImage);
                     }
-                    if ($canGenerateQuest && $section === 'quests' && $quest->status === 'proposed') {
+                    if ($canGenerateQuest && $section === 'quests') {
                         $data['image_settings'] = $quest->image_settings;
-                        $data['save_url'] = route('campaigns.quests.save', [$campaign, $quest], false);
+                        if ($quest->status === 'proposed') {
+                            $data['save_url'] = route('campaigns.quests.save', [$campaign, $quest], false);
+                        } else {
+                            $data['image_update_url'] = route('campaigns.quests.image.update', [$campaign, $quest], false);
+                        }
                     }
 
                     return $data;

@@ -85,13 +85,14 @@ class CampaignAuthorizationTest extends TestCase
         $this->assertDatabaseMissing('campaign_user', ['campaign_id' => $campaign->getKey()]);
     }
 
-    public function test_creation_offers_and_saves_the_three_game_systems(): void
+    public function test_creation_offers_and_saves_the_four_game_systems(): void
     {
         $this->actingAs(User::factory()->create());
         $systems = [
             'Dungeons & Dragons 5e' => 'dnd',
             'L’Appel de Cthulhu' => 'cthulhu',
             'Vampire : la Mascarade' => 'vampire',
+            'Star Wars' => 'starwars',
         ];
 
         $this->get(route('campaigns.index'))
@@ -103,13 +104,17 @@ class CampaignAuthorizationTest extends TestCase
             $response->assertRedirect(route('campaigns.show', $campaign));
             $this->assertSame($system, $campaign->game_type);
 
-            foreach (['campaigns.show', 'campaigns.places.index'] as $route) {
+            foreach (['campaigns.show', 'campaigns.places.index', 'campaigns.quests.index', 'campaigns.members.index', 'campaigns.notes.index'] as $route) {
                 $this->get(route($route, $campaign))
                     ->assertInertia(fn (Assert $page) => $page
                         ->where('campaign.game_type', $system)
                         ->where('theme', $theme));
             }
         }
+
+        $this->get(route('campaigns.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('campaigns.2.name', 'Star Wars')
+            ->where('campaigns.2.theme', 'starwars'));
 
         $this->post(route('campaigns.store'), ['name' => 'Système inconnu', 'game_type' => 'inconnu'])
             ->assertSessionHasErrors('game_type');
@@ -445,6 +450,7 @@ class CampaignAuthorizationTest extends TestCase
             'Dungeons & Dragons 5e' => 'dnd5e',
             'L’Appel de Cthulhu' => 'cthulhu',
             'Vampire : la Mascarade' => 'vampire',
+            'Star Wars' => 'starwars',
         ] as $system => $artwork) {
             $campaign->update(['game_type' => $system]);
             $this->actingAs($gameMaster)->post(route('campaigns.quests.store', $campaign), [
@@ -453,10 +459,14 @@ class CampaignAuthorizationTest extends TestCase
             ])->assertRedirect();
             $quest = $campaign->quests()->where('title', 'Quête '.$system)->sole();
             $path = $quest->image_settings['default_path'];
-            $this->assertMatchesRegularExpression(
-                '~^/images/campaigns/quests/default-quest-'.$artwork.'(?:-[23])?\.png$~',
-                $path,
-            );
+            if ($artwork === 'starwars') {
+                $this->assertSame('/images/campaigns/places/place-default-starwars-1024x600.webp', $path);
+            } else {
+                $this->assertMatchesRegularExpression(
+                    '~^/images/campaigns/quests/default-quest-'.$artwork.'(?:-[23])?\.png$~',
+                    $path,
+                );
+            }
             $this->assertFileExists(public_path(ltrim($path, '/')));
 
             $this->put(route('campaigns.quests.save', [$campaign, $quest]), [

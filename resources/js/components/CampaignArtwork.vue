@@ -4,6 +4,7 @@ import { computed } from 'vue';
 const props = defineProps<{
     campaignId: number;
     frameId?: string | null;
+    theme?: string;
 }>();
 
 const covers = [
@@ -47,22 +48,36 @@ const frame = computed(
 <template>
     <span class="campaign-artwork" aria-hidden="true">
         <img
-            class="campaign-folder-cover"
-            :class="{ 'campaign-folder-cover--royal': frame.id === 'royal' }"
-            :src="covers[coverIndex]"
-            alt=""
-            loading="lazy"
-            decoding="async"
-        />
-        <img
+            v-if="theme === 'starwars'"
             class="campaign-folder-frame"
-            :src="frame.src"
-            :width="frame.width"
-            height="992"
+            src="/images/campaigns/maps/campaign-map-starwars.png"
+            width="1448"
+            height="1086"
             alt=""
             loading="lazy"
             decoding="async"
         />
+        <template v-else>
+            <img
+                class="campaign-folder-cover"
+                :class="{
+                    'campaign-folder-cover--royal': frame.id === 'royal',
+                }"
+                :src="covers[coverIndex]"
+                alt=""
+                loading="lazy"
+                decoding="async"
+            />
+            <img
+                class="campaign-folder-frame"
+                :src="frame.src"
+                :width="frame.width"
+                height="992"
+                alt=""
+                loading="lazy"
+                decoding="async"
+            />
+        </template>
     </span>
 </template>
 

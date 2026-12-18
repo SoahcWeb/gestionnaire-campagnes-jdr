@@ -10,6 +10,7 @@ import {
     House,
     LibraryBig,
     Settings,
+    Users,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -28,6 +29,7 @@ import {
     SidebarMenuSubItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import {
     campaignEntryUrl,
     campaignSections,
@@ -37,7 +39,7 @@ import type {
     CampaignEntry,
     CampaignEntrySection,
 } from '@/lib/campaignNavigation';
-import { dashboard } from '@/routes';
+import { calendar, community, dashboard, myGames } from '@/routes';
 import { index } from '@/routes/campaigns';
 import { edit } from '@/routes/profile';
 import type { NavItem } from '@/types';
@@ -45,13 +47,17 @@ import type { NavItem } from '@/types';
 const page = usePage();
 const isDashboard = computed(() => page.component === 'Dashboard');
 const isCampaignList = computed(() => page.component === 'Campaigns/Index');
+const isSettings = computed(() => page.component.startsWith('settings/'));
 const isChronicles = computed(
     () =>
         isDashboard.value ||
         isCampaignList.value ||
+        isSettings.value ||
+        page.component === 'Workspace' ||
         page.component === 'Campaigns/Show',
 );
 const { setOpenMobile } = useSidebar();
+const { isCurrentUrl } = useCurrentUrl();
 
 const campaign = computed(() => {
     if (page.component !== 'Campaigns/Show') {
@@ -101,9 +107,10 @@ watch(
     { immediate: true },
 );
 
-const unavailableSections = [
-    { title: 'Mes parties', icon: Dices },
-    { title: 'Calendrier', icon: CalendarDays },
+const workspaceLinks = [
+    { title: 'Mes parties', icon: Dices, href: myGames() },
+    { title: 'Calendrier', icon: CalendarDays, href: calendar() },
+    { title: 'Communauté', icon: Users, href: community() },
 ];
 
 const footerNavItems: NavItem[] = [
@@ -381,26 +388,32 @@ const footerNavItems: NavItem[] = [
                         </SidebarMenuSub>
                     </SidebarMenuItem>
                     <SidebarMenuItem
-                        v-for="item in unavailableSections"
+                        v-for="item in workspaceLinks"
                         :key="item.title"
-                        class="group-data-[collapsible=icon]:hidden"
                     >
-                        <span
-                            class="dashboard-sidebar-unavailable"
-                            aria-disabled="true"
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="isCurrentUrl(item.href)"
+                            :tooltip="item.title"
                         >
-                            <component :is="item.icon" aria-hidden="true" />
-                            {{ item.title }}
-                        </span>
+                            <Link
+                                :href="item.href"
+                                :aria-current="isCurrentUrl(item.href) ? 'page' : undefined"
+                                @click="setOpenMobile(false)"
+                            >
+                                <component :is="item.icon" aria-hidden="true" />
+                                <span>{{ item.title }}</span>
+                            </Link>
+                        </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child tooltip="Paramètres">
+                        <SidebarMenuButton as-child :is-active="isSettings" tooltip="Paramètres">
                             <Link
                                 :href="edit()"
                                 :aria-current="
                                     page.component === 'settings/Profile'
                                         ? 'page'
-                                        : undefined
+                                        : isSettings ? 'location' : undefined
                                 "
                                 @click="setOpenMobile(false)"
                             >
