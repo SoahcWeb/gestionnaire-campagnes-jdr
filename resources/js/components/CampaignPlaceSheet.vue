@@ -282,10 +282,7 @@ async function copyDescription() {
             @use="uploadPlaceImage"
         />
 
-        <section
-            class="place-sheet-body"
-            aria-label="Informations du lieu"
-        >
+        <section class="place-sheet-body" aria-label="Informations du lieu">
             <div class="place-cards-content">
                 <div v-if="gm" class="flex justify-end">
                     <Button

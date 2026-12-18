@@ -12,8 +12,14 @@ import {
 void test('sélectionne les huit fonds illustrés des listes par univers', async () => {
     for (const artwork of ['dnd5e', 'cthulhu', 'vampire', 'starwars']) {
         const backgrounds = [
-            ['places', `/images/campaigns/places/place-background-${artwork}.webp`],
-            ['quests', `/images/campaigns/quests/quest-background-${artwork}.webp`],
+            [
+                'places',
+                `/images/campaigns/places/place-background-${artwork}.webp`,
+            ],
+            [
+                'quests',
+                `/images/campaigns/quests/quest-background-${artwork}.webp`,
+            ],
         ];
 
         for (const [section, expected] of backgrounds) {
@@ -39,7 +45,10 @@ void test('sélectionne un fond de lieux publié pour chaque thème de campagne'
 
     for (const [theme, artwork] of Object.entries(themes)) {
         const path = placesBackgroundUrl(theme);
-        assert.equal(path, `/images/campaigns/places/places-bg-${artwork}.webp`);
+        assert.equal(
+            path,
+            `/images/campaigns/places/places-bg-${artwork}.webp`,
+        );
         await access(new URL(`../../public${path}`, import.meta.url));
     }
 });
@@ -47,7 +56,10 @@ void test('sélectionne un fond de lieux publié pour chaque thème de campagne'
 void test('utilise les plaques vierges des quatre univers', async () => {
     for (const artwork of ['dnd5e', 'cthulhu', 'vampire', 'starwars']) {
         const path = placeCountPlaqueUrl(artwork);
-        assert.equal(path, `/images/campaigns/places/onglet-vide-${artwork}.png`);
+        assert.equal(
+            path,
+            `/images/campaigns/places/onglet-vide-${artwork}.png`,
+        );
         await access(new URL(`../../public${path}`, import.meta.url));
     }
 });

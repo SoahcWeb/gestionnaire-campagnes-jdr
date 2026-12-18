@@ -331,9 +331,7 @@ function syncOptions(event: Event) {
                         ><Mountain
                     /></span>
                     <div>
-                        <h2 id="campaign-list-heading">
-                            Campagnes en cours
-                        </h2>
+                        <h2 id="campaign-list-heading">Campagnes en cours</h2>
                         <div class="chronicles-ornament" aria-hidden="true">
                             ✦
                         </div>

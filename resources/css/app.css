@@ -1259,7 +1259,8 @@ body:has(.dashboard-grimoire, .chronicles-workspace)
     flex-direction: column;
 }
 
-.campaign-workspace--place-detail .campaign-entries-content:has(> .place-sheet) {
+.campaign-workspace--place-detail
+    .campaign-entries-content:has(> .place-sheet) {
     display: flex;
     flex: 1;
     flex-direction: column;

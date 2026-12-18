@@ -10,25 +10,28 @@ const props = defineProps<{
 }>();
 defineEmits<{ select: [mode: 'manual' | 'ai'] }>();
 
-const methods = computed(() => [
-    {
-        mode: 'manual',
-        asset: 'creation-manuelle',
-        icon: Feather,
-        title: 'Création manuelle',
-        description: `Renseignez vous-même les informations ${props.kind === 'place' ? 'du lieu' : 'de la quête'}.`,
-        action: 'Créer manuellement',
-    },
-    {
-        mode: 'ai',
-        asset: 'generation-ia',
-        icon: Sparkles,
-        title: 'Générer avec l’IA',
-        description:
-            'Décrivez votre idée et obtenez une proposition adaptée à votre campagne.',
-        action: 'Utiliser l’IA',
-    },
-] as const);
+const methods = computed(
+    () =>
+        [
+            {
+                mode: 'manual',
+                asset: 'creation-manuelle',
+                icon: Feather,
+                title: 'Création manuelle',
+                description: `Renseignez vous-même les informations ${props.kind === 'place' ? 'du lieu' : 'de la quête'}.`,
+                action: 'Créer manuellement',
+            },
+            {
+                mode: 'ai',
+                asset: 'generation-ia',
+                icon: Sparkles,
+                title: 'Générer avec l’IA',
+                description:
+                    'Décrivez votre idée et obtenez une proposition adaptée à votre campagne.',
+                action: 'Utiliser l’IA',
+            },
+        ] as const,
+);
 const visibleMethods = computed(() =>
     props.manualOnly ? methods.value.slice(0, 1) : methods.value,
 );
@@ -58,11 +61,7 @@ const visibleMethods = computed(() =>
                     :src="`/images/campaigns/places/emblems/embleme-${method.asset}-${artwork}.png`"
                     alt=""
                 />
-                <component
-                    :is="method.icon"
-                    v-else
-                    aria-hidden="true"
-                />
+                <component :is="method.icon" v-else aria-hidden="true" />
             </div>
             <h3>{{ method.title }}</h3>
             <p>{{ method.description }}</p>

@@ -39,7 +39,9 @@ defineProps<{
             >
                 <span
                     class="campaign-badge"
-                    :data-tone="quest.status === 'proposed' ? 'private' : 'shared'"
+                    :data-tone="
+                        quest.status === 'proposed' ? 'private' : 'shared'
+                    "
                 >
                     {{ quest.status === 'proposed' ? 'Brouillon' : 'Publiée' }}
                 </span>

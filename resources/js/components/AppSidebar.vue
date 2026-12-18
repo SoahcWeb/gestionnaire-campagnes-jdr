@@ -398,7 +398,9 @@ const footerNavItems: NavItem[] = [
                         >
                             <Link
                                 :href="item.href"
-                                :aria-current="isCurrentUrl(item.href) ? 'page' : undefined"
+                                :aria-current="
+                                    isCurrentUrl(item.href) ? 'page' : undefined
+                                "
                                 @click="setOpenMobile(false)"
                             >
                                 <component :is="item.icon" aria-hidden="true" />
@@ -407,13 +409,19 @@ const footerNavItems: NavItem[] = [
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child :is-active="isSettings" tooltip="Paramètres">
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="isSettings"
+                            tooltip="Paramètres"
+                        >
                             <Link
                                 :href="edit()"
                                 :aria-current="
                                     page.component === 'settings/Profile'
                                         ? 'page'
-                                        : isSettings ? 'location' : undefined
+                                        : isSettings
+                                          ? 'location'
+                                          : undefined
                                 "
                                 @click="setOpenMobile(false)"
                             >

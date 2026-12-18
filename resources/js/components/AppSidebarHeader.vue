@@ -75,7 +75,10 @@ const isChronicles = computed(
                 />
             </template>
         </div>
-        <div v-if="isChronicles" class="flex min-w-0 items-center gap-1 sm:gap-3">
+        <div
+            v-if="isChronicles"
+            class="flex min-w-0 items-center gap-1 sm:gap-3"
+        >
             <Link
                 :href="pricing()"
                 :aria-current="isCurrentUrl(pricing()) ? 'page' : undefined"

@@ -73,7 +73,6 @@ watchPostEffect(() => {
     }
 });
 
-
 function showCreation() {
     void selectMode('choice');
     editorHeading.value?.scrollIntoView({ block: 'nearest' });
@@ -418,5 +417,4 @@ section.campaign-place-editor.campaign-place-editor--compact {
 .campaign-place-editor--compact .place-editor-heading--create + .place-methods {
     margin-top: 0.375rem;
 }
-
 </style>

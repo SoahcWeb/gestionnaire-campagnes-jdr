@@ -28,14 +28,19 @@ const { isCurrentUrl } = useCurrentUrl();
 
 <template>
     <div class="chronicles chronicles-workspace illustrated-workspace">
-        <WorkspaceBackground image="/images/settings/parametres-background.png" />
+        <WorkspaceBackground
+            image="/images/settings/parametres-background.png"
+        />
         <header class="workspace-heading">
             <h1>Paramètres</h1>
             <div class="chronicles-ornament" aria-hidden="true">✦</div>
         </header>
 
         <div class="settings-content">
-            <nav class="settings-panel settings-navigation" aria-label="Rubriques des paramètres">
+            <nav
+                class="settings-panel settings-navigation"
+                aria-label="Rubriques des paramètres"
+            >
                 <Link
                     v-for="item in sidebarNavItems"
                     :key="toUrl(item.href)"

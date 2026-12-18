@@ -157,7 +157,9 @@ const defaultPlaceImage = computed(() =>
     placeDefaultImageUrl(backgroundArtwork.value),
 );
 const sectionBanner = computed(() => placePanoramaUrl(backgroundArtwork.value));
-const sectionPlaque = computed(() => placeCountPlaqueUrl(backgroundArtwork.value));
+const sectionPlaque = computed(() =>
+    placeCountPlaqueUrl(backgroundArtwork.value),
+);
 const isPlacesOrQuests = computed(
     () =>
         props.section === 'places' ||
@@ -189,13 +191,12 @@ const sectionCounts = computed(() => {
         { label: visited, icon: CircleCheck },
     ];
 });
-const campaignBackground = computed(
-    () =>
-        props.section === 'places'
-            ? placesBackgroundUrl(props.theme)
-            : backgroundArtwork.value
-              ? `/images/campaigns/themes/campaign-bg-${backgroundArtwork.value}.png`
-              : '/images/dashboard/parchment-dashboard-bg.png',
+const campaignBackground = computed(() =>
+    props.section === 'places'
+        ? placesBackgroundUrl(props.theme)
+        : backgroundArtwork.value
+          ? `/images/campaigns/themes/campaign-bg-${backgroundArtwork.value}.png`
+          : '/images/dashboard/parchment-dashboard-bg.png',
 );
 const listBackground = computed(() =>
     props.sectionItem
