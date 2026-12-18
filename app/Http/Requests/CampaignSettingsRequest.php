@@ -28,6 +28,12 @@ class CampaignSettingsRequest extends FormRequest
         $campaign = $routeCampaign instanceof Campaign ? $routeCampaign : null;
         $gameType = ($campaign !== null ? $campaign->game_type : null) ?? $this->input('game_type');
 
+        return self::settingsRules($gameType, $this->input('settings.map_mode'), $campaign);
+    }
+
+    /** @return array<string, list<string|ExcludeIf|In|RequiredIf>> */
+    public static function settingsRules(mixed $gameType, mixed $mapMode, ?Campaign $campaign = null): array
+    {
         return [
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:10000'],
@@ -47,7 +53,7 @@ class CampaignSettingsRequest extends FormRequest
             'settings.map_style' => ['exclude_unless:settings.map_mode,generate', 'nullable', 'string', 'max:255'],
             'map_file' => [
                 'exclude_unless:settings.map_mode,upload',
-                Rule::requiredIf($this->input('settings.map_mode') === 'upload' && ! $campaign?->map_path),
+                Rule::requiredIf($mapMode === 'upload' && ! $campaign?->map_path),
                 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240',
             ],
         ];

@@ -18,6 +18,10 @@ class Quest extends Model
     /** @return non-empty-list<string> */
     public static function defaultImagePaths(string $theme): array
     {
+        if ($theme === 'starwars') {
+            return ['/images/campaigns/places/place-default-starwars-1024x600.webp'];
+        }
+
         $artwork = match ($theme) {
             'dnd' => 'dnd5e',
             'cthulhu', 'vampire' => $theme,

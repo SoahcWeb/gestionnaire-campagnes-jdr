@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { Coins } from '@lucide/vue';
 import { computed } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import NavUser from '@/components/NavUser.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import {
     campaignEntryUrl,
     campaignSections,
@@ -11,7 +13,7 @@ import {
     type CampaignSection,
 } from '@/lib/campaignNavigation';
 import type { CampaignEntry } from '@/lib/campaignNavigation';
-import { dashboard } from '@/routes';
+import { dashboard, pricing } from '@/routes';
 import { index, show } from '@/routes/campaigns';
 import type { BreadcrumbItem } from '@/types';
 
@@ -24,6 +26,7 @@ const props = withDefaults(
     },
 );
 const page = usePage();
+const { isCurrentUrl } = useCurrentUrl();
 const breadcrumbs = computed(() => {
     if (page.component !== 'Campaigns/Show') return props.breadcrumbs;
 
@@ -51,6 +54,8 @@ const isDashboard = computed(() => page.component === 'Dashboard');
 const isChronicles = computed(
     () =>
         isDashboard.value ||
+        page.component === 'Workspace' ||
+        page.component.startsWith('settings/') ||
         (page.component.startsWith('Campaigns/') &&
             page.component !== 'Campaigns/Forbidden'),
 );
@@ -70,8 +75,21 @@ const isChronicles = computed(
                 />
             </template>
         </div>
-        <div v-if="isChronicles" class="dashboard-account">
-            <NavUser in-header />
+        <div
+            v-if="isChronicles"
+            class="flex min-w-0 items-center gap-1 sm:gap-3"
+        >
+            <Link
+                :href="pricing()"
+                :aria-current="isCurrentUrl(pricing()) ? 'page' : undefined"
+                class="workspace-pricing-link"
+            >
+                <Coins class="size-4 shrink-0" aria-hidden="true" />
+                Tarifs
+            </Link>
+            <div class="dashboard-account">
+                <NavUser in-header />
+            </div>
         </div>
     </header>
 </template>

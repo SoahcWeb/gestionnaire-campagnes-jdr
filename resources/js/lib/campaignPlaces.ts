@@ -12,8 +12,13 @@ export type PlaceCardFrame = keyof typeof placeCardFrames;
 
 function hasPlaceArtwork(
     system?: string,
-): system is 'cthulhu' | 'dnd5e' | 'vampire' {
-    return system === 'cthulhu' || system === 'dnd5e' || system === 'vampire';
+): system is 'cthulhu' | 'dnd5e' | 'vampire' | 'starwars' {
+    return (
+        system === 'cthulhu' ||
+        system === 'dnd5e' ||
+        system === 'vampire' ||
+        system === 'starwars'
+    );
 }
 
 export function placeDefaultImageUrl(system?: string): string {
@@ -22,16 +27,60 @@ export function placeDefaultImageUrl(system?: string): string {
         : '/images/campaigns/places/place-bg-dnd5e.png';
 }
 
-export function placeSheetBackgroundUrl(system?: string): string | undefined {
+const placesBackgroundFiles = new Map([
+    ['dnd', 'places-bg-dnd5e.webp'],
+    ['starwars', 'places-bg-starwars.webp'],
+    ['vampire', 'places-bg-vampire.webp'],
+    ['cthulhu', 'places-bg-cthulhu.webp'],
+]);
+
+export function placesBackgroundUrl(theme: string): string {
+    const file = placesBackgroundFiles.get(theme) ?? 'places-bg-dnd5e.webp';
+
+    return `/images/campaigns/places/${file}`;
+}
+
+export function campaignListBackgroundUrl(
+    section: string,
+    system?: string,
+): string | undefined {
     if (!hasPlaceArtwork(system)) return;
 
-    return `/images/campaigns/places/place-page-bg-${system}-portrait.webp`;
+    if (section === 'places') {
+        return `/images/campaigns/places/place-background-${system}.webp`;
+    }
+
+    if (section === 'quests') {
+        return `/images/campaigns/quests/quest-background-${system}.webp`;
+    }
 }
 
 export function placeBannerUrl(system?: string): string {
     const artwork = hasPlaceArtwork(system) ? system : 'dnd5e';
 
     return `/images/campaigns/places/place-banner-${artwork}-cloud.png`;
+}
+
+export function placePanoramaUrl(system?: string): string | undefined {
+    if (!hasPlaceArtwork(system)) return;
+
+    return `/images/campaigns/places/place-banner-${system}-panorama.webp`;
+}
+
+export function placeCountPlaqueUrl(system?: string): string | undefined {
+    if (!hasPlaceArtwork(system)) return;
+
+    return `/images/campaigns/places/onglet-vide-${system}.png`;
+}
+
+export function placeCountLabels(places: Pick<CampaignPlace, 'status'>[]) {
+    const total = places.length;
+    const visited = places.filter(({ status }) => status === 'visited').length;
+
+    return {
+        total: `${total} ${total > 1 ? 'lieux' : 'lieu'}`,
+        visited: `${visited} ${visited > 1 ? 'visités' : 'visité'}`,
+    };
 }
 
 export function placeMarbleUrl(system?: string): string {
@@ -151,9 +200,21 @@ export type CampaignPlace = PlaceOption & {
 };
 
 export type PlaceGenerationContext = {
+    name: string;
     gameType: string | null;
     description: string | null;
     context: string | null;
     includeThemes: string | null;
     avoidThemes: string | null;
 };
+
+export type PlaceProposal = Pick<
+    CampaignPlace,
+    | 'name'
+    | 'type'
+    | 'status'
+    | 'summary'
+    | 'description'
+    | 'details'
+    | 'private_details'
+>;

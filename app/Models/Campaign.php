@@ -31,6 +31,7 @@ class Campaign extends Model
         'Dungeons & Dragons 5e' => 'dnd',
         'L’Appel de Cthulhu' => 'cthulhu',
         'Vampire : la Mascarade' => 'vampire',
+        'Star Wars' => 'starwars',
     ];
 
     public function gameTheme(): string

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
+import { CircleCheck, MapPin, ScrollText } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CampaignNoteForm from '@/components/CampaignNoteForm.vue';
 import CampaignOverview from '@/components/CampaignOverview.vue';
 import CampaignPlaces from '@/components/CampaignPlaces.vue';
 import CampaignQuests from '@/components/CampaignQuests.vue';
+import CampaignSectionPanorama from '@/components/CampaignSectionPanorama.vue';
 import CampaignSettingsFields from '@/components/CampaignSettingsFields.vue';
 import InputError from '@/components/InputError.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -18,7 +20,14 @@ import {
     type CampaignSection,
 } from '@/lib/campaignNavigation';
 import type { CampaignEntry } from '@/lib/campaignNavigation';
-import { placeDefaultImageUrl } from '@/lib/campaignPlaces';
+import {
+    campaignListBackgroundUrl,
+    placeCountLabels,
+    placeCountPlaqueUrl,
+    placeDefaultImageUrl,
+    placePanoramaUrl,
+    placesBackgroundUrl,
+} from '@/lib/campaignPlaces';
 import type {
     CampaignPlace,
     PlaceGenerationContext,
@@ -60,6 +69,7 @@ const props = defineProps<{
             summary: string | null;
             status: 'proposed' | 'saved';
             save_url?: string;
+            image_update_url?: string;
             details?: QuestDetails | null;
             image_settings?: QuestImageSettings | null;
             image_url?: string | null;
@@ -80,6 +90,8 @@ const props = defineProps<{
         createPlace: string | null;
         createNote: string | null;
         createQuest: string | null;
+        generatePlace: string | null;
+        generateQuest: string | null;
         deleteCampaign: string | null;
     };
     permissions: {
@@ -116,12 +128,13 @@ const artworkNames: Record<string, string> = {
     dnd: 'dnd5e',
     cthulhu: 'cthulhu',
     vampire: 'vampire',
+    starwars: 'starwars',
 };
 const defaultPlayerAvatar = computed(() => {
     const artwork = artworkNames[props.theme];
 
     return artwork
-        ? '/images/campaigns/avatars/default-player-' + artwork + '.png'
+        ? `/images/campaigns/avatars/default-player-${artwork}.${artwork === 'starwars' ? 'webp' : 'png'}`
         : undefined;
 });
 
@@ -135,6 +148,7 @@ const panelFrames: Record<string, string> = {
     dnd: 'url(/images/campaigns/cards/campaign-card-dnd5e.png)',
     cthulhu: 'url(/images/campaigns/cards/campaign-card-cthulhu.webp)',
     vampire: 'url(/images/campaigns/cards/campaign-card-vampire.webp)',
+    starwars: 'url(/images/campaigns/cards/campaign-card-starwars.webp)',
 };
 const panelFrame = computed(() => panelFrames[props.theme]);
 
@@ -142,17 +156,52 @@ const backgroundArtwork = computed(() => artworkNames[props.theme]);
 const defaultPlaceImage = computed(() =>
     placeDefaultImageUrl(backgroundArtwork.value),
 );
-const placeArtwork = computed(() =>
-    props.section === 'places' && backgroundArtwork.value
-        ? `/images/campaigns/places/place-bg-${backgroundArtwork.value}.png`
-        : undefined,
+const sectionBanner = computed(() => placePanoramaUrl(backgroundArtwork.value));
+const sectionPlaque = computed(() =>
+    placeCountPlaqueUrl(backgroundArtwork.value),
 );
-const campaignBackground = computed(
+const isPlacesOrQuests = computed(
     () =>
-        placeArtwork.value ??
-        (backgroundArtwork.value
-            ? `/images/campaigns/themes/campaign-bg-${backgroundArtwork.value}.png`
-            : '/images/dashboard/parchment-dashboard-bg.png'),
+        props.section === 'places' ||
+        (props.section === 'quests' && !props.sectionItem),
+);
+const sectionCounts = computed(() => {
+    if (props.section === 'quests') {
+        const { length: total } = props.campaign.quests;
+        const published = props.campaign.quests.filter(
+            ({ status }) => status === 'saved',
+        ).length;
+
+        return [
+            {
+                label: `${total} ${total > 1 ? 'quêtes' : 'quête'}`,
+                icon: ScrollText,
+            },
+            {
+                label: `${published} ${published > 1 ? 'publiées' : 'publiée'}`,
+                icon: CircleCheck,
+            },
+        ];
+    }
+
+    const { total, visited } = placeCountLabels(props.campaign.places);
+
+    return [
+        { label: total, icon: MapPin },
+        { label: visited, icon: CircleCheck },
+    ];
+});
+const campaignBackground = computed(() =>
+    props.section === 'places'
+        ? placesBackgroundUrl(props.theme)
+        : backgroundArtwork.value
+          ? `/images/campaigns/themes/campaign-bg-${backgroundArtwork.value}.png`
+          : '/images/dashboard/parchment-dashboard-bg.png',
+);
+const listBackground = computed(() =>
+    props.sectionItem
+        ? undefined
+        : campaignListBackgroundUrl(props.section, backgroundArtwork.value),
 );
 </script>
 
@@ -169,24 +218,33 @@ const campaignBackground = computed(
         class="chronicles chronicles-workspace campaign-workspace dashboard-parchment"
         :class="{
             'campaign-overview': section === 'overview',
-            'campaign-workspace--themed': backgroundArtwork,
-            'campaign-workspace--places': section === 'places',
+            'campaign-workspace--themed':
+                !isPlacesOrQuests && backgroundArtwork,
+            'campaign-workspace--entries': isPlacesOrQuests,
+            'campaign-workspace--illustrated-list': listBackground,
             'campaign-workspace--place-detail':
                 section === 'places' && sectionItem,
         }"
         :data-campaign-theme="theme"
         :key="campaign.id"
         :style="{
-            backgroundImage:
-                section === 'places'
-                    ? 'none'
-                    : 'url(' + campaignBackground + ')',
+            backgroundImage: `var(--campaign-workspace-background, url(${campaignBackground}))`,
         }"
     >
         <div
+            v-if="listBackground"
+            class="campaign-list-backdrop"
+            aria-hidden="true"
+        >
+            <div
+                class="campaign-list-backdrop-image"
+                :style="{ backgroundImage: `url(${listBackground})` }"
+            />
+        </div>
+        <div
             :key="`${section}-${sectionItem?.id ?? 'index'}`"
             class="chronicles-content"
-            :class="{ 'campaign-places-content': section === 'places' }"
+            :class="{ 'campaign-entries-content': isPlacesOrQuests }"
         >
             <CampaignOverview
                 v-if="section === 'overview'"
@@ -207,15 +265,16 @@ const campaignBackground = computed(
                 :can-invite="permissions.invite"
                 :delete-url="contentActions.deleteCampaign"
             />
+            <CampaignSectionPanorama
+                v-else-if="isPlacesOrQuests && !sectionItem && sectionBanner"
+                :title="campaignSections[section].title"
+                :image="sectionBanner"
+                :plaque="sectionPlaque"
+                :counts="sectionCounts"
+            />
             <header
                 v-else-if="section !== 'places' || !sectionItem"
                 class="campaign-section-heading"
-                :class="{ 'campaign-places-banner': placeArtwork }"
-                :style="{
-                    borderImageSource: placeArtwork
-                        ? 'url(' + placeArtwork + ')'
-                        : undefined,
-                }"
             >
                 <h1>
                     {{
@@ -381,6 +440,7 @@ const campaignBackground = computed(
 
             <CampaignPlaces
                 v-if="section === 'places'"
+                :key="campaign.id"
                 :place-id="sectionItem?.id"
                 :campaign-id="campaign.id"
                 :places="campaign.places"
@@ -389,6 +449,7 @@ const campaignBackground = computed(
                 :notes="campaign.notes"
                 :sessions="campaign.game_sessions"
                 :create-url="contentActions.createPlace"
+                :generate-url="contentActions.generatePlace"
                 :panel-frame="panelFrame"
                 :default-image="defaultPlaceImage"
                 :artwork="backgroundArtwork"
@@ -400,9 +461,10 @@ const campaignBackground = computed(
                 :quest-id="sectionItem?.id"
                 :key="campaign.id"
                 :campaign-id="campaign.id"
-                :campaign-name="campaign.name"
+                :artwork="backgroundArtwork"
                 :quests="campaign.quests"
                 :create-url="contentActions.createQuest"
+                :generate-url="contentActions.generateQuest"
                 :default-image="defaultQuestImage"
                 :places="campaign.places"
                 :characters="campaign.characters"
@@ -571,6 +633,7 @@ const campaignBackground = computed(
                         />
                     </div>
                     <CampaignSettingsFields
+                        :campaign-id="campaign.id"
                         :key="campaign.map_url ?? 'no-map'"
                         id-prefix="edit-campaign"
                         :game-type="campaign.game_type"

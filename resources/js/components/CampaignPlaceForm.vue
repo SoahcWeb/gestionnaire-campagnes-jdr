@@ -3,11 +3,13 @@ import { Form } from '@inertiajs/vue3';
 import { TabsContent } from 'reka-ui';
 import { computed, nextTick, ref, watch } from 'vue';
 import CampaignPlaceImage from '@/components/CampaignPlaceImage.vue';
+import CampaignImageGenerator from '@/components/CampaignImageGenerator.vue';
 import CampaignPlaceTabs from '@/components/CampaignPlaceTabs.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { assignImageFile } from '@/lib/campaignImages';
 import {
     placePrivateFields,
     placeInteractionFields,
@@ -18,18 +20,27 @@ import {
 import type {
     CampaignPlace,
     PlaceEditTab,
+    PlaceProposal,
     PlaceRelations,
 } from '@/lib/campaignPlaces';
 
 const props = defineProps<{
     action: string;
+    campaignId?: number;
     place?: CampaignPlace;
+    initialValues?: PlaceProposal;
+    generating?: boolean;
     relations: PlaceRelations;
     defaultImage: string;
     initialTab?: PlaceEditTab;
 }>();
 
-const emit = defineEmits<{ cancel: []; saved: [] }>();
+const emit = defineEmits<{
+    cancel: [];
+    saved: [];
+    saving: [active: boolean];
+}>();
+const values = computed(() => props.place ?? props.initialValues);
 const tab = ref<string>(props.initialTab ?? 'general');
 const editor = ref<HTMLElement>();
 
@@ -61,7 +72,7 @@ async function showError(errors: Record<string, string>) {
 
 let pointKey = 0;
 const points = ref(
-    (props.place?.details?.points_of_interest ?? []).map((point) => ({
+    (values.value?.details?.points_of_interest ?? []).map((point) => ({
         ...point,
         key: pointKey++,
     })),
@@ -98,6 +109,12 @@ function chooseImage(event: Event) {
     if (file.value) removeImage.value = false;
 }
 
+function useGeneratedImage(selected: File) {
+    assignImageFile(fileInput.value, selected);
+    file.value = selected;
+    removeImage.value = false;
+}
+
 function resetImageFields() {
     clearFile();
     removeImage.value = false;
@@ -122,6 +139,8 @@ function afterSave() {
         :reset-on-success="!place"
         novalidate
         class="mt-4"
+        @start="emit('saving', true)"
+        @finish="emit('saving', false)"
         @error="showError"
         @success="afterSave"
         v-slot="{ errors, processing }"
@@ -140,7 +159,7 @@ function afterSave() {
                             id="place-name"
                             name="name"
                             placeholder="Saisissez le nom du lieu"
-                            :default-value="place?.name"
+                            :default-value="values?.name"
                             :aria-invalid="!!errors.name"
                             maxlength="120"
                             required
@@ -153,7 +172,7 @@ function afterSave() {
                             id="place-type"
                             name="type"
                             class="chronicles-textarea"
-                            :value="place?.type ?? 'other'"
+                            :value="values?.type ?? 'other'"
                             :aria-invalid="!!errors.type"
                         >
                             <option
@@ -171,7 +190,7 @@ function afterSave() {
                         <Input
                             id="place-region"
                             name="details[region]"
-                            :default-value="place?.details?.region ?? ''"
+                            :default-value="values?.details?.region ?? ''"
                             maxlength="255"
                             :aria-invalid="!!errors['details.region']"
                         />
@@ -183,7 +202,7 @@ function afterSave() {
                             id="place-status"
                             name="status"
                             class="chronicles-textarea"
-                            :value="place?.status ?? 'undiscovered'"
+                            :value="values?.status ?? 'undiscovered'"
                             :aria-invalid="!!errors.status"
                         >
                             <option
@@ -206,7 +225,7 @@ function afterSave() {
                             maxlength="5000"
                             placeholder="Décrivez brièvement ce lieu pour les joueurs…"
                             aria-describedby="place-summary-help"
-                            :value="place?.summary ?? ''"
+                            :value="values?.summary ?? ''"
                             :aria-invalid="!!errors.summary"
                         />
                         <p id="place-summary-help" class="text-sm">
@@ -232,7 +251,7 @@ function afterSave() {
                             class="chronicles-textarea"
                             rows="3"
                             maxlength="5000"
-                            :value="place?.details?.[field] ?? ''"
+                            :value="values?.details?.[field] ?? ''"
                             :aria-invalid="!!errors[`details.${field}`]"
                         />
                         <InputError :message="errors[`details.${field}`]" />
@@ -247,7 +266,7 @@ function afterSave() {
                             class="chronicles-textarea"
                             rows="4"
                             maxlength="10000"
-                            :value="place?.description ?? ''"
+                            :value="values?.description ?? ''"
                             :aria-invalid="!!errors.description"
                         />
                         <InputError :message="errors.description" />
@@ -264,7 +283,7 @@ function afterSave() {
                             class="chronicles-textarea"
                             rows="2"
                             maxlength="5000"
-                            :value="place?.details?.[field] ?? ''"
+                            :value="values?.details?.[field] ?? ''"
                             :aria-invalid="!!errors[`details.${field}`]"
                         />
                         <InputError :message="errors[`details.${field}`]" />
@@ -382,7 +401,7 @@ function afterSave() {
                                 :name="`details[${relation.key}][]`"
                                 :value="option.id"
                                 :checked="
-                                    place?.details?.[relation.key]?.some(
+                                    values?.details?.[relation.key]?.some(
                                         (id) => Number(id) === option.id,
                                     )
                                 "
@@ -433,6 +452,14 @@ function afterSave() {
                             :value="removeImage ? '1' : '0'"
                         />
                         <InputError :message="errors.image_file" />
+                        <CampaignImageGenerator
+                            v-if="campaignId"
+                            kind="place"
+                            :campaign-id="campaignId"
+                            :item-id="place?.id"
+                            :disabled="processing"
+                            @use="useGeneratedImage"
+                        />
                         <p v-if="!customImage" class="text-sm">
                             Image par défaut
                         </p>
@@ -442,7 +469,15 @@ function afterSave() {
                             class="rounded"
                         />
                         <Button
-                            v-if="preview || (place?.image_url && !removeImage)"
+                            v-if="preview"
+                            type="button"
+                            variant="outline"
+                            class="justify-self-start"
+                            @click="clearFile"
+                            >Annuler la sélection</Button
+                        >
+                        <Button
+                            v-else-if="place?.image_url && !removeImage"
                             type="button"
                             variant="outline"
                             class="justify-self-start"
@@ -482,7 +517,7 @@ function afterSave() {
                                 class="chronicles-textarea"
                                 rows="3"
                                 maxlength="10000"
-                                :value="place?.private_details?.[field] ?? ''"
+                                :value="values?.private_details?.[field] ?? ''"
                                 :aria-invalid="
                                     !!errors[`private_details.${field}`]
                                 "
@@ -499,11 +534,14 @@ function afterSave() {
             <Button
                 type="button"
                 variant="outline"
-                :disabled="processing"
+                :disabled="processing || generating"
                 @click="emit('cancel')"
                 >Annuler</Button
             >
-            <Button type="submit" class="place-primary" :disabled="processing"
+            <Button
+                type="submit"
+                class="place-primary"
+                :disabled="processing || generating"
                 >Enregistrer le lieu</Button
             >
         </div>

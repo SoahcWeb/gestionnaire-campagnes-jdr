@@ -18,6 +18,15 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    'openrouter' => [
+        'base_url' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1'),
+        'key' => env('OPENROUTER_API_KEY'),
+        'model' => env('OPENROUTER_MODEL', 'deepseek/deepseek-v4.1-flash-1017'),
+        'image_model' => env('OPENROUTER_IMAGE_MODEL', 'black-forest-labs/flux-3-1-image'),
+        'image_quality' => env('OPENROUTER_IMAGE_QUALITY', 'low'),
+        'image_resolution' => env('OPENROUTER_IMAGE_RESOLUTION', '1K'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

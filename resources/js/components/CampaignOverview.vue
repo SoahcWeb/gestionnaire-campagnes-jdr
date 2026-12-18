@@ -141,10 +141,7 @@ function deleteCampaign() {
                 v-if="artwork"
                 class="campaign-identity-frame"
                 :style="{
-                    borderImageSource:
-                        'url(/images/campaigns/themes/campaign-card-' +
-                        artwork +
-                        '.png)',
+                    borderImageSource: `url(/images/campaigns/themes/campaign-card-${artwork}.${artwork === 'starwars' ? 'webp' : 'png'})`,
                 }"
                 aria-hidden="true"
             />

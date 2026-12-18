@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Feather, MapPin, Sparkles } from '@lucide/vue';
+import { MapPin } from '@lucide/vue';
 import { computed, nextTick, ref, watchPostEffect } from 'vue';
+import CampaignCreationMethods from '@/components/CampaignCreationMethods.vue';
 import CampaignPlaceAiForm from '@/components/CampaignPlaceAiForm.vue';
 import CampaignPlaceSheet from '@/components/CampaignPlaceSheet.vue';
 import CampaignPlaceForm from '@/components/CampaignPlaceForm.vue';
 import CampaignPlaceImage from '@/components/CampaignPlaceImage.vue';
 import { Button } from '@/components/ui/button';
+import { useCampaignGeneration } from '@/lib/campaignGeneration';
 import { placeStatuses, placeTypes } from '@/lib/campaignPlaces';
 import type {
     CampaignPlace,
     PlaceEditTab,
     PlaceNote,
     PlaceOption,
+    PlaceProposal,
     PlaceSession,
     PlaceGenerationContext,
     PlaceRelations,
@@ -28,6 +31,7 @@ const props = defineProps<{
     notes: PlaceNote[];
     sessions: PlaceSession[];
     createUrl: string | null;
+    generateUrl: string | null;
     panelFrame?: string;
     defaultImage: string;
     artwork?: string;
@@ -38,6 +42,9 @@ const editingId = ref<number>();
 const editingTab = ref<PlaceEditTab>('general');
 const mode = ref<'choice' | 'manual' | 'ai'>('choice');
 const manualStarted = ref(false);
+const saving = ref(false);
+const { proposal, revision, busy, error, generate, clear } =
+    useCampaignGeneration<PlaceProposal>();
 const editorHeading = ref<HTMLElement>();
 const editing = computed(() =>
     props.places.find(
@@ -52,7 +59,7 @@ const selectedPlace = computed(() =>
 );
 const creationBanner = computed(() =>
     !props.placeId && props.artwork
-        ? `/images/campaigns/places/banners/titre-creer-un-lieu-${props.artwork}.png`
+        ? `/images/campaigns/places/banners/titre-creer-un-lieu-${props.artwork}.${props.artwork === 'starwars' ? 'webp' : 'png'}`
         : undefined,
 );
 const loadedBanner = ref<string>();
@@ -65,25 +72,6 @@ watchPostEffect(() => {
         loadedBanner.value = creationBanner.value;
     }
 });
-const methods = [
-    {
-        mode: 'manual',
-        asset: 'creation-manuelle',
-        icon: Feather,
-        title: 'Création manuelle',
-        description: 'Renseignez vous-même les informations du lieu.',
-        action: 'Créer manuellement',
-    },
-    {
-        mode: 'ai',
-        asset: 'generation-ia',
-        icon: Sparkles,
-        title: 'Générer avec l’IA',
-        description:
-            'Décrivez votre idée et obtenez une proposition adaptée à votre campagne.',
-        action: 'Utiliser l’IA',
-    },
-] as const;
 
 function showCreation() {
     void selectMode('choice');
@@ -91,6 +79,14 @@ function showCreation() {
 }
 
 async function selectMode(value: typeof mode.value) {
+    if (value === 'choice' && mode.value === 'ai') {
+        if (
+            proposal.value &&
+            !window.confirm('Abandonner la proposition de lieu ?')
+        )
+            return;
+        clear();
+    }
     if (value === 'manual') manualStarted.value = true;
     mode.value = value;
     await nextTick();
@@ -98,6 +94,7 @@ async function selectMode(value: typeof mode.value) {
 }
 
 function cancelEdit() {
+    clear();
     editingId.value = undefined;
     manualStarted.value = false;
     void selectMode('choice');
@@ -148,77 +145,6 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
 </script>
 
 <template>
-    <section
-        v-if="!placeId"
-        class="chronicles-card campaign-place-list min-w-0"
-        aria-labelledby="campaign-places-heading"
-        :style="{ borderImageSource: panelFrame }"
-    >
-        <h2 id="campaign-places-heading" :class="{ 'text-center': !placeId }">
-            Lieux de la campagne
-        </h2>
-        <div
-            v-if="!places.length"
-            class="place-empty mt-4 grid justify-items-center gap-3 text-center"
-        >
-            <img
-                v-if="artwork"
-                :src="`/images/campaigns/places/emblems/embleme-lieux-${artwork}.png`"
-                class="w-full max-w-52"
-                alt=""
-            />
-            <MapPin v-else class="size-10" aria-hidden="true" />
-            <p>Aucun lieu enregistré.</p>
-            <Button
-                v-if="formAction && !selectedPlace"
-                type="button"
-                class="place-primary"
-                @click="showCreation"
-            >
-                Créer un lieu
-            </Button>
-        </div>
-        <ul v-else class="mt-4 grid gap-3">
-            <li
-                v-for="place in places"
-                :id="`lieu-${place.id}`"
-                :key="place.id"
-                tabindex="-1"
-                class="campaign-place grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-start gap-2 rounded-md border p-3 wrap-anywhere sm:grid-cols-[7rem_minmax(0,1fr)]"
-            >
-                <CampaignPlaceImage
-                    :src="place.image_url || defaultImage"
-                    alt=""
-                    class="row-span-3 rounded"
-                />
-                <h3>{{ place.name }}</h3>
-                <div class="flex flex-wrap gap-2">
-                    <span class="campaign-badge">{{
-                        placeTypes[place.type ?? 'other']
-                    }}</span>
-                    <span
-                        class="campaign-badge"
-                        :data-tone="
-                            place.status === 'undiscovered'
-                                ? 'private'
-                                : 'shared'
-                        "
-                    >
-                        {{ placeStatuses[place.status ?? 'discovered'] }}
-                    </span>
-                </div>
-                <Link
-                    :href="campaignEntryUrl('places', campaignId, place.id)"
-                    :aria-label="`Voir le lieu « ${place.name} »`"
-                    :aria-current="placeId === place.id ? 'page' : undefined"
-                    class="campaign-panel-action justify-self-start"
-                >
-                    Voir le lieu
-                </Link>
-            </li>
-        </ul>
-    </section>
-
     <CampaignPlaceSheet
         v-if="selectedPlace && !editing"
         :place="selectedPlace"
@@ -234,13 +160,14 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
 
     <section
         v-if="formAction"
-        class="chronicles-card campaign-place-editor min-w-0 wrap-anywhere"
+        class="chronicles-card campaign-place-editor campaign-entry-editor min-w-0 wrap-anywhere"
         :class="{
             'campaign-place-editor--compact':
                 bannerVisible && mode === 'choice',
             'campaign-place-editor--detail': placeId,
         }"
         aria-labelledby="campaign-place-editor"
+        :data-entry-form-active="mode !== 'choice' || undefined"
         :style="{ borderImageSource: panelFrame }"
     >
         <div
@@ -288,65 +215,42 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
             <Button
                 v-if="!selectedPlace && mode !== 'choice'"
                 type="button"
-                variant="outline"
-                size="sm"
-                class="ml-auto"
+                class="place-primary ml-auto"
+                :disabled="saving"
                 @click="selectMode('choice')"
                 >Changer de méthode</Button
             >
         </div>
 
         <template v-if="!selectedPlace && formAction">
-            <div v-if="mode === 'choice'" class="place-methods mt-4 grid gap-3">
-                <article
-                    v-for="method in methods"
-                    :key="method.mode"
-                    class="place-method"
-                    :class="{ 'place-method--illustrated': artwork }"
-                    :style="
-                        artwork
-                            ? {
-                                  backgroundImage: `url(/images/campaigns/places/backgrounds/bg-${method.asset}-${artwork}.png)`,
-                              }
-                            : undefined
-                    "
-                >
-                    <div class="place-method-emblem">
-                        <img
-                            v-if="artwork"
-                            :src="`/images/campaigns/places/emblems/embleme-${method.asset}-${artwork}.png`"
-                            alt=""
-                        />
-                        <component
-                            :is="method.icon"
-                            v-else
-                            aria-hidden="true"
-                        />
-                    </div>
-                    <h3>{{ method.title }}</h3>
-                    <p>{{ method.description }}</p>
-                    <Button
-                        type="button"
-                        class="place-primary"
-                        @click="selectMode(method.mode)"
-                        >{{ method.action }}</Button
-                    >
-                </article>
-            </div>
+            <CampaignCreationMethods
+                v-if="mode === 'choice'"
+                kind="place"
+                :artwork="artwork"
+                @select="selectMode"
+            />
             <CampaignPlaceAiForm
                 v-if="generationContext"
                 v-show="mode === 'ai'"
                 :context="generationContext"
-                :relations="relations"
+                :busy="busy"
+                :disabled="saving"
+                :error="error"
+                :has-proposal="!!proposal"
+                @generate="generate(generateUrl, $event)"
             />
         </template>
 
         <CampaignPlaceForm
-            v-if="formAction && (editing || manualStarted)"
-            v-show="editing || mode === 'manual'"
-            :key="editing?.id ?? 'new'"
+            v-if="formAction && (editing || manualStarted || proposal)"
+            v-show="editing || mode === 'manual' || (mode === 'ai' && proposal)"
+            :key="editing?.id ?? (proposal ? `ai-${revision}` : 'new')"
             :action="formAction"
+            :campaign-id="campaignId"
             :place="editing"
+            :initial-values="proposal"
+            :generating="busy"
+            @saving="saving = $event"
             :initial-tab="editingTab"
             :relations="formRelations"
             :default-image="defaultImage"
@@ -354,11 +258,88 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
             @saved="cancelEdit"
         />
     </section>
+
+    <section
+        v-if="!placeId"
+        class="chronicles-card campaign-entry-list min-w-0"
+        aria-labelledby="campaign-places-heading"
+        :style="{ borderImageSource: panelFrame }"
+    >
+        <h2 id="campaign-places-heading" class="py-3 text-center">
+            Lieux de votre campagne
+        </h2>
+        <div
+            v-if="!places.length"
+            class="place-empty mt-4 grid justify-items-center gap-3 text-center"
+        >
+            <img
+                v-if="artwork"
+                :src="`/images/campaigns/places/emblems/embleme-lieux-${artwork}.png`"
+                class="w-full max-w-52"
+                alt=""
+            />
+            <MapPin v-else class="size-10" aria-hidden="true" />
+            <p>Aucun lieu enregistré.</p>
+            <Button
+                v-if="formAction && !selectedPlace"
+                type="button"
+                class="place-primary"
+                @click="showCreation"
+            >
+                Créer un lieu
+            </Button>
+        </div>
+        <ul v-else class="mt-4 grid gap-6">
+            <li
+                v-for="place in places"
+                :id="`lieu-${place.id}`"
+                :key="place.id"
+                tabindex="-1"
+                class="campaign-place grid min-w-0 gap-2 wrap-anywhere"
+            >
+                <CampaignPlaceImage
+                    :src="place.image_url || defaultImage"
+                    alt=""
+                    class="campaign-place-thumbnail rounded-md"
+                />
+                <h3>{{ place.name }}</h3>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <div class="flex min-w-0 flex-wrap gap-2">
+                        <span class="campaign-badge">{{
+                            placeTypes[place.type ?? 'other']
+                        }}</span>
+                        <span
+                            class="campaign-badge"
+                            :data-tone="
+                                place.status === 'undiscovered'
+                                    ? 'private'
+                                    : 'shared'
+                            "
+                        >
+                            {{ placeStatuses[place.status ?? 'discovered'] }}
+                        </span>
+                    </div>
+                    <Link
+                        :href="campaignEntryUrl('places', campaignId, place.id)"
+                        :aria-label="`Voir le lieu « ${place.name} »`"
+                        class="campaign-panel-action ml-auto shrink-0"
+                    >
+                        Voir le lieu
+                    </Link>
+                </div>
+            </li>
+        </ul>
+    </section>
 </template>
 
 <style scoped>
+.campaign-place > .campaign-place-thumbnail {
+    max-width: none;
+    aspect-ratio: 1024 / 480;
+}
+
 .campaign-place-editor {
-    container: place-editor / inline-size;
+    container: campaign-editor / inline-size;
 }
 
 .campaign-place-editor--detail {
@@ -386,7 +367,11 @@ section.campaign-place-editor.campaign-place-editor--compact {
     padding: 0.3rem 0.7rem;
     border: 1px solid var(--campaign-border);
     border-radius: 0.4rem;
-    background: color-mix(in srgb, var(--campaign-surface) 65%, #ca994b);
+    background: color-mix(
+        in srgb,
+        var(--campaign-surface) 65%,
+        var(--starwars-border, #ca994b)
+    );
 }
 
 .place-creation-title {
@@ -431,67 +416,5 @@ section.campaign-place-editor.campaign-place-editor--compact {
 
 .campaign-place-editor--compact .place-editor-heading--create + .place-methods {
     margin-top: 0.375rem;
-}
-
-.place-method {
-    display: grid;
-    grid-template-rows: auto auto 1fr auto;
-    justify-items: center;
-    align-items: start;
-    gap: 0.6rem;
-    min-width: 0;
-    padding: 1rem 1rem clamp(2.75rem, 6cqi, 4rem);
-    border: 1px solid var(--campaign-border);
-    border-radius: 0.75rem;
-    background-color: var(--campaign-surface);
-    text-align: center;
-}
-
-.place-method--illustrated {
-    border-color: transparent;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-}
-
-.place-method h3 {
-    font-size: clamp(1.35rem, 3.75cqi, 2.2rem);
-}
-
-.place-method p {
-    max-width: 32ch;
-    line-height: 1.4;
-}
-
-.place-method-emblem {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(0.35rem, 1.5cqi, 0.85rem);
-    width: 100%;
-}
-
-.place-method-emblem::before,
-.place-method-emblem::after {
-    flex: 1;
-    max-width: 5rem;
-    border-block-start: 1px solid var(--campaign-border);
-    content: '';
-}
-
-.place-method-emblem img {
-    width: clamp(4.5rem, 11cqi, 6.5rem);
-    aspect-ratio: 1;
-    object-fit: contain;
-}
-
-@container place-editor (min-width: 31rem) {
-    .place-methods {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .place-method {
-        min-height: 34cqi;
-    }
 }
 </style>

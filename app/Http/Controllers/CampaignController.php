@@ -33,6 +33,7 @@ class CampaignController extends Controller
                 'description' => $campaign->description,
                 'role' => $campaign->pivot->role,
                 'game_type' => $campaign->game_type,
+                'theme' => $campaign->gameTheme(),
                 'frame' => $campaign->frame,
                 'members_count' => $campaign->members_count,
             ]);
@@ -46,13 +47,15 @@ class CampaignController extends Controller
             'campaigns' => $request->user()->campaigns()
                 ->where('campaigns.created_by', $request->user()->getKey())
                 ->orderBy('campaigns.name')
-                ->get(['campaigns.id', 'campaigns.name', 'campaigns.frame'])
+                ->get(['campaigns.id', 'campaigns.name', 'campaigns.frame', 'campaigns.game_type'])
                 ->map(fn (Campaign $campaign): array => [
                     'id' => $campaign->id,
                     'name' => $campaign->name,
+                    'theme' => $campaign->gameTheme(),
                     'frame' => $campaign->frame,
                 ]),
             'gameTypes' => array_keys(Campaign::GAME_SYSTEMS),
+            'generateUrl' => Gate::allows('create', Campaign::class) ? route('campaigns.generate', absolute: false) : null,
         ]);
     }
 
@@ -126,6 +129,7 @@ class CampaignController extends Controller
             'section' => $section,
             'sectionItem' => $sectionItem,
             'placeGenerationContext' => $canEdit && $section === 'places' ? [
+                'name' => $campaign->name,
                 'gameType' => $campaign->game_type,
                 'description' => $campaign->description,
                 'context' => $campaign->context,
@@ -160,9 +164,13 @@ class CampaignController extends Controller
                             ], false)
                             : ($quest->image_settings['default_path'] ?? $defaultQuestImage);
                     }
-                    if ($canGenerateQuest && $section === 'quests' && $quest->status === 'proposed') {
+                    if ($canGenerateQuest && $section === 'quests') {
                         $data['image_settings'] = $quest->image_settings;
-                        $data['save_url'] = route('campaigns.quests.save', [$campaign, $quest], false);
+                        if ($quest->status === 'proposed') {
+                            $data['save_url'] = route('campaigns.quests.save', [$campaign, $quest], false);
+                        } else {
+                            $data['image_update_url'] = route('campaigns.quests.image.update', [$campaign, $quest], false);
+                        }
                     }
 
                     return $data;
@@ -231,6 +239,8 @@ class CampaignController extends Controller
                 'createPlace' => $canEdit ? route('campaigns.places.store', $campaign, false) : null,
                 'createNote' => $canEdit ? route('campaigns.notes.store', $campaign, false) : null,
                 'createQuest' => $canGenerateQuest ? route('campaigns.quests.store', $campaign, false) : null,
+                'generatePlace' => $canEdit && $section === 'places' ? route('campaigns.places.generate', $campaign, false) : null,
+                'generateQuest' => $canGenerateQuest && $section === 'quests' ? route('campaigns.quests.generate', $campaign, false) : null,
                 'deleteCampaign' => Gate::allows('delete', $campaign) ? route('campaigns.destroy', $campaign, false) : null,
             ],
         ]);
@@ -321,13 +331,6 @@ class CampaignController extends Controller
         }
 
         return $saved;
-    }
-
-    public function generateQuest(Campaign $campaign): never
-    {
-        Gate::authorize('generateQuest', $campaign);
-
-        abort(501, 'La génération de quête n’est pas encore disponible.');
     }
 
     public function destroy(Campaign $campaign): RedirectResponse

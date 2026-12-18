@@ -5,6 +5,7 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import CampaignPlaceCard from '@/components/CampaignPlaceCard.vue';
+import CampaignImageGenerator from '@/components/CampaignImageGenerator.vue';
 import CampaignPlaceActivityDialog from '@/components/CampaignPlaceActivityDialog.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,7 +21,6 @@ import {
     placeMarbleUrl,
     placePrivateFields,
     placePublicFields,
-    placeSheetBackgroundUrl,
     placeStatuses,
     placeTypes,
 } from '@/lib/campaignPlaces';
@@ -44,10 +44,10 @@ const props = defineProps<{
 }>();
 defineEmits<{ edit: [tab: PlaceEditTab] }>();
 
-const sheetBackground = computed(() => placeSheetBackgroundUrl(props.artwork));
 const bannerImage = computed(() => props.place.image_url || props.defaultImage);
 const gm = computed(() => Boolean(props.place.update_url));
 const imageInput = ref<HTMLInputElement>();
+const imageGenerator = ref<InstanceType<typeof CampaignImageGenerator>>();
 const uploadingImage = ref(false);
 const tabs = [
     { key: 'interactions', label: 'Interactions et indices' },
@@ -100,12 +100,16 @@ const hasInteractions = computed(() =>
     ),
 );
 
-function uploadPlaceImage(event: Event) {
+function previewPlaceImage(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const image = input.files?.[0];
-    const updateUrl = props.place.update_url;
     input.value = '';
-    if (!image || !updateUrl || uploadingImage.value) return;
+    if (image) imageGenerator.value?.select(image);
+}
+
+function uploadPlaceImage(image: File) {
+    const updateUrl = props.place.update_url;
+    if (!updateUrl || uploadingImage.value) return;
 
     uploadingImage.value = true;
     const uploadFailed = () => {
@@ -119,7 +123,10 @@ function uploadPlaceImage(event: Event) {
         {
             errorBag: `place-${props.place.id}`,
             preserveScroll: true,
-            onSuccess: () => toast.success('Image du lieu enregistrée.'),
+            onSuccess: () => {
+                imageGenerator.value?.close();
+                toast.success('Image du lieu enregistrée.');
+            },
             onError: (errors) =>
                 toast.error(
                     errors.image_file ??
@@ -132,10 +139,6 @@ function uploadPlaceImage(event: Event) {
             },
         },
     );
-}
-
-function requestPlaceImageGeneration() {
-    toast.info('La génération d’images de lieux par IA est indisponible.');
 }
 
 function noteUrl(id: number) {
@@ -210,7 +213,7 @@ async function copyDescription() {
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
                         hidden
-                        @change="uploadPlaceImage"
+                        @change="previewPlaceImage"
                     />
                     <TooltipProvider>
                         <Tooltip>
@@ -243,7 +246,8 @@ async function copyDescription() {
                                     size="icon"
                                     class="sheet-image-action rounded-full shadow-sm"
                                     aria-label="Générer une image"
-                                    @click="requestPlaceImageGeneration"
+                                    :disabled="uploadingImage"
+                                    @click="imageGenerator?.open()"
                                 >
                                     <Sparkles aria-hidden="true" />
                                 </Button>
@@ -266,17 +270,19 @@ async function copyDescription() {
                 </ul>
             </div>
         </header>
+        <CampaignImageGenerator
+            v-if="gm"
+            ref="imageGenerator"
+            kind="place"
+            :campaign-id="campaignId"
+            :item-id="place.id"
+            :disabled="uploadingImage"
+            controlled
+            saved
+            @use="uploadPlaceImage"
+        />
 
-        <section
-            class="place-cards-background"
-            aria-label="Informations du lieu"
-        >
-            <img
-                v-if="sheetBackground"
-                :src="sheetBackground"
-                class="sheet-background"
-                alt=""
-            />
+        <section class="place-sheet-body" aria-label="Informations du lieu">
             <div class="place-cards-content">
                 <div v-if="gm" class="flex justify-end">
                     <Button
@@ -733,9 +739,7 @@ async function copyDescription() {
     flex-direction: column;
 }
 
-.place-cards-background {
-    display: grid;
-    isolation: isolate;
+.place-sheet-body {
     flex: 1;
     width: 100%;
     min-width: 0;
@@ -744,26 +748,11 @@ async function copyDescription() {
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: radial-gradient(
-        ellipse at 30% 25%,
-        var(--campaign-surface),
-        color-mix(in srgb, var(--campaign-surface) 72%, #c89659)
-    );
 }
 
 .place-cards-content {
-    grid-area: 1 / 1;
     min-width: 0;
     padding: clamp(0.85rem, 4.2cqi, 3.5rem);
-}
-
-.sheet-background {
-    grid-area: 1 / 1;
-    align-self: end;
-    z-index: -1;
-    width: 100%;
-    height: auto;
-    pointer-events: none;
 }
 
 .place-sheet .chronicles-card {
