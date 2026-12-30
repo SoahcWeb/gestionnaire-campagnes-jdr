@@ -7,6 +7,7 @@ import CampaignPlaceAiForm from '@/components/CampaignPlaceAiForm.vue';
 import CampaignPlaceSheet from '@/components/CampaignPlaceSheet.vue';
 import CampaignPlaceForm from '@/components/CampaignPlaceForm.vue';
 import CampaignPlaceImage from '@/components/CampaignPlaceImage.vue';
+import CampaignGenerationPricing from '@/components/CampaignGenerationPricing.vue';
 import { Button } from '@/components/ui/button';
 import { useCampaignGeneration } from '@/lib/campaignGeneration';
 import { placeStatuses, placeTypes } from '@/lib/campaignPlaces';
@@ -18,6 +19,7 @@ import type {
     PlaceProposal,
     PlaceSession,
     PlaceGenerationContext,
+    PlaceGenerationPricing,
     PlaceRelations,
 } from '@/lib/campaignPlaces';
 import { campaignEntryUrl } from '@/lib/campaignNavigation';
@@ -36,6 +38,7 @@ const props = defineProps<{
     defaultImage: string;
     artwork?: string;
     generationContext?: PlaceGenerationContext | null;
+    generationPricing?: PlaceGenerationPricing | null;
 }>();
 
 const editingId = ref<number>();
@@ -223,12 +226,18 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
         </div>
 
         <template v-if="!selectedPlace && formAction">
-            <CampaignCreationMethods
-                v-if="mode === 'choice'"
-                kind="place"
-                :artwork="artwork"
-                @select="selectMode"
-            />
+            <template v-if="mode === 'choice'">
+                <CampaignCreationMethods
+                    kind="place"
+                    :artwork="artwork"
+                    @select="selectMode"
+                />
+                <CampaignGenerationPricing
+                    v-if="generationPricing"
+                    :pricing="generationPricing"
+                    kind="place"
+                />
+            </template>
             <CampaignPlaceAiForm
                 v-if="generationContext"
                 v-show="mode === 'ai'"

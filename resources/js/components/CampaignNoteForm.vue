@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 
 defineProps<{
     action: string;
+    sessionId?: number;
     note?: {
         id: number;
         public_text: string | null;
@@ -18,12 +19,25 @@ defineProps<{
     <Form
         :action="action"
         :method="note ? 'put' : 'post'"
-        :error-bag="note ? 'note-' + note.id : 'note'"
+        :error-bag="
+            note
+                ? 'note-' + note.id
+                : sessionId
+                  ? 'note-session-' + sessionId
+                  : 'note'
+        "
         :reset-on-success="!note"
         :options="{ preserveScroll: true }"
         class="grid gap-3"
         v-slot="{ errors, processing }"
     >
+        <input
+            v-if="sessionId"
+            type="hidden"
+            name="game_session_id"
+            :value="sessionId"
+        />
+        <InputError :message="errors.game_session_id" />
         <div class="grid gap-2">
             <Label :for="'note-public-' + (note?.id ?? 'new')"
                 >Partie publique</Label

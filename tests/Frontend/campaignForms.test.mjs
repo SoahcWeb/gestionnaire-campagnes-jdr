@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { createInertiaApp } from '@inertiajs/vue3';
 import vue from '@vitejs/plugin-vue';
 import { createServer } from 'vite';
-import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 
 void test('les formulaires et fiches rendent les champs et relations des propositions', async () => {
@@ -44,7 +44,12 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
         const { default: view } = await server.ssrLoadModule(
             '/resources/js/components/' + component + '.vue',
         );
-        return renderToString(createSSRApp(view, props));
+        const renderInertia = await createInertiaApp({ resolve: () => view });
+        const { body } = await renderInertia(
+            { component, props, url: '/', version: null },
+            renderToString,
+        );
+        return body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
     }
 
     function includes(html, values) {
@@ -66,6 +71,39 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
             private_details: { secrets: 'Trappe cachée' },
         };
         const characters = [{ id: 42, name: 'Alix' }];
+        const entryNpcs = {
+            fields: {},
+            linked: [
+                {
+                    ...characters[0],
+                    game_sheet: {
+                        ruleset: 'eote',
+                        values: { brawn: 3 },
+                        lists: { skills: [{ name: 'Sang-froid', rank: 2 }] },
+                        thresholds: [],
+                    },
+                },
+                { id: 43, name: 'Ancien PNJ', hasGameSheet: false },
+            ],
+            manage: {
+                existing: [],
+                schemas: {
+                    eote: {
+                        label: 'Edge of the Empire',
+                        fields: { brawn: { label: 'Vigueur' } },
+                        lists: {
+                            skills: {
+                                label: 'Compétences',
+                                fields: {
+                                    name: { label: 'Nom' },
+                                    rank: { label: 'Rang' },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        };
         const relations = [
             {
                 key: 'character_ids',
@@ -98,6 +136,7 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
             notes: [],
             sessions: [],
             defaultImage,
+            entryNpcs,
         });
         includes(placeSheet, [
             'Résumé du phare',
@@ -105,6 +144,9 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
             'Brume',
             'Lanterne',
             'Alix',
+            'Vigueur 3',
+            'Sang-froid',
+            'Aucune fiche de jeu enregistrée',
             'aria-label="Importer une image"',
             'aria-label="Générer une image"',
         ]);
@@ -132,6 +174,7 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
             ...questProps,
             questId: 9,
             quests: [{ id: 9, status: 'proposed', ...quest }],
+            entryNpcs,
         });
         includes(questSheet, [
             'Résumé prérempli',

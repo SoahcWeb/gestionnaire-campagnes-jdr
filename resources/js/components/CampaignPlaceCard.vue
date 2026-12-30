@@ -52,7 +52,10 @@ watchPostEffect(() => {
             class="place-sheet-card-heading"
             :data-long-title="title.length > 23 || undefined"
         >
-            <h2>{{ title }}</h2>
+            <h2>
+                <slot name="icon" />
+                {{ title }}
+            </h2>
         </header>
         <div class="place-sheet-card-content">
             <div
@@ -81,9 +84,10 @@ watchPostEffect(() => {
 }
 
 .place-sheet-card--illustrated {
-    --frame-top: calc(100cqi * 285 / 1536);
-    --frame-bottom: calc(100cqi * 350 / 1536);
-    --frame-edge: calc(100cqi * 40 / 1536);
+    --frame-scale: min(100cqi, var(--sheet-card-frame-max, 100cqi));
+    --frame-top: calc(var(--frame-scale) * 285 / 1536);
+    --frame-bottom: calc(var(--frame-scale) * 350 / 1536);
+    --frame-edge: calc(var(--frame-scale) * 40 / 1536);
     isolation: isolate;
     background-color: var(--campaign-surface);
 }
@@ -104,6 +108,13 @@ watchPostEffect(() => {
     text-align: center;
 }
 
+.place-sheet-card-heading :slotted(svg) {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    vertical-align: -0.05em;
+}
+
 .place-sheet-card--illustrated .place-sheet-card-heading {
     position: relative;
     height: var(--frame-top);
@@ -111,7 +122,7 @@ watchPostEffect(() => {
 
 .place-sheet-card--illustrated .place-sheet-card-heading h2 {
     position: absolute;
-    top: calc(100cqi * 151 / 1536);
+    top: calc(var(--frame-scale) * 151 / 1536);
     left: 50%;
     width: 49%;
     transform: translate(-50%, -50%);

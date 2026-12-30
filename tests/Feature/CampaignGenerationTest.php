@@ -167,6 +167,7 @@ class CampaignGenerationTest extends TestCase
         $this->actingAs($player)->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('campaign.quests.0.summary', 'Cherchez la cloche.')
             ->missing('campaign.quests.0.details'));
+        Http::assertSentCount(1);
     }
 
     public function test_generation_checks_permissions_and_participant_scope_before_contacting_the_provider(): void

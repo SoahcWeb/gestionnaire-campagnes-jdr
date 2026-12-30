@@ -3,16 +3,12 @@ import { computed } from 'vue';
 
 const props = defineProps<{
     campaignId: number;
+    imageUrl: string;
     frameId?: string | null;
+    frameImage?: string | null;
+    fullFrame?: boolean;
     theme?: string;
 }>();
-
-const covers = [
-    '/images/dashboard/campaign-cite-royale.png',
-    '/images/dashboard/campaign-foret-ancienne.png',
-    '/images/dashboard/campaign-montagnes-neigees.png',
-    '/images/dashboard/campaign-cote-navire.png',
-] as const;
 
 const frames = [
     {
@@ -37,7 +33,9 @@ const frames = [
     },
 ] as const;
 
-const coverIndex = computed(() => (props.campaignId - 1) % covers.length);
+const standaloneFrame = computed(
+    () => !props.frameImage && !props.fullFrame && props.theme === 'starwars',
+);
 const frame = computed(
     () =>
         frames.find(({ id }) => id === props.frameId) ??
@@ -46,9 +44,27 @@ const frame = computed(
 </script>
 
 <template>
-    <span class="campaign-artwork" aria-hidden="true">
+    <span
+        class="campaign-artwork"
+        :class="{
+            'campaign-artwork--illustrated': frameImage || fullFrame,
+            'campaign-artwork--standalone': standaloneFrame,
+        }"
+        aria-hidden="true"
+    >
         <img
-            v-if="theme === 'starwars'"
+            class="campaign-folder-cover"
+            :class="{
+                'campaign-folder-cover--royal':
+                    (frameImage ? frameId : frame.id) === 'royal',
+            }"
+            :src="imageUrl"
+            alt=""
+            loading="lazy"
+            decoding="async"
+        />
+        <img
+            v-if="standaloneFrame"
             class="campaign-folder-frame"
             src="/images/campaigns/maps/campaign-map-starwars.png"
             width="1448"
@@ -57,27 +73,16 @@ const frame = computed(
             loading="lazy"
             decoding="async"
         />
-        <template v-else>
-            <img
-                class="campaign-folder-cover"
-                :class="{
-                    'campaign-folder-cover--royal': frame.id === 'royal',
-                }"
-                :src="covers[coverIndex]"
-                alt=""
-                loading="lazy"
-                decoding="async"
-            />
-            <img
-                class="campaign-folder-frame"
-                :src="frame.src"
-                :width="frame.width"
-                height="992"
-                alt=""
-                loading="lazy"
-                decoding="async"
-            />
-        </template>
+        <img
+            v-else
+            class="campaign-folder-frame"
+            :src="frameImage ?? frame.src"
+            :width="frameImage ? 1586 : frame.width"
+            height="992"
+            alt=""
+            loading="lazy"
+            decoding="async"
+        />
     </span>
 </template>
 
@@ -104,6 +109,50 @@ const frame = computed(
 .campaign-folder-cover--royal {
     left: 16%;
     width: 79%;
+}
+
+.campaign-artwork--illustrated .campaign-folder-cover {
+    inset: 8% 2.5% auto 16%;
+    height: 42%;
+    width: 81.5%;
+}
+
+.campaign-artwork--illustrated .campaign-folder-frame {
+    aspect-ratio: 1586 / 992;
+}
+
+.campaign-artwork--illustrated .campaign-folder-cover--royal {
+    left: 13%;
+    width: 84.5%;
+}
+
+.campaign-artwork--standalone .campaign-folder-cover {
+    z-index: 2;
+    inset: 9% 6% auto;
+    width: 88%;
+    height: 57%;
+}
+
+.campaign-artwork--standalone
+    .campaign-folder-cover:not([src^='/images/campaigns/campaign-default-']) {
+    mask-image: radial-gradient(ellipse at center, black 62%, transparent 76%);
+}
+
+/* Clip around the corner ornaments and top medallion without fading the cover. */
+.campaign-artwork--standalone
+    .campaign-folder-cover[src^='/images/campaigns/campaign-default-'] {
+    clip-path: polygon(
+        0 16%,
+        6% 0,
+        44% 0,
+        47% 8%,
+        53% 8%,
+        56% 0,
+        94% 0,
+        100% 16%,
+        100% 100%,
+        0 100%
+    );
 }
 
 .campaign-folder-frame {

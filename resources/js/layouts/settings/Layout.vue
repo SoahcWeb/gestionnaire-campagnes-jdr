@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import ChroniclesTab from '@/components/ChroniclesTab.vue';
+import PageBanner from '@/components/PageBanner.vue';
 import WorkspaceBackground from '@/components/WorkspaceBackground.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
@@ -18,12 +20,17 @@ const sidebarNavItems: NavItem[] = [
         href: editSecurity(),
     },
     {
-        title: 'Appearance',
+        title: 'Apparence',
         href: editAppearance(),
     },
 ];
 
 const { isCurrentUrl } = useCurrentUrl();
+const bannerTitle = computed(() => {
+    if (isCurrentUrl(editSecurity())) return 'Paramètres de sécurité';
+    if (isCurrentUrl(editAppearance())) return 'Paramètres d’apparence';
+    return 'Votre espace personnel';
+});
 </script>
 
 <template>
@@ -31,27 +38,40 @@ const { isCurrentUrl } = useCurrentUrl();
         <WorkspaceBackground
             image="/images/settings/parametres-background.png"
         />
-        <header class="workspace-heading">
-            <h1>Paramètres</h1>
-            <div class="chronicles-ornament" aria-hidden="true">✦</div>
-        </header>
+        <PageBanner
+            :title="bannerTitle"
+            :subtitle="
+                isCurrentUrl(editProfile())
+                    ? 'Personnalisez votre profil et gérez les préférences de votre compte.'
+                    : undefined
+            "
+        />
 
         <div class="settings-content">
             <nav
-                class="settings-panel settings-navigation"
+                class="settings-panel settings-tab-navigation"
                 aria-label="Rubriques des paramètres"
             >
-                <Link
+                <ChroniclesTab
                     v-for="item in sidebarNavItems"
                     :key="toUrl(item.href)"
                     :href="item.href"
                     :aria-current="isCurrentUrl(item.href) ? 'page' : undefined"
                 >
                     {{ item.title }}
-                </Link>
+                </ChroniclesTab>
             </nav>
 
             <div class="min-w-0 space-y-5"><slot /></div>
         </div>
     </div>
 </template>
+
+<style scoped>
+.settings-tab-navigation {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    justify-items: center;
+    padding: 0.5rem;
+}
+</style>

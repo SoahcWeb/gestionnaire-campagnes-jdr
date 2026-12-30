@@ -1,4 +1,5 @@
 export type CampaignSettings = {
+    npc_ruleset?: string | null;
     house_rules?: string | null;
     expected_players?: number | null;
     starting_experience?: string | null;
@@ -37,4 +38,26 @@ export type QuestDetails = {
     place_ids?: number[];
     character_ids?: number[];
     quest_ids?: number[];
+};
+export type CampaignTimelineSession = {
+    id: number;
+    number: number | null;
+    title: string | null;
+    date: string;
+    start_time: string;
+    end_time: string | null;
+    end_date: string | null;
+    type: import('@/lib/calendar').SessionType | null;
+    location: string | null;
+    status: import('@/lib/calendar').SessionStatus;
+    status_label: string;
+    description: string | null;
+    url: string;
+    notes: {
+        id: number;
+        public_text: string | null;
+        private_text?: string | null;
+    }[];
+    places: { id: number; name: string; url: string }[];
+    private_notes?: string | null;
 };

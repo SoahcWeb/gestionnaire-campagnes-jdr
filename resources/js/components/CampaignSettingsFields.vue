@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 import CampaignImageGenerator from '@/components/CampaignImageGenerator.vue';
 import InputError from '@/components/InputError.vue';
@@ -15,6 +16,11 @@ const props = defineProps<{
     mapUrl?: string | null;
     campaignId?: number;
     errors: Record<string, string>;
+}>();
+
+const page = usePage<{
+    npcRulesetOptions?: Record<string, string>;
+    npcDefaultRuleset?: string | null;
 }>();
 
 const mapMode = ref(props.settings?.map_mode ?? 'none');
@@ -67,6 +73,36 @@ function cancelMapSelection() {
 
 <template>
     <div class="grid gap-3">
+        <div
+            v-if="
+                campaignId &&
+                Object.keys(page.props.npcRulesetOptions ?? {}).length
+            "
+            class="grid gap-1"
+        >
+            <Label :for="`${idPrefix}-npc-ruleset`"
+                >Édition des fiches de jeu des PNJ</Label
+            >
+            <select
+                :id="`${idPrefix}-npc-ruleset`"
+                name="settings[npc_ruleset]"
+                class="chronicles-textarea"
+                :value="
+                    settings?.npc_ruleset ?? page.props.npcDefaultRuleset ?? ''
+                "
+                :aria-invalid="!!errors['settings.npc_ruleset']"
+            >
+                <option value="">Non renseignée</option>
+                <option
+                    v-for="(label, key) in page.props.npcRulesetOptions"
+                    :key="key"
+                    :value="key"
+                >
+                    {{ label }}
+                </option>
+            </select>
+            <InputError :message="errors['settings.npc_ruleset']" />
+        </div>
         <div v-for="field in textFields" :key="field.key" class="grid gap-1">
             <Label :for="`${idPrefix}-${field.key}`">
                 {{ field.label }} (facultatif)

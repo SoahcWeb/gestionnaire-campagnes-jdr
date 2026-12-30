@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import { Sparkles } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { useImagePreview } from '@/lib/campaignImages';
+import type { PlaceGenerationPricing } from '@/lib/campaignPlaces';
+import { proposedGenerationCredits, proposedImageOffer } from '@/lib/pricing';
 
 const props = defineProps<{
     kind: 'campaign' | 'place' | 'quest';
@@ -11,7 +14,21 @@ const props = defineProps<{
     controlled?: boolean;
     saved?: boolean;
     disabled?: boolean;
+    withGeneratedText?: boolean;
 }>();
+const page = usePage<{
+    placeGenerationPricing?: PlaceGenerationPricing | null;
+    questGenerationPricing?: PlaceGenerationPricing | null;
+}>();
+const imageOffer = computed(() => {
+    const pricing =
+        props.kind === 'place'
+            ? page.props.placeGenerationPricing
+            : props.kind === 'quest'
+              ? page.props.questGenerationPricing
+              : null;
+    return proposedImageOffer(pricing?.image?.quality);
+});
 const emit = defineEmits<{ use: [file: File] }>();
 const panel = ref<HTMLElement>();
 const previewPanel = ref<HTMLElement>();
@@ -162,6 +179,24 @@ defineExpose({ open, select, close });
                     maxlength="500"
                 />
             </label>
+            <p v-if="imageOffer" class="text-sm">
+                {{ imageOffer.label }} · Tarif proposé par génération ou
+                régénération :
+                <strong>{{ imageOffer.credits }} crédits</strong>. Aucun crédit
+                n’est déduit actuellement.
+            </p>
+            <p
+                v-if="imageOffer && kind === 'quest' && withGeneratedText"
+                class="text-sm"
+            >
+                Total proposé pour la quête et cette illustration :
+                <strong
+                    >{{
+                        proposedGenerationCredits.quest + imageOffer.credits
+                    }}
+                    crédits</strong
+                >.
+            </p>
             <p v-if="error" role="alert" class="text-sm text-destructive">
                 {{ error }}
             </p>

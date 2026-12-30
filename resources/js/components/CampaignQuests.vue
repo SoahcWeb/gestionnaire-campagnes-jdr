@@ -1,8 +1,23 @@
 <script setup lang="ts">
 import { Form, Link } from '@inertiajs/vue3';
+import {
+    BookOpen,
+    Compass,
+    Gift,
+    LockKeyhole,
+    MapPin,
+    ScrollText,
+    Signpost,
+    Target,
+    Users,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CampaignCreationMethods from '@/components/CampaignCreationMethods.vue';
+import CampaignDetailBanner from '@/components/CampaignDetailBanner.vue';
+import CampaignEntryNpcs from '@/components/CampaignEntryNpcs.vue';
+import CampaignGenerationPricing from '@/components/CampaignGenerationPricing.vue';
 import CampaignGenerationForm from '@/components/CampaignGenerationForm.vue';
+import CampaignPlaceCard from '@/components/CampaignPlaceCard.vue';
 import CampaignQuestStrip from '@/components/CampaignQuestStrip.vue';
 import InputError from '@/components/InputError.vue';
 import QuestImageFields from '@/components/QuestImageFields.vue';
@@ -11,6 +26,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCampaignGeneration } from '@/lib/campaignGeneration';
 import { campaignEntryUrl } from '@/lib/campaignNavigation';
+import type {
+    PlaceCardFrame,
+    PlaceGenerationPricing,
+} from '@/lib/campaignPlaces';
 import type {
     CampaignQuestPreview,
     QuestDetails,
@@ -33,6 +52,7 @@ const props = defineProps<{
     createUrl: string | null;
     generateUrl: string | null;
     defaultImage: string;
+    generationPricing?: PlaceGenerationPricing | null;
     panelFrame?: string;
     places: { id: number; name: string }[];
     characters: { id: number; name: string }[];
@@ -116,6 +136,86 @@ const selectedRelations = computed(() =>
         ),
     })),
 );
+type QuestTextCard = {
+    title: string;
+    frame: PlaceCardFrame;
+    icon: typeof BookOpen;
+    wide?: boolean;
+    entries: { label?: string; text?: string | null }[];
+};
+
+const visibleQuestCards = computed(() => {
+    const details = selectedQuest.value?.details;
+    if (!details) return [];
+
+    const cards: QuestTextCard[] = [
+        {
+            title: 'Description détaillée',
+            frame: 'readAloud',
+            icon: BookOpen,
+            wide: true,
+            entries: [{ text: details.description }],
+        },
+        {
+            title: 'Objectifs',
+            frame: 'points',
+            icon: Target,
+            entries: [
+                { label: 'Objectif principal', text: details.objective },
+                {
+                    label: 'Objectifs secondaires',
+                    text: details.secondary_objectives,
+                },
+            ],
+        },
+        {
+            title: 'Repères de la quête',
+            frame: 'atmosphere',
+            icon: Compass,
+            entries: [
+                {
+                    label: 'Type de quête',
+                    text: questTypes.find(({ value }) => value === details.type)
+                        ?.label,
+                },
+                { label: 'Durée estimée', text: details.duration },
+                { label: 'Difficulté', text: details.difficulty },
+                { label: 'Ambiance', text: details.mood },
+            ],
+        },
+        {
+            title: 'Récompenses',
+            frame: 'points',
+            icon: Gift,
+            entries: [{ text: details.rewards }],
+        },
+        {
+            title: 'Conséquences possibles',
+            frame: 'dangers',
+            icon: Signpost,
+            entries: [{ text: details.consequences }],
+        },
+        {
+            title: 'Secrets du MJ',
+            frame: 'gm',
+            icon: LockKeyhole,
+            wide: true,
+            entries: [{ text: details.private_notes }],
+        },
+    ];
+
+    return cards
+        .map((card) => ({
+            ...card,
+            entries: card.entries.filter(({ text }) => text?.trim()),
+        }))
+        .filter(({ entries }) => entries.length);
+});
+const relationCards = {
+    place_ids: { frame: 'atmosphere', icon: MapPin },
+    character_ids: { frame: 'characters', icon: Users },
+    quest_ids: { frame: 'points', icon: ScrollText },
+} as const;
 const forms = computed(() => [
     ...(props.createUrl && !props.questId
         ? [{ action: props.createUrl, draft: null }]
@@ -129,14 +229,15 @@ const forms = computed(() => [
 </script>
 
 <template>
-    <section
+    <CampaignDetailBanner
         v-if="selectedQuest"
-        class="chronicles-card grid gap-4"
-        aria-labelledby="campaign-quest-detail"
-        :style="{ borderImageSource: panelFrame }"
+        :artwork="artwork"
+        :image="selectedQuest.image_url ?? defaultImage"
+        wide
     >
-        <div class="flex flex-wrap items-center gap-3">
-            <h2 id="campaign-quest-detail">Fiche de la quête</h2>
+        <h1>{{ selectedQuest.title }}</h1>
+        <div class="chronicles-ornament my-2" aria-hidden="true">✦</div>
+        <div>
             <span
                 class="campaign-badge"
                 :data-tone="
@@ -150,11 +251,15 @@ const forms = computed(() => [
                 }}
             </span>
         </div>
-        <img
-            :src="selectedQuest.image_url ?? defaultImage"
-            alt=""
-            class="max-h-80 max-w-full rounded object-contain"
-        />
+    </CampaignDetailBanner>
+
+    <section
+        v-if="selectedQuest"
+        class="chronicles-card grid gap-4"
+        aria-labelledby="campaign-quest-detail"
+        :style="{ borderImageSource: panelFrame }"
+    >
+        <h2 id="campaign-quest-detail">Fiche de la quête</h2>
         <details
             v-if="selectedQuest.image_update_url"
             class="rounded-md border p-3"
@@ -194,34 +299,79 @@ const forms = computed(() => [
                 >
             </Form>
         </details>
-        <p v-if="selectedQuest.summary" class="whitespace-pre-wrap">
-            {{ selectedQuest.summary }}
-        </p>
-        <template v-if="selectedQuest.details">
-            <section
-                class="grid gap-3 border-t pt-4"
-                aria-labelledby="quest-private-heading"
+    </section>
+
+    <section
+        v-if="selectedQuest"
+        class="quest-detail-cards"
+        aria-label="Informations de la quête"
+    >
+        <CampaignPlaceCard
+            title="Résumé de la quête"
+            frame="summary"
+            :system="artwork"
+            :fallback-frame="panelFrame"
+            class="quest-detail-card--wide"
+        >
+            <template #icon><ScrollText aria-hidden="true" /></template>
+            <p class="whitespace-pre-wrap">
+                {{
+                    selectedQuest.summary?.trim()
+                        ? selectedQuest.summary
+                        : 'Aucun résumé renseigné.'
+                }}
+            </p>
+        </CampaignPlaceCard>
+
+        <CampaignPlaceCard
+            v-for="card in visibleQuestCards"
+            :key="card.title"
+            :title="card.title"
+            :frame="card.frame"
+            :system="artwork"
+            :fallback-frame="panelFrame"
+            :class="{ 'quest-detail-card--wide': card.wide }"
+            private
+        >
+            <template #icon
+                ><component :is="card.icon" aria-hidden="true"
+            /></template>
+            <div v-for="entry in card.entries" :key="entry.label">
+                <h3 v-if="entry.label">{{ entry.label }}</h3>
+                <p class="whitespace-pre-wrap">{{ entry.text }}</p>
+            </div>
+        </CampaignPlaceCard>
+
+        <CampaignPlaceCard
+            title="PNJ liés à la quête"
+            frame="characters"
+            :system="artwork"
+            :fallback-frame="panelFrame"
+        >
+            <CampaignEntryNpcs />
+        </CampaignPlaceCard>
+
+        <template v-for="relation in selectedRelations" :key="relation.key">
+            <CampaignPlaceCard
+                v-if="
+                    relation.key !== 'character_ids' &&
+                    (relation.options.length ||
+                        (relation.key === 'place_ids' && startPlace))
+                "
+                :title="relation.label"
+                :frame="relationCards[relation.key].frame"
+                :system="artwork"
+                :fallback-frame="panelFrame"
+                private
             >
-                <h3 id="quest-private-heading">Réservé au maître de jeu</h3>
-                <p v-if="selectedQuest.details.type">
-                    <strong>Type de quête</strong>
-                    {{
-                        questTypes.find(
-                            ({ value }) =>
-                                value === selectedQuest?.details?.type,
-                        )?.label
-                    }}
-                </p>
-                <template v-for="field in textFields" :key="field.key">
-                    <div v-if="selectedQuest.details[field.key]">
-                        <h4 class="font-semibold">{{ field.label }}</h4>
-                        <p class="whitespace-pre-wrap">
-                            {{ selectedQuest.details[field.key] }}
-                        </p>
-                    </div>
+                <template #icon>
+                    <component
+                        :is="relationCards[relation.key].icon"
+                        aria-hidden="true"
+                    />
                 </template>
-                <div v-if="startPlace">
-                    <h4 class="font-semibold">Lieu de départ</h4>
+                <div v-if="relation.key === 'place_ids' && startPlace">
+                    <h3>Lieu de départ</h3>
                     <Link
                         :href="
                             campaignEntryUrl(
@@ -234,37 +384,27 @@ const forms = computed(() => [
                         >{{ startPlace.name }}</Link
                     >
                 </div>
-                <template
-                    v-for="relation in selectedRelations"
-                    :key="relation.key"
+                <ul
+                    v-if="relation.options.length"
+                    class="grid list-disc gap-2 pl-5"
                 >
-                    <div v-if="relation.options.length">
-                        <h4 class="font-semibold">{{ relation.label }}</h4>
-                        <ul class="list-inside list-disc">
-                            <li
-                                v-for="option in relation.options"
-                                :key="option.id"
-                            >
-                                <Link
-                                    v-if="relation.key !== 'character_ids'"
-                                    :href="
-                                        campaignEntryUrl(
-                                            relation.key === 'place_ids'
-                                                ? 'places'
-                                                : 'quests',
-                                            campaignId,
-                                            option.id,
-                                        )
-                                    "
-                                    class="underline"
-                                    >{{ option.name }}</Link
-                                >
-                                <span v-else>{{ option.name }}</span>
-                            </li>
-                        </ul>
-                    </div>
-                </template>
-            </section>
+                    <li v-for="option in relation.options" :key="option.id">
+                        <Link
+                            :href="
+                                campaignEntryUrl(
+                                    relation.key === 'place_ids'
+                                        ? 'places'
+                                        : 'quests',
+                                    campaignId,
+                                    option.id,
+                                )
+                            "
+                            class="underline"
+                            >{{ option.name }}</Link
+                        >
+                    </li>
+                </ul>
+            </CampaignPlaceCard>
         </template>
     </section>
 
@@ -305,6 +445,12 @@ const forms = computed(() => [
                 :artwork="artwork"
                 :manual-only="!generateUrl"
                 @select="selectCreationMode"
+            />
+            <CampaignGenerationPricing
+                v-if="creationMode === 'choice' && generationPricing"
+                :pricing="generationPricing"
+                :show-text="!!generateUrl"
+                kind="quest"
             />
             <CampaignGenerationForm
                 v-show="creationMode === 'ai'"
@@ -506,6 +652,9 @@ const forms = computed(() => [
             <QuestImageFields
                 :campaign-id="campaignId"
                 :quest-id="draft?.id"
+                :with-generated-text="
+                    !draft && creationMode === 'ai' && !!proposal
+                "
                 class="quest-form-wide"
                 :key="
                     draft
@@ -515,11 +664,7 @@ const forms = computed(() => [
                         : newImageFieldsKey
                 "
                 :id-prefix="`quest-${draft?.id ?? 'new'}`"
-                :default-image="
-                    draft?.image_settings?.mode === 'default'
-                        ? (draft.image_url ?? defaultImage)
-                        : defaultImage
-                "
+                :default-image="defaultImage"
                 :image-url="
                     draft?.image_settings?.mode === 'upload'
                         ? draft.image_url
@@ -575,6 +720,24 @@ const forms = computed(() => [
 </template>
 
 <style scoped>
+.quest-detail-cards {
+    --sheet-card-frame-max: 38rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: clamp(1.25rem, 2cqi, 1.5rem);
+}
+
+.quest-detail-card--wide {
+    grid-column: 1 / -1;
+}
+
+@container campaign-entries (min-width: 55rem) {
+    .quest-detail-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 .quest-creation-card {
     container: campaign-editor / inline-size;
 }

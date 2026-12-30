@@ -30,6 +30,7 @@ const user = computed(() => page.props.auth.user);
 
     <section class="settings-panel space-y-6">
         <Heading
+            illustrated
             variant="small"
             title="Profil"
             description="Modifiez votre nom et votre adresse e-mail."

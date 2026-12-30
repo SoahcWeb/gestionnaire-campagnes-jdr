@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import PageBanner from '@/components/PageBanner.vue';
 import WorkspaceBackground from '@/components/WorkspaceBackground.vue';
 
-defineProps<{ title: string; background: string }>();
+defineProps<{ title: string; subtitle: string; background: string }>();
 </script>
 
 <template>
@@ -10,9 +11,6 @@ defineProps<{ title: string; background: string }>();
 
     <div class="chronicles chronicles-workspace illustrated-workspace">
         <WorkspaceBackground :image="background" />
-        <header class="workspace-heading">
-            <h1>{{ title }}</h1>
-            <div class="chronicles-ornament" aria-hidden="true">✦</div>
-        </header>
+        <PageBanner :title="title" :subtitle="subtitle" />
     </div>
 </template>

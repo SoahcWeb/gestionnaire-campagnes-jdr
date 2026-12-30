@@ -30,11 +30,11 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
+        <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-
-        @fonts
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+        <meta name="apple-mobile-web-app-title" content="Chroniques">
+        <link rel="manifest" href="/site.webmanifest">
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>

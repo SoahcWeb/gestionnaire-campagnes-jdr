@@ -8,7 +8,7 @@ export type GenerationRequest = {
     party_details?: string;
 };
 
-export function useCampaignGeneration<Proposal>() {
+export function useCampaignGeneration<Proposal, Input = GenerationRequest>() {
     const proposal = shallowRef<Proposal>();
     const revision = ref(0);
     const busy = ref(false);
@@ -25,7 +25,7 @@ export function useCampaignGeneration<Proposal>() {
 
     onScopeDispose(clear);
 
-    async function generate(url: string | null, input: GenerationRequest) {
+    async function generate(url: string | null, input: Input) {
         if (!url || busy.value) return;
         if (
             proposal.value &&

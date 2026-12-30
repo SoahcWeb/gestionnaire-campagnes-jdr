@@ -31,12 +31,14 @@ import {
 import type {
     CampaignPlace,
     PlaceGenerationContext,
+    PlaceGenerationPricing,
     PlaceNote,
     PlaceSession,
 } from '@/lib/campaignPlaces';
 import { update } from '@/routes/campaigns';
 import type {
     CampaignSettings,
+    CampaignTimelineSession,
     QuestDetails,
     QuestImageSettings,
 } from '@/types/campaign';
@@ -52,6 +54,8 @@ const props = defineProps<{
     theme: string;
     defaultQuestImage: string;
     placeGenerationContext?: PlaceGenerationContext | null;
+    placeGenerationPricing?: PlaceGenerationPricing | null;
+    questGenerationPricing?: PlaceGenerationPricing | null;
     campaign: {
         id: number;
         name: string;
@@ -61,6 +65,7 @@ const props = defineProps<{
         settings?: CampaignSettings | null;
         map_mode?: CampaignSettings['map_mode'] | null;
         map_url?: string | null;
+        image_url: string;
         characters: { id: number; name: string; description?: string | null }[];
         status?: string | null;
         quests: {
@@ -77,6 +82,8 @@ const props = defineProps<{
         places: CampaignPlace[];
         notes: PlaceNote[];
         game_sessions: PlaceSession[];
+        session_timeline: CampaignTimelineSession[];
+        next_session_id: number | null;
         members: {
             id: number;
             name: string;
@@ -108,6 +115,19 @@ const role = computed(
             (member) => member.id === page.props.auth.user.id,
         )?.role,
 );
+const campaignEditor = ref<HTMLDetailsElement>();
+
+function openCampaignEditor() {
+    const editor = campaignEditor.value;
+    if (!editor) return;
+
+    editor.open = true;
+    editor.scrollIntoView({ block: 'start' });
+    editor.querySelector<HTMLInputElement>('input[name="name"]')?.focus({
+        preventScroll: true,
+    });
+}
+
 const removingMember = ref(false);
 const { getInitials } = useInitials();
 
@@ -153,10 +173,39 @@ const panelFrames: Record<string, string> = {
 const panelFrame = computed(() => panelFrames[props.theme]);
 
 const backgroundArtwork = computed(() => artworkNames[props.theme]);
+const pageBackground = computed(() => {
+    const page = {
+        overview: 'overview',
+        members: 'players',
+        places: undefined,
+        quests: undefined,
+        notes: 'notes',
+    }[props.section];
+
+    if (!page) return;
+
+    const artwork = backgroundArtwork.value ?? 'dnd5e';
+
+    return `/images/campaigns/page-backgrounds/${page}-background-${artwork}.webp`;
+});
 const defaultPlaceImage = computed(() =>
     placeDefaultImageUrl(backgroundArtwork.value),
 );
-const sectionBanner = computed(() => placePanoramaUrl(backgroundArtwork.value));
+const sectionSubtitle = computed(() => {
+    if (props.section === 'notes') {
+        return 'Retrouvez et partagez les notes de vos séances.';
+    }
+
+    if (props.section === 'members') {
+        return 'Retrouvez les participants de votre campagne.';
+    }
+});
+const sectionBanner = computed(() =>
+    placePanoramaUrl(
+        backgroundArtwork.value ??
+            (sectionSubtitle.value ? 'dnd5e' : undefined),
+    ),
+);
 const sectionPlaque = computed(() =>
     placeCountPlaqueUrl(backgroundArtwork.value),
 );
@@ -215,11 +264,14 @@ const listBackground = computed(() =>
     />
 
     <div
-        class="chronicles chronicles-workspace campaign-workspace dashboard-parchment"
+        class="chronicles chronicles-workspace campaign-workspace"
         :class="{
+            'dashboard-parchment': !pageBackground,
             'campaign-overview': section === 'overview',
+            'campaign-workspace--illustrated-page': pageBackground,
+            'campaign-workspace--section-panorama': sectionSubtitle,
             'campaign-workspace--themed':
-                !isPlacesOrQuests && backgroundArtwork,
+                !pageBackground && !isPlacesOrQuests && backgroundArtwork,
             'campaign-workspace--entries': isPlacesOrQuests,
             'campaign-workspace--illustrated-list': listBackground,
             'campaign-workspace--place-detail':
@@ -227,10 +279,20 @@ const listBackground = computed(() =>
         }"
         :data-campaign-theme="theme"
         :key="campaign.id"
-        :style="{
-            backgroundImage: `var(--campaign-workspace-background, url(${campaignBackground}))`,
-        }"
+        :style="
+            pageBackground
+                ? undefined
+                : {
+                      backgroundImage: `var(--campaign-workspace-background, url(${campaignBackground}))`,
+                  }
+        "
     >
+        <div
+            v-if="pageBackground"
+            class="campaign-page-backdrop"
+            :style="{ backgroundImage: `url(${pageBackground})` }"
+            aria-hidden="true"
+        />
         <div
             v-if="listBackground"
             class="campaign-list-backdrop"
@@ -245,6 +307,12 @@ const listBackground = computed(() =>
             :key="`${section}-${sectionItem?.id ?? 'index'}`"
             class="chronicles-content"
             :class="{ 'campaign-entries-content': isPlacesOrQuests }"
+            :scroll-region="pageBackground ? '' : undefined"
+            :tabindex="pageBackground ? 0 : undefined"
+            :role="pageBackground ? 'region' : undefined"
+            :aria-label="
+                pageBackground ? campaignSections[section].title : undefined
+            "
         >
             <CampaignOverview
                 v-if="section === 'overview'"
@@ -262,18 +330,28 @@ const listBackground = computed(() =>
                 :panel-frame="panelFrame"
                 :can-edit="permissions.edit"
                 :can-create-quest="!!contentActions.createQuest"
+                :can-create-place="!!contentActions.createPlace"
                 :can-invite="permissions.invite"
                 :delete-url="contentActions.deleteCampaign"
+                @edit="openCampaignEditor"
             />
             <CampaignSectionPanorama
-                v-else-if="isPlacesOrQuests && !sectionItem && sectionBanner"
+                v-else-if="
+                    (isPlacesOrQuests || sectionSubtitle) &&
+                    !sectionItem &&
+                    sectionBanner
+                "
                 :title="campaignSections[section].title"
+                :subtitle="sectionSubtitle"
                 :image="sectionBanner"
-                :plaque="sectionPlaque"
-                :counts="sectionCounts"
+                :plaque="isPlacesOrQuests ? sectionPlaque : undefined"
+                :counts="isPlacesOrQuests ? sectionCounts : undefined"
             />
             <header
-                v-else-if="section !== 'places' || !sectionItem"
+                v-else-if="
+                    !sectionItem ||
+                    (section !== 'places' && section !== 'quests')
+                "
                 class="campaign-section-heading"
             >
                 <h1>
@@ -323,10 +401,7 @@ const listBackground = computed(() =>
                     >
                         Aucun membre.
                     </p>
-                    <ul
-                        v-else
-                        class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-                    >
+                    <ul v-else class="campaign-member-grid mt-4 grid gap-3">
                         <li
                             v-for="member in campaign.members"
                             :key="member.id"
@@ -454,6 +529,7 @@ const listBackground = computed(() =>
                 :default-image="defaultPlaceImage"
                 :artwork="backgroundArtwork"
                 :generation-context="placeGenerationContext"
+                :generation-pricing="placeGenerationPricing"
             />
 
             <CampaignQuests
@@ -464,6 +540,7 @@ const listBackground = computed(() =>
                 :artwork="backgroundArtwork"
                 :quests="campaign.quests"
                 :create-url="contentActions.createQuest"
+                :generation-pricing="questGenerationPricing"
                 :generate-url="contentActions.generateQuest"
                 :default-image="defaultQuestImage"
                 :places="campaign.places"
@@ -554,7 +631,9 @@ const listBackground = computed(() =>
 
             <details
                 v-if="section === 'overview' && permissions.edit"
-                class="chronicles-card"
+                id="campaign-edit"
+                ref="campaignEditor"
+                class="chronicles-card scroll-mt-4"
                 :style="{ borderImageSource: panelFrame }"
             >
                 <summary class="cursor-pointer font-semibold">

@@ -4,6 +4,8 @@ import { Clipboard, LoaderCircle, Pencil, Sparkles, Upload } from '@lucide/vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
+import CampaignDetailBanner from '@/components/CampaignDetailBanner.vue';
+import CampaignEntryNpcs from '@/components/CampaignEntryNpcs.vue';
 import CampaignPlaceCard from '@/components/CampaignPlaceCard.vue';
 import CampaignImageGenerator from '@/components/CampaignImageGenerator.vue';
 import CampaignPlaceActivityDialog from '@/components/CampaignPlaceActivityDialog.vue';
@@ -16,9 +18,7 @@ import {
 } from '@/components/ui/tooltip';
 import { campaignEntryUrl, campaignSections } from '@/lib/campaignNavigation';
 import {
-    placeBannerUrl,
     placeInteractionFields,
-    placeMarbleUrl,
     placePrivateFields,
     placePublicFields,
     placeStatuses,
@@ -68,9 +68,6 @@ const links = computed(() =>
             ),
         ),
     })),
-);
-const characters = computed(
-    () => links.value.find(({ key }) => key === 'character_ids')?.options ?? [],
 );
 const dateFormat = new Intl.DateTimeFormat('fr', {
     dateStyle: 'medium',
@@ -185,25 +182,9 @@ async function copyDescription() {
 
 <template>
     <div class="place-sheet">
-        <header class="sheet-hero" :data-artwork="artwork ?? 'dnd5e'">
-            <img
-                :src="placeMarbleUrl(artwork)"
-                class="sheet-hero-marble"
-                alt=""
-            />
-            <div class="sheet-hero-art">
-                <div class="sheet-hero-illustration">
-                    <img :src="bannerImage" class="sheet-hero-photo" alt="" />
-                </div>
-                <img
-                    :src="placeBannerUrl(artwork)"
-                    class="sheet-hero-frame"
-                    width="2172"
-                    height="724"
-                    alt=""
-                />
+        <CampaignDetailBanner :artwork="artwork" :image="bannerImage">
+            <template #image-actions v-if="gm">
                 <div
-                    v-if="gm"
                     class="sheet-hero-image-actions"
                     role="group"
                     aria-label="Image du lieu"
@@ -256,20 +237,27 @@ async function copyDescription() {
                         </Tooltip>
                     </TooltipProvider>
                 </div>
-            </div>
-            <div class="sheet-hero-content">
-                <h1>{{ place.name }}</h1>
-                <div class="chronicles-ornament my-2" aria-hidden="true">✦</div>
-                <ul class="sheet-badges">
-                    <li>{{ placeTypes[place.type ?? 'other'] }}</li>
-                    <li v-if="place.details?.region">
-                        {{ place.details.region }}
-                    </li>
-                    <li>{{ placeStatuses[place.status ?? 'discovered'] }}</li>
-                    <li>Visible aux joueurs</li>
-                </ul>
-            </div>
-        </header>
+            </template>
+            <h1>{{ place.name }}</h1>
+            <div class="chronicles-ornament my-2" aria-hidden="true">✦</div>
+            <ul class="sheet-badges">
+                <li>{{ placeTypes[place.type ?? 'other'] }}</li>
+                <li v-if="place.details?.region">
+                    {{ place.details.region }}
+                </li>
+                <li>{{ placeStatuses[place.status ?? 'discovered'] }}</li>
+                <li>Visible aux joueurs</li>
+            </ul>
+            <template #actions v-if="gm">
+                <Button
+                    class="place-primary sheet-edit-action"
+                    type="button"
+                    @click="$emit('edit', 'general')"
+                >
+                    <Pencil aria-hidden="true" /> Modifier le lieu
+                </Button>
+            </template>
+        </CampaignDetailBanner>
         <CampaignImageGenerator
             v-if="gm"
             ref="imageGenerator"
@@ -284,57 +272,50 @@ async function copyDescription() {
 
         <section class="place-sheet-body" aria-label="Informations du lieu">
             <div class="place-cards-content">
-                <div v-if="gm" class="flex justify-end">
-                    <Button
-                        class="place-primary"
-                        type="button"
-                        @click="$emit('edit', 'general')"
+                <div class="sheet-descriptions">
+                    <CampaignPlaceCard
+                        title="Description publique"
+                        frame="summary"
+                        :system="artwork"
+                        :fallback-frame="panelFrame"
                     >
-                        <Pencil aria-hidden="true" /> Modifier le lieu
-                    </Button>
+                        <p class="whitespace-pre-wrap">
+                            {{
+                                place.summary ||
+                                'Aucune description publique renseignée.'
+                            }}
+                        </p>
+                    </CampaignPlaceCard>
+                    <CampaignPlaceCard
+                        title="Description à lire aux joueurs"
+                        frame="readAloud"
+                        :system="artwork"
+                        :fallback-frame="panelFrame"
+                    >
+                        <template #actions>
+                            <Button
+                                v-if="place.description"
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                @click="copyDescription"
+                            >
+                                <Clipboard aria-hidden="true" /> Copier
+                            </Button>
+                        </template>
+                        <p class="whitespace-pre-wrap">
+                            {{
+                                place.description ||
+                                'Aucun texte à lire renseigné.'
+                            }}
+                        </p>
+                        <p v-if="copyMessage" role="status" class="text-sm">
+                            {{ copyMessage }}
+                        </p>
+                    </CampaignPlaceCard>
                 </div>
                 <div class="sheet-columns">
                     <div class="sheet-stack">
-                        <CampaignPlaceCard
-                            title="Description publique"
-                            frame="summary"
-                            :system="artwork"
-                            :fallback-frame="panelFrame"
-                        >
-                            <p class="whitespace-pre-wrap">
-                                {{
-                                    place.summary ||
-                                    'Aucune description publique renseignée.'
-                                }}
-                            </p>
-                        </CampaignPlaceCard>
-                        <CampaignPlaceCard
-                            title="Description à lire aux joueurs"
-                            frame="readAloud"
-                            :system="artwork"
-                            :fallback-frame="panelFrame"
-                        >
-                            <template #actions>
-                                <Button
-                                    v-if="place.description"
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    @click="copyDescription"
-                                >
-                                    <Clipboard aria-hidden="true" /> Copier
-                                </Button>
-                            </template>
-                            <p class="whitespace-pre-wrap">
-                                {{
-                                    place.description ||
-                                    'Aucun texte à lire renseigné.'
-                                }}
-                            </p>
-                            <p v-if="copyMessage" role="status" class="text-sm">
-                                {{ copyMessage }}
-                            </p>
-                        </CampaignPlaceCard>
                         <CampaignPlaceCard
                             title="Ambiance et accès"
                             frame="atmosphere"
@@ -453,23 +434,7 @@ async function copyDescription() {
                             :system="artwork"
                             :fallback-frame="panelFrame"
                         >
-                            <ul v-if="characters.length" class="sheet-list">
-                                <li
-                                    v-for="character in characters"
-                                    :id="`pnj-${character.id}`"
-                                    :key="character.id"
-                                    tabindex="-1"
-                                >
-                                    <strong>{{ character.name }}</strong>
-                                    <p
-                                        v-if="gm && character.description"
-                                        class="whitespace-pre-wrap"
-                                    >
-                                        {{ character.description }}
-                                    </p>
-                                </li>
-                            </ul>
-                            <p v-else>Aucun PNJ associé à ce lieu.</p>
+                            <CampaignEntryNpcs />
                         </CampaignPlaceCard>
                     </div>
                 </div>
@@ -724,12 +689,24 @@ async function copyDescription() {
 
 <style scoped>
 .place-cards-content,
+.sheet-descriptions,
 .sheet-columns,
 .sheet-stack {
     display: grid;
     min-width: 0;
     gap: clamp(1.25rem, 2cqi, 1.5rem);
     align-content: start;
+}
+
+.sheet-descriptions {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+@container campaign-entries (min-width: 48rem) {
+    .sheet-descriptions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .place-sheet {
@@ -761,102 +738,6 @@ async function copyDescription() {
     overflow-wrap: anywhere;
 }
 
-.sheet-hero {
-    position: relative;
-    display: grid;
-    align-items: center;
-    isolation: isolate;
-    width: 100%;
-    min-width: 0;
-    max-width: 2172px;
-    margin-inline: auto;
-    color: #382614;
-}
-
-.sheet-hero-marble {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-    pointer-events: none;
-}
-
-.sheet-hero-art {
-    --illustration-top: 10%;
-    --illustration-bottom: 11%;
-    --illustration-right: 4.5%;
-    position: relative;
-    z-index: 0;
-    min-width: 0;
-    /* Keep a visible marble edge even where the ornaments reach the PNG bounds. */
-    transform: scale(0.94);
-    pointer-events: none;
-}
-
-.sheet-hero-art,
-.sheet-hero-content {
-    grid-area: 1 / 1;
-}
-
-.sheet-hero-frame {
-    position: relative;
-    z-index: 1;
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-.sheet-hero-illustration {
-    position: absolute;
-    inset-block-start: var(--illustration-top);
-    inset-inline-end: var(--illustration-right);
-    /* The 3:1 frame converts the available height to one third of its width. */
-    width: calc(
-        (100% - var(--illustration-top) - var(--illustration-bottom)) * 1024 /
-            1800
-    );
-    aspect-ratio: 1024 / 600;
-    mask-image: linear-gradient(
-        to right,
-        transparent,
-        rgb(0 0 0 / 45%) 14%,
-        black 32%
-    );
-}
-
-.sheet-hero[data-artwork='dnd5e'] .sheet-hero-art {
-    --illustration-bottom: 8%;
-    --illustration-right: 3.5%;
-}
-
-.sheet-hero[data-artwork='vampire'] .sheet-hero-art {
-    --illustration-top: 9%;
-    --illustration-bottom: 9%;
-    --illustration-right: 3.5%;
-}
-
-.sheet-hero-photo {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center;
-}
-
-.sheet-hero-image-actions {
-    position: absolute;
-    z-index: 2;
-    inset-inline-end: 10%;
-    inset-block-start: 18%;
-    display: flex;
-    gap: 8px;
-    pointer-events: auto;
-}
-
 .sheet-image-action {
     width: clamp(2rem, 8cqi, 2.75rem);
     height: clamp(2rem, 8cqi, 2.75rem);
@@ -865,40 +746,6 @@ async function copyDescription() {
 
 .sheet-image-action[aria-disabled='true'] {
     cursor: wait;
-}
-
-.sheet-hero-content {
-    --place-content-inset: 8cqi;
-    --place-content-shift: 40px;
-    position: relative;
-    z-index: 2;
-    min-width: 0;
-    padding-block: 0.75rem;
-    padding-inline: calc(
-            clamp(1rem, var(--place-content-inset), 6rem) +
-                var(--place-content-shift)
-        )
-        clamp(1rem, 6cqi, 6rem);
-    overflow-wrap: anywhere;
-}
-
-.sheet-hero[data-artwork='cthulhu'] .sheet-hero-content {
-    --place-content-inset: 9cqi;
-}
-
-.sheet-hero[data-artwork='vampire'] .sheet-hero-content {
-    --place-content-inset: 9.5cqi;
-}
-
-.sheet-hero h1 {
-    font-size: clamp(1.5rem, 3.8cqi, 3.5rem);
-}
-
-.sheet-hero-content .chronicles-ornament {
-    /* Measure the reduction against the width before the added inset. */
-    width: calc((100% + var(--place-content-shift)) * 0.65);
-    max-width: 100%;
-    color: inherit;
 }
 
 .sheet-badges {
@@ -965,46 +812,14 @@ async function copyDescription() {
     color: #fff8e9;
 }
 
-@container campaign-places (min-width: 36rem) {
-    .sheet-hero-content {
-        width: 60%;
-    }
-}
-
-@container campaign-places (width < 36rem) {
-    .sheet-hero-image-actions {
-        inset-inline-end: 9%;
-        inset-block-start: 21%;
-    }
-
-    .sheet-hero-content {
-        --place-content-shift: clamp(4px, 2cqi, 12px);
-        width: 52%;
-        padding-block: 0.5rem;
-        padding-inline: calc(
-                max(8.5cqi, var(--place-content-inset)) +
-                    var(--place-content-shift)
-            )
-            0;
-    }
-
-    .sheet-hero h1 {
-        font-size: clamp(0.875rem, 4cqi, 1.5rem);
-        line-height: 1.1;
-    }
-
-    .sheet-hero-content .chronicles-ornament {
-        margin-block: 0.15rem;
-        font-size: 0.875rem;
-    }
-
+@container place-hero (width < 36rem) {
     .sheet-badges {
         gap: 0.15rem;
     }
 
     .sheet-badges li {
         padding: 0.1rem 0.25rem;
-        font-size: 0.625rem;
+        font-size: 0.6875rem;
         line-height: 1.2;
     }
 }

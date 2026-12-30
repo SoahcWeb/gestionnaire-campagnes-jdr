@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Campaign;
+use App\Services\NpcGameSheet;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -39,7 +40,8 @@ class CampaignSettingsRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:10000'],
             'context' => ['nullable', 'string', 'max:10000'],
             'game_type' => [$campaign ? 'prohibited' : 'nullable', 'string', Rule::in(array_keys(Campaign::GAME_SYSTEMS))],
-            'settings' => ['sometimes', 'array:house_rules,expected_players,starting_experience,include_themes,avoid_themes,map_mode,map_description,map_style'],
+            'settings' => ['sometimes', 'array:house_rules,expected_players,starting_experience,include_themes,avoid_themes,map_mode,map_description,map_style,npc_ruleset'],
+            'settings.npc_ruleset' => ['nullable', Rule::in(array_keys(NpcGameSheet::editions($gameType)))],
             'settings.house_rules' => ['nullable', 'string', 'max:10000'],
             'settings.expected_players' => ['nullable', 'integer', 'min:1', 'max:100'],
             'settings.starting_experience' => [

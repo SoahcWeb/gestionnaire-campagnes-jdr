@@ -19,8 +19,10 @@ defineProps<{
         class="chronicles-details"
     >
         <div v-if="campaign.game_type || playerCount !== undefined">
-            <Dices v-if="playerCount !== undefined" aria-hidden="true" />
-            <dt>Système de jeu</dt>
+            <dt>
+                <Dices v-if="playerCount !== undefined" aria-hidden="true" />
+                <span>Système de jeu</span>
+            </dt>
             <dd>{{ campaign.game_type || 'Non renseigné' }}</dd>
         </div>
         <div v-if="campaign.status">
@@ -28,8 +30,10 @@ defineProps<{
             <dd>{{ campaign.status }}</dd>
         </div>
         <div v-if="role">
-            <Crown v-if="playerCount !== undefined" aria-hidden="true" />
-            <dt>Votre rôle</dt>
+            <dt>
+                <Crown v-if="playerCount !== undefined" aria-hidden="true" />
+                <span>Votre rôle</span>
+            </dt>
             <dd>
                 {{
                     role === 'game_master'
@@ -41,8 +45,10 @@ defineProps<{
             </dd>
         </div>
         <div v-if="playerCount !== undefined">
-            <Users aria-hidden="true" />
-            <dt>Joueurs</dt>
+            <dt>
+                <Users aria-hidden="true" />
+                <span>Joueurs</span>
+            </dt>
             <dd>{{ playerCount }}</dd>
         </div>
     </dl>

@@ -1,19 +1,15 @@
 <script setup lang="ts">
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import {
-    ArrowRight,
-    Compass,
-    Feather,
-    Layers,
-    Mountain,
-    ScrollText,
-    Sparkles,
-} from '@lucide/vue';
+import { ArrowRight, Feather, Layers, ScrollText, Sparkles } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import CampaignArtwork from '@/components/CampaignArtwork.vue';
+import CampaignBannerLinks from '@/components/CampaignBannerLinks.vue';
 import CampaignGenerationForm from '@/components/CampaignGenerationForm.vue';
 import CampaignSettingsFields from '@/components/CampaignSettingsFields.vue';
+import ChroniclesTab from '@/components/ChroniclesTab.vue';
+import DashboardCampaignCard from '@/components/DashboardCampaignCard.vue';
 import InputError from '@/components/InputError.vue';
+import PageBanner from '@/components/PageBanner.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,12 +18,9 @@ import { show, store } from '@/routes/campaigns';
 import type { CampaignSettings } from '@/types/campaign';
 
 const props = defineProps<{
-    campaigns: {
-        id: number;
-        name: string;
-        frame: string | null;
-        theme: string;
-    }[];
+    campaigns: InstanceType<
+        typeof DashboardCampaignCard
+    >['$props']['campaign'][];
     gameTypes: string[];
     generateUrl: string | null;
 }>();
@@ -93,15 +86,17 @@ function syncOptions(event: Event) {
                 "
             />
         </div>
-        <header class="dashboard-grimoire-heading">
-            <Compass class="dashboard-heading-compass" aria-hidden="true" />
-            <h1>Votre grimoire de campagne</h1>
-            <div class="chronicles-ornament" aria-hidden="true">✦</div>
-            <p>
-                Vos mondes, vos héros, leurs aventures... réunis en un seul
-                lieu.
-            </p>
-        </header>
+        <PageBanner
+            title="Vos campagnes"
+            subtitle="Vos mondes, vos héros, leurs aventures... réunis en un seul lieu."
+        >
+            <template #actions>
+                <CampaignBannerLinks
+                    aria-label="Raccourcis des campagnes"
+                    campaign-list-anchor="#campaign-list-heading"
+                />
+            </template>
+        </PageBanner>
 
         <div
             class="campaigns-columns"
@@ -115,8 +110,12 @@ function syncOptions(event: Event) {
                     border-image-source: url('/images/dashboard/campaign-form-scroll.png');
                 "
             >
-                <h2 id="create-heading">Créer une campagne</h2>
-                <div class="chronicles-ornament" aria-hidden="true">✦</div>
+                <ChroniclesTab
+                    id="create-heading"
+                    class="campaign-create-heading"
+                >
+                    Créer une campagne
+                </ChroniclesTab>
 
                 <Button
                     v-if="generateUrl && !aiOpen"
@@ -326,17 +325,9 @@ function syncOptions(event: Event) {
                 class="campaign-list"
                 aria-labelledby="campaign-list-heading"
             >
-                <div class="campaign-list-heading">
-                    <span class="campaign-list-ribbon" aria-hidden="true"
-                        ><Mountain
-                    /></span>
-                    <div>
-                        <h2 id="campaign-list-heading">Campagnes en cours</h2>
-                        <div class="chronicles-ornament" aria-hidden="true">
-                            ✦
-                        </div>
-                    </div>
-                </div>
+                <ChroniclesTab id="campaign-list-heading" tabindex="-1">
+                    Campagnes en cours
+                </ChroniclesTab>
                 <p v-if="!campaigns.length" class="campaign-list-empty">
                     Vous n’avez encore créé aucune campagne.
                 </p>
@@ -346,13 +337,20 @@ function syncOptions(event: Event) {
                         :key="campaign.id"
                         class="min-w-0"
                     >
+                        <DashboardCampaignCard
+                            v-if="campaign.frame_image"
+                            :campaign="campaign"
+                            listing
+                        />
                         <Link
+                            v-else
                             :href="show(campaign.id)"
                             class="campaign-row"
                             :data-campaign-theme="campaign.theme"
                         >
                             <CampaignArtwork
                                 :campaign-id="campaign.id"
+                                :image-url="campaign.image_url"
                                 :frame-id="campaign.frame"
                                 :theme="campaign.theme"
                             />
@@ -377,12 +375,10 @@ function syncOptions(event: Event) {
     position: relative;
     isolation: isolate;
     flex: 1 0 auto;
-    padding: clamp(2rem, 3.8vw, 4.5rem) clamp(1.25rem, 2.6vw, 3rem)
-        clamp(3rem, 5vw, 6rem);
+    padding: 0 clamp(1.25rem, 2.6vw, 3rem) clamp(3rem, 5vw, 6rem);
     border: 1px solid #ad7940;
     border-radius: 0.875rem;
     box-shadow: 0 4px 12px #080c1490;
-    font-family: Georgia, ui-serif, serif;
 }
 
 .campaigns-background-clip {
@@ -438,20 +434,9 @@ function syncOptions(event: Event) {
     border-image-repeat: stretch;
 }
 
-.campaign-scroll h2 {
-    width: 76%;
+.campaign-create-heading {
+    max-width: 76%;
     margin-inline: auto;
-    text-align: center;
-}
-
-.campaigns-page h2 {
-    font-size: clamp(1.35rem, 2.35vw, 2.35rem);
-    overflow-wrap: anywhere;
-}
-
-.campaign-scroll .chronicles-ornament {
-    width: 65%;
-    margin: 0.3rem auto 0.8rem;
 }
 
 .campaign-form {
@@ -542,35 +527,6 @@ function syncOptions(event: Event) {
 
 .campaign-list {
     min-width: 0;
-}
-
-.campaign-list-heading {
-    display: flex;
-    align-items: center;
-    gap: clamp(0.65rem, 1.5vw, 1.15rem);
-    margin-bottom: 1.15rem;
-}
-
-.campaign-list-heading .chronicles-ornament {
-    margin-top: 0.4rem;
-}
-
-.campaign-scroll .chronicles-ornament,
-.campaign-list-heading .chronicles-ornament {
-    color: #80530e;
-}
-
-.campaign-list-ribbon {
-    display: grid;
-    width: 2.8rem;
-    height: 3.65rem;
-    flex-shrink: 0;
-    place-items: center;
-    padding-bottom: 0.4rem;
-    border: 2px solid #d5aa62;
-    background: linear-gradient(90deg, #6e4219, #9b652b, #633911);
-    color: #ffde9e;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
 }
 
 .campaign-row {
