@@ -17,6 +17,7 @@ const props = defineProps<{
     campaignId: number;
     questId?: number;
     replacement?: boolean;
+    withGeneratedText?: boolean;
 }>();
 
 const mode = ref(
@@ -161,6 +162,7 @@ function cancelSelection() {
             kind="quest"
             :campaign-id="campaignId"
             :item-id="questId"
+            :with-generated-text="withGeneratedText"
             @use="useGeneratedImage"
         />
     </fieldset>

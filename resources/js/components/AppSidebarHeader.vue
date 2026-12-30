@@ -55,6 +55,7 @@ const isChronicles = computed(
     () =>
         isDashboard.value ||
         page.component === 'Workspace' ||
+        page.component === 'Calendar' ||
         page.component.startsWith('settings/') ||
         (page.component.startsWith('Campaigns/') &&
             page.component !== 'Campaigns/Forbidden'),

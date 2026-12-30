@@ -15,26 +15,11 @@ class Quest extends Model
 
     protected $casts = ['details' => 'array', 'image_settings' => 'array'];
 
-    /** @return non-empty-list<string> */
-    public static function defaultImagePaths(string $theme): array
+    public static function defaultImagePath(string $theme): string
     {
-        if ($theme === 'starwars') {
-            return ['/images/campaigns/places/place-default-starwars-1024x600.webp'];
-        }
+        $artwork = Campaign::artworkForTheme($theme);
 
-        $artwork = match ($theme) {
-            'dnd' => 'dnd5e',
-            'cthulhu', 'vampire' => $theme,
-            default => null,
-        };
-
-        if ($artwork === null) {
-            return ['/images/dashboard/parchment-dashboard-bg.png'];
-        }
-
-        $base = '/images/campaigns/quests/default-quest-'.$artwork;
-
-        return [$base.'.png', $base.'-2.png', $base.'-3.png'];
+        return "/images/campaigns/quests/quest-default-{$artwork}-1024x600.webp";
     }
 
     /** @return BelongsTo<Campaign, $this> */

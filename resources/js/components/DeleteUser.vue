@@ -24,6 +24,7 @@ const passwordInput = useTemplateRef('passwordInput');
 <template>
     <div class="space-y-6">
         <Heading
+            illustrated
             variant="small"
             title="Delete account"
             description="Delete your account and all of its resources"

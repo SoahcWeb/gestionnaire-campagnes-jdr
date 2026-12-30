@@ -12,6 +12,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -108,11 +109,6 @@ class CampaignContentController extends Controller
                 if ($mode !== null) {
                     $data['image_path'] = $mode === 'upload' ? ($newPath ?? $previousPath) : null;
                 }
-                if ($mode === 'default') {
-                    $data['image_settings']['default_path'] = $entry->image_settings['default_path']
-                        ?? Arr::random(Quest::defaultImagePaths($campaign->gameTheme()));
-                }
-
                 $entry->fill($data)->save();
 
                 return [$entry, $previousPath !== $entry->image_path ? $previousPath : null];
@@ -136,7 +132,12 @@ class CampaignContentController extends Controller
     {
         Gate::authorize('update', $campaign);
 
-        $campaign->notes()->create($this->validateNote($request, 'note'));
+        $sessionId = $request->integer('game_session_id');
+        $bag = $sessionId > 0 ? 'note-session-'.$sessionId : 'note';
+        $session = $request->validateWithBag($bag, [
+            'game_session_id' => ['nullable', 'integer', Rule::exists('game_sessions', 'id')->where('campaign_id', $campaign->id)],
+        ]);
+        $campaign->notes()->create([...$this->validateNote($request, $bag), ...$session]);
 
         return back();
     }

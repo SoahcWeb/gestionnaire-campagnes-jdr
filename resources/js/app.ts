@@ -14,6 +14,7 @@ void createInertiaApp({
         switch (true) {
             case name === 'Welcome':
             case name === 'Legal':
+            case name === 'Pricing':
                 return null;
             case name === 'auth/Login':
             case name === 'auth/Register':

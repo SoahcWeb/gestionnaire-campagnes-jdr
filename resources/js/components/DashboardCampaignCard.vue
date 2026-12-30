@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Crown, Dices, Users } from '@lucide/vue';
+import { CalendarDays, Crown, Dices, Play, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import CampaignArtwork from '@/components/CampaignArtwork.vue';
 import { show } from '@/routes/campaigns';
@@ -9,12 +9,18 @@ const props = defineProps<{
     campaign: {
         id: number;
         name: string;
+        description?: string | null;
         role?: string | null;
         game_type?: string | null;
         theme: string;
         frame?: string | null;
+        frame_image: string | null;
+        image_url: string;
         members_count: number;
+        next_session_at?: string | null;
     };
+    sessionLabel?: string;
+    listing?: boolean;
 }>();
 
 const role = computed(() => {
@@ -30,121 +36,190 @@ const role = computed(() => {
 </script>
 
 <template>
-    <Link
-        :href="show(campaign.id)"
-        :aria-label="campaign.name"
-        :title="campaign.name"
-        class="campaign-folder"
-        :data-campaign-theme="campaign.theme"
-    >
-        <CampaignArtwork
-            :campaign-id="campaign.id"
-            :frame-id="campaign.frame"
-            :theme="campaign.theme"
-        />
-        <div class="campaign-folder-copy">
-            <h3>{{ campaign.name }}</h3>
-            <dl>
-                <div v-if="role">
-                    <dt><Crown aria-hidden="true" /> Rôle</dt>
-                    <dd>{{ role }}</dd>
+    <article class="illustrated-campaign-card" :class="{ 'illustrated-campaign-card--listing': listing }">
+        <Link
+            :href="show(campaign.id)"
+            class="illustrated-campaign-link"
+            :aria-label="listing ? undefined : 'Reprendre ' + campaign.name"
+        >
+            <div class="illustrated-campaign-panel">
+                <CampaignArtwork
+                    :campaign-id="campaign.id"
+                    :image-url="campaign.image_url"
+                    :frame-id="campaign.frame"
+                    :frame-image="campaign.frame_image"
+                    :theme="campaign.theme"
+                    full-frame
+                />
+                <div
+                    class="illustrated-campaign-copy"
+                    :class="{ 'illustrated-campaign-copy--royal': campaign.frame === 'royal' }"
+                >
+                    <h3 :title="campaign.name">{{ campaign.name }}</h3>
+                    <dl>
+                        <div v-if="role">
+                            <dt><Crown aria-hidden="true" /><span class="sr-only">Rôle</span></dt>
+                            <dd>{{ role }}</dd>
+                        </div>
+                        <div>
+                            <dt><Users aria-hidden="true" /><span class="sr-only">Membres</span></dt>
+                            <dd>{{ campaign.members_count }}</dd>
+                        </div>
+                        <div v-if="campaign.game_type" class="illustrated-campaign-system">
+                            <dt><Dices aria-hidden="true" /><span class="sr-only">Système</span></dt>
+                            <dd>{{ campaign.game_type }}</dd>
+                        </div>
+                    </dl>
                 </div>
-                <div v-if="campaign.game_type">
-                    <dt><Dices aria-hidden="true" /> Système</dt>
-                    <dd>{{ campaign.game_type }}</dd>
+            </div>
+            <div v-if="!listing" class="illustrated-campaign-extras">
+                <p v-if="campaign.description" class="campaign-description">{{ campaign.description }}</p>
+                <div class="campaign-card-footer">
+                    <p v-if="campaign.next_session_at && sessionLabel" class="campaign-session">
+                        <CalendarDays aria-hidden="true" />
+                        <span>Prochaine séance · <time :datetime="campaign.next_session_at">{{ sessionLabel }}</time></span>
+                    </p>
+                    <span class="campaign-resume"><Play aria-hidden="true" /> Reprendre</span>
                 </div>
-                <div>
-                    <dt><Users aria-hidden="true" /> Membres</dt>
-                    <dd>{{ campaign.members_count }}</dd>
-                </div>
-            </dl>
-        </div>
-    </Link>
+            </div>
+        </Link>
+    </article>
 </template>
 
 <style scoped>
-.campaign-folder {
-    position: relative;
-    isolation: isolate;
-    display: block;
-    container-type: inline-size;
-    cursor: pointer;
+.illustrated-campaign-card {
+    height: 100%;
 }
 
-.campaign-folder-copy {
+.illustrated-campaign-card--listing {
+    width: min(100%, 38rem);
+    margin-inline: auto;
+}
+
+.illustrated-campaign-link {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    border-radius: 0.65rem;
+}
+
+.illustrated-campaign-link:hover h3 {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.illustrated-campaign-panel {
+    position: relative;
+    container-type: inline-size;
+}
+
+.illustrated-campaign-copy {
     position: absolute;
     z-index: 2;
-    inset: 52% 23% auto 13%;
+    inset: 51% 45% 10% 12%;
+    display: grid;
+    align-content: center;
+    gap: 0.5cqi;
+    color: #382110;
     overflow-wrap: anywhere;
 }
 
-.campaign-folder:is(:hover, :focus-visible) h3 {
-    text-decoration: underline;
+.illustrated-campaign-copy--royal {
+    right: 24%;
 }
 
-.campaign-folder-copy h3 {
-    overflow: hidden;
+.illustrated-campaign-copy h3 {
     display: -webkit-box;
+    overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    font-size: clamp(0.9rem, 5cqi, 1.65rem);
+    font-size: clamp(0.65rem, 3.75cqi, 1.4rem);
+    line-height: 1.05;
 }
 
-.campaign-folder[data-campaign-theme='starwars'] .campaign-folder-copy {
-    position: relative;
-    inset: auto;
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--starwars-border);
-    border-radius: 0 0 0.4rem 0.4rem;
-    background: var(--starwars-surface);
-    color: var(--starwars-ink);
-}
-
-.campaign-folder[data-campaign-theme='starwars'] dt svg {
-    color: var(--starwars-accent);
-}
-
-.campaign-folder-copy dl {
+.illustrated-campaign-copy dl {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.1rem 0.55rem;
-    margin-top: 0.25rem;
-    font-size: clamp(0.7rem, 3.5cqi, 0.9rem);
-    line-height: 1.15;
+    gap: 0.3cqi 0.65em;
+    font-size: clamp(0.54rem, 2.75cqi, 0.95rem);
+    line-height: 1.1;
 }
 
-.campaign-folder-copy dl div,
-.campaign-folder-copy dt {
+.illustrated-campaign-copy dl div {
     display: flex;
-    align-items: baseline;
-    gap: 0.3rem;
+    align-items: flex-start;
+    gap: 0.4em;
 }
 
-.campaign-folder-copy dl div {
+.illustrated-campaign-system {
+    flex-basis: 100%;
+}
+
+.illustrated-campaign-copy svg,
+.illustrated-campaign-extras svg {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+}
+
+.illustrated-campaign-extras {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 0.3rem 0.65rem 0.55rem;
+}
+
+.campaign-card-footer {
+    display: flex;
     flex-wrap: wrap;
-}
-
-.campaign-folder-copy dt {
     align-items: center;
+    gap: 0.25rem 0.65rem;
+    margin-top: auto;
 }
 
-.campaign-folder-copy dt::after {
-    content: ':';
+.campaign-session,
+.campaign-resume {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
 }
 
-.campaign-folder-copy dt svg {
-    width: 0.9rem;
-    height: 0.9rem;
-    color: #794a20;
+.campaign-card-footer,
+.campaign-description {
+    font-size: 0.875rem;
 }
 
-@container (max-width: 20rem) {
-    .campaign-folder-copy h3 {
-        -webkit-line-clamp: 1;
-    }
+.campaign-description {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-block: 0.35rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-style: italic;
+}
 
-    .campaign-folder-copy dt svg {
-        display: none;
-    }
+.campaign-session {
+    border: 1px solid #b78a4c80;
+    border-radius: 0.35rem;
+    padding: 0.25rem 0.4rem;
+}
+
+.campaign-resume {
+    justify-content: center;
+    margin-inline-start: auto;
+    border: 1px solid #b78a4c;
+    border-radius: 0.35rem;
+    background: #101927;
+    color: #fff4dc;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.65rem;
+}
+
+.illustrated-campaign-link:is(:hover, :focus-visible) .campaign-resume {
+    background: #29394c;
+}
+
+.campaign-resume svg {
+    color: #f5ca75;
 }
 </style>

@@ -83,12 +83,6 @@ export function placeCountLabels(places: Pick<CampaignPlace, 'status'>[]) {
     };
 }
 
-export function placeMarbleUrl(system?: string): string {
-    const artwork = hasPlaceArtwork(system) ? system : 'dnd5e';
-
-    return `/images/campaigns/places/place-marble-${artwork}.webp`;
-}
-
 export function placeCardFrameUrl(frame: PlaceCardFrame, system?: string) {
     if (!hasPlaceArtwork(system)) return;
 
@@ -197,6 +191,26 @@ export type CampaignPlace = PlaceOption & {
     image_url?: string;
     update_url?: string;
     activity_url?: string;
+};
+
+type PlaceProviderEstimate = {
+    model: string;
+    source: string | null;
+    usd: number | null;
+    credits: number | null;
+};
+
+export type PlaceGenerationPricing = {
+    creditsPerUsd: number | null;
+    manualCredits: number;
+    text: (PlaceProviderEstimate & {
+        rates: { input: number; output: number; cachedInput: number } | null;
+        tokens: { input: number; output: number; cachedInput: number };
+    }) | null;
+    image: (PlaceProviderEstimate & {
+        quality: string;
+        resolution: string;
+    }) | null;
 };
 
 export type PlaceGenerationContext = {

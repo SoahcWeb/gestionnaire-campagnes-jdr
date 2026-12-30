@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
-import { dashboard, login, register } from '@/routes';
+import { onMounted, ref } from 'vue';
+import PricingPlans from '@/components/PricingPlans.vue';
+import { pricingSubtitle, pricingTitle } from '@/lib/pricing';
+import { dashboard, login, pricing, register } from '@/routes';
 
 const menuOpen = ref(false);
 const menuToggle = ref<HTMLButtonElement | null>(null);
+const pricingSection = ref<HTMLElement | null>(null);
+
+onMounted(() => {
+    if (window.location.hash === '#tarifs') {
+        pricingSection.value?.scrollIntoView();
+    }
+});
 
 const navigation = [
     { href: '#fonctionnalites', label: 'Fonctionnalités' },
@@ -246,53 +255,21 @@ function closeMenuOnEscape() {
 
             <section
                 id="tarifs"
-                class="landing-night landing-pricing"
+                ref="pricingSection"
+                class="landing-night pricing-home"
                 aria-labelledby="landing-pricing-title"
                 tabindex="-1"
             >
-                <div class="landing-shell">
-                    <h2
-                        id="landing-pricing-title"
-                        class="landing-section-title"
-                    >
-                        Tarifs
-                    </h2>
-                    <div class="landing-plans">
-                        <article class="landing-item landing-card">
-                            <svg
-                                class="landing-icon"
-                                viewBox="0 0 24 24"
-                                aria-hidden="true"
-                            >
-                                <path
-                                    d="M3 21c3-6 6-9 11-13M5 16C3 8 9 4 21 3c-1 11-6 17-16 13Z"
-                                />
-                            </svg>
-                            <div>
-                                <h3>Gratuit</h3>
-                                <p>
-                                    L’essentiel pour créer et organiser vos
-                                    campagnes de JDR.
-                                </p>
-                            </div>
-                        </article>
-                        <article
-                            class="landing-item landing-card landing-card-pro"
-                        >
-                            <svg
-                                class="landing-icon"
-                                viewBox="0 0 24 24"
-                                aria-hidden="true"
-                            >
-                                <path
-                                    d="m2 6 6 4 4-7 4 7 6-4-3 13H5L2 6Zm3 9h14"
-                                />
-                            </svg>
-                            <div>
-                                <h3>Pro</h3>
-                                <p>Aucune offre Pro disponible actuellement.</p>
-                            </div>
-                        </article>
+                <div class="pricing-shell">
+                    <div class="pricing-section">
+                        <h2 id="landing-pricing-title">{{ pricingTitle }}</h2>
+                        <p>{{ pricingSubtitle }}</p>
+                        <PricingPlans />
+                        <div class="pricing-links">
+                            <Link :href="pricing()" class="pricing-button">
+                                Comparer toutes les fonctionnalités
+                            </Link>
+                        </div>
                     </div>
                 </div>
             </section>

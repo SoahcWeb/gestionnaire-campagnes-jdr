@@ -54,6 +54,7 @@ const isChronicles = computed(
         isCampaignList.value ||
         isSettings.value ||
         page.component === 'Workspace' ||
+        page.component === 'Calendar' ||
         page.component === 'Campaigns/Show',
 );
 const { setOpenMobile } = useSidebar();

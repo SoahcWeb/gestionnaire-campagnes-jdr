@@ -85,7 +85,7 @@ class CampaignAuthorizationTest extends TestCase
         $this->assertDatabaseMissing('campaign_user', ['campaign_id' => $campaign->getKey()]);
     }
 
-    public function test_creation_offers_and_saves_the_four_game_systems(): void
+    public function test_creation_offers_and_saves_the_supported_game_systems(): void
     {
         $this->actingAs(User::factory()->create());
         $systems = [
@@ -93,6 +93,7 @@ class CampaignAuthorizationTest extends TestCase
             'L’Appel de Cthulhu' => 'cthulhu',
             'Vampire : la Mascarade' => 'vampire',
             'Star Wars' => 'starwars',
+            'AD&D' => 'dnd',
         ];
 
         $this->get(route('campaigns.index'))
@@ -113,8 +114,8 @@ class CampaignAuthorizationTest extends TestCase
         }
 
         $this->get(route('campaigns.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('campaigns.2.name', 'Star Wars')
-            ->where('campaigns.2.theme', 'starwars'));
+            ->where('campaigns.3.name', 'Star Wars')
+            ->where('campaigns.3.theme', 'starwars'));
 
         $this->post(route('campaigns.store'), ['name' => 'Système inconnu', 'game_type' => 'inconnu'])
             ->assertSessionHasErrors('game_type');
@@ -153,7 +154,12 @@ class CampaignAuthorizationTest extends TestCase
             'campaign_id' => $campaign->getKey(),
             'user_id' => $newPlayer->getKey(),
             'role' => CampaignRole::Player->value,
+            'pending' => true,
         ]);
+
+        $this->actingAs($newPlayer)
+            ->post(route('my-games.invitations.accept', $campaign))
+            ->assertRedirect(route('my-games'));
 
         $this->actingAs($gameMaster)
             ->delete(route('campaigns.members.destroy', [$campaign, $gameMaster]))
@@ -431,59 +437,154 @@ class CampaignAuthorizationTest extends TestCase
         $this->assertSame($path, $quest->refresh()->image_path);
         $this->put($saveUrl, ['title' => 'Quête publiée', 'status' => 'saved'])->assertRedirect();
 
+        $campaign->update(['game_type' => 'Star Wars']);
         $this->actingAs($player)->get($imageUrl)->assertOk();
         $this->get(route('campaigns.quests.index', $campaign))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('campaign.quests.0.title', 'Quête publiée')
-                ->has('campaign.quests.0.image_url')
+                ->where('campaign.quests.0.image_url', route('campaigns.quests.image', [
+                    'campaign' => $campaign,
+                    'quest' => $quest,
+                    'v' => sha1($path),
+                ], false))
                 ->missing('campaign.quests.0.image_path')
                 ->missing('campaign.quests.0.image_settings')
                 ->missing('campaign.quests.0.details'));
     }
 
-    public function test_default_quest_images_are_stable_and_drafts_are_hidden_from_players(): void
+    public function test_place_generation_pricing_uses_the_configured_models_and_token_estimate(): void
     {
         [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+        config([
+            'services.openrouter.key' => 'test-key',
+            'services.openrouter.model' => 'deepseek/deepseek-v4.1-flash-1017',
+            'services.openrouter.image_model' => 'black-forest-labs/flux-3-1-image',
+            'services.openrouter.image_quality' => 'low',
+            'services.openrouter.image_resolution' => '1K',
+            'place-generation.example_tokens.cached_input' => 1000,
+            'place-generation.credits_per_usd' => null,
+        ]);
+
+        $url = route('campaigns.places.index', $campaign);
+        $this->actingAs($gameMaster)->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('placeGenerationPricing.manualCredits', 0)
+            ->where('placeGenerationPricing.creditsPerUsd', null)
+            ->where('placeGenerationPricing.text.model', 'DeepSeek V4.1 Flash 1017')
+            ->where('placeGenerationPricing.text.tokens.cachedInput', 1000)
+            ->where('placeGenerationPricing.text.usd', fn ($value) => abs($value - 0.0006211) < 0.00000001)
+            ->where('placeGenerationPricing.text.credits', null)
+            ->where('placeGenerationPricing.image.model', 'FLUX 3.1 Image')
+            ->where('placeGenerationPricing.image.usd', 0.01125)
+            ->where('placeGenerationPricing.image.credits', null));
+
+        config(['place-generation.credits_per_usd' => 10000]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('placeGenerationPricing.text.credits', 7)
+            ->where('placeGenerationPricing.image.credits', 113));
+
+        $place = $campaign->places()->create(['name' => 'Lieu illustré']);
+        $this->get(route('campaigns.places.show', [$campaign, $place]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('placeGenerationPricing.image.quality', 'low'));
+
+        config(['services.openrouter.image_quality' => 'high']);
+        $questUrl = route('campaigns.quests.index', $campaign);
+        $this->get($questUrl)->assertInertia(fn (Assert $page) => $page
+            ->where('questGenerationPricing.image.quality', 'high')
+            ->where('placeGenerationPricing', null));
+        $this->actingAs($player)->get($questUrl)
+            ->assertInertia(fn (Assert $page) => $page->where('questGenerationPricing', null));
+        $this->actingAs($gameMaster);
+
+        config([
+            'services.openrouter.model' => 'example/unpriced-model',
+            'services.openrouter.image_resolution' => '2K',
+        ]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('placeGenerationPricing.text.model', 'example/unpriced-model')
+            ->where('placeGenerationPricing.text.usd', null)
+            ->where('placeGenerationPricing.text.credits', null)
+            ->where('placeGenerationPricing.image.usd', null));
+
+        config(['services.openrouter.key' => null]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('placeGenerationPricing.text', null)
+            ->where('placeGenerationPricing.image', null));
+
+        $this->actingAs($player)->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('placeGenerationPricing', null));
+    }
+
+    public function test_default_artwork_follows_the_campaign_system_on_every_load(): void
+    {
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+        $quest = $campaign->quests()->create([
+            'title' => 'Une quête existante',
+            'status' => 'proposed',
+            'image_settings' => ['mode' => 'default', 'default_path' => '/images/legacy.png'],
+        ]);
 
         foreach ([
-            'AD&D' => 'dnd5e',
-            'Dungeons & Dragons 5e' => 'dnd5e',
-            'L’Appel de Cthulhu' => 'cthulhu',
-            'Vampire : la Mascarade' => 'vampire',
-            'Star Wars' => 'starwars',
-        ] as $system => $artwork) {
+            ['Dungeons & Dragons 5e', 'dnd5e'],
+            ['L’Appel de Cthulhu', 'cthulhu'],
+            ['Vampire : la Mascarade', 'vampire'],
+            ['Star Wars', 'starwars'],
+            ['AD&D', 'dnd5e'],
+            ['Système inconnu', 'dnd5e'],
+            [null, 'dnd5e'],
+        ] as [$system, $artwork]) {
             $campaign->update(['game_type' => $system]);
-            $this->actingAs($gameMaster)->post(route('campaigns.quests.store', $campaign), [
-                'title' => 'Quête '.$system,
-                'image_settings' => ['mode' => 'default'],
-            ])->assertRedirect();
-            $quest = $campaign->quests()->where('title', 'Quête '.$system)->sole();
-            $path = $quest->image_settings['default_path'];
-            if ($artwork === 'starwars') {
-                $this->assertSame('/images/campaigns/places/place-default-starwars-1024x600.webp', $path);
-            } else {
-                $this->assertMatchesRegularExpression(
-                    '~^/images/campaigns/quests/default-quest-'.$artwork.'(?:-[23])?\.png$~',
-                    $path,
-                );
-            }
-            $this->assertFileExists(public_path(ltrim($path, '/')));
+            $cover = "/images/campaigns/campaign-default-{$artwork}-1024x600.webp";
+            $questCover = "/images/campaigns/quests/quest-default-{$artwork}-1024x600.webp";
+            $this->assertFileExists(public_path(ltrim($cover, '/')));
+            $this->assertFileExists(public_path(ltrim($questCover, '/')));
 
-            $this->put(route('campaigns.quests.save', [$campaign, $quest]), [
-                'title' => 'Quête révisée '.$system,
-                'status' => 'proposed',
-                'image_settings' => ['mode' => 'default'],
-            ])->assertRedirect();
-            $this->assertSame($path, $quest->refresh()->image_settings['default_path']);
-            foreach (['campaigns.show', 'campaigns.quests.index'] as $route) {
-                $this->get(route($route, $campaign))->assertInertia(fn (Assert $page) => $page
-                    ->where('campaign.quests.0.id', $quest->getKey())
-                    ->where('campaign.quests.0.image_url', $path));
-                $this->actingAs($player)->get(route($route, $campaign))
-                    ->assertInertia(fn (Assert $page) => $page->has('campaign.quests', 0));
-                $this->actingAs($gameMaster);
+            $this->actingAs($gameMaster);
+            foreach (['dashboard', 'campaigns.index'] as $route) {
+                $this->get(route($route))->assertInertia(fn (Assert $page) => $page
+                    ->where('campaigns.0.image_url', $cover));
             }
+            $this->get(route('my-games'))->assertInertia(fn (Assert $page) => $page
+                ->where('gameMasterCampaigns.0.image_url', $cover));
+            foreach (['campaigns.show', 'campaigns.quests.index', 'campaigns.quests.show'] as $route) {
+                $params = $route === 'campaigns.quests.show' ? [$campaign, $quest] : [$campaign];
+                $this->get(route($route, $params))->assertInertia(fn (Assert $page) => $page
+                    ->where('campaign.image_url', $cover)
+                    ->where('defaultQuestImage', $questCover)
+                    ->where('campaign.quests.0.id', $quest->getKey())
+                    ->where('campaign.quests.0.image_url', $questCover));
+            }
+            $this->actingAs($player)->get(route('campaigns.quests.index', $campaign))
+                ->assertInertia(fn (Assert $page) => $page->has('campaign.quests', 0));
         }
+    }
+
+    public function test_custom_campaign_artwork_takes_priority_for_members(): void
+    {
+        Storage::fake('local');
+        [$campaign, $gameMaster, $player] = $this->campaignWithMembers();
+        $path = $this->questImage()->store('campaign-maps', 'local');
+        $campaign->update(['game_type' => 'Star Wars', 'map_path' => $path]);
+        $url = route('campaigns.map', ['campaign' => $campaign, 'v' => sha1($path)], false);
+        $guest = User::factory()->create();
+        $this->actingAs($gameMaster)->post(route('campaigns.members.store', $campaign), [
+            'email' => $guest->email,
+        ])->assertRedirect();
+
+        foreach (['dashboard', 'campaigns.index'] as $route) {
+            $this->get(route($route))->assertInertia(fn (Assert $page) => $page
+                ->where('campaigns.0.image_url', $url));
+        }
+        $this->actingAs($player)->get(route('my-games'))->assertInertia(fn (Assert $page) => $page
+            ->where('playerCampaigns.0.image_url', $url));
+        $campaign->update(['game_type' => 'L’Appel de Cthulhu']);
+        $this->get(route('campaigns.show', $campaign))->assertInertia(fn (Assert $page) => $page
+            ->where('campaign.image_url', $url));
+        $this->get($url)->assertOk();
+
+        $this->actingAs($guest)->get(route('my-games'))->assertInertia(fn (Assert $page) => $page
+            ->where('invitations.0.image_url', '/images/campaigns/campaign-default-cthulhu-1024x600.webp'));
+        $this->get($url)->assertForbidden();
     }
 
     public function test_replacing_and_removing_a_quest_image_cleans_up_old_files(): void

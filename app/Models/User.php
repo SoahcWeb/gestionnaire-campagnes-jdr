@@ -37,6 +37,18 @@ class User extends Authenticatable
      */
     public function campaigns(): BelongsToMany
     {
+        return $this->campaignMemberships()->withPivotValue('pending', false);
+    }
+
+    /** @return BelongsToMany<Campaign, $this, CampaignMembership> */
+    public function invitedCampaigns(): BelongsToMany
+    {
+        return $this->campaignMemberships()->wherePivot('pending', true);
+    }
+
+    /** @return BelongsToMany<Campaign, $this, CampaignMembership> */
+    private function campaignMemberships(): BelongsToMany
+    {
         return $this->belongsToMany(Campaign::class)
             ->using(CampaignMembership::class)
             ->withPivot('role')
