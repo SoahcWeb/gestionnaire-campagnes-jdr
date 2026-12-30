@@ -11,10 +11,17 @@ export type GameSheetField = {
 export type GameSheetSchema = {
     label: string;
     fields: Record<string, GameSheetField>;
-    lists: Record<string, { label: string; fields: Record<string, GameSheetField> }>;
+    lists: Record<
+        string,
+        { label: string; fields: Record<string, GameSheetField> }
+    >;
 };
 
-export type GameSheetThresholds = { normal: number; hard: number; extreme: number };
+export type GameSheetThresholds = {
+    normal: number;
+    hard: number;
+    extreme: number;
+};
 
 export type NpcGameSheet = {
     ruleset: string;
@@ -31,7 +38,11 @@ export type NpcGameSheet = {
 export function normalizeGameSheet(value: unknown): NpcGameSheet | null {
     const isRecord = (entry: unknown): entry is Record<string, unknown> =>
         entry !== null && typeof entry === 'object' && !Array.isArray(entry);
-    if (!isRecord(value) || typeof value.ruleset !== 'string' || !value.ruleset) {
+    if (
+        !isRecord(value) ||
+        typeof value.ruleset !== 'string' ||
+        !value.ruleset
+    ) {
         return null;
     }
 
@@ -48,11 +59,16 @@ export function normalizeGameSheet(value: unknown): NpcGameSheet | null {
               )
             : {},
         thresholds: isRecord(sheet.thresholds) ? sheet.thresholds : null,
-        missingEssentials: Array.isArray(sheet.missingEssentials) ? sheet.missingEssentials : [],
+        missingEssentials: Array.isArray(sheet.missingEssentials)
+            ? sheet.missingEssentials
+            : [],
     };
 }
 
-export function editableGameSheet(ruleset: string, sheet?: NpcGameSheet | null): NpcGameSheet {
+export function editableGameSheet(
+    ruleset: string,
+    sheet?: NpcGameSheet | null,
+): NpcGameSheet {
     return {
         ruleset,
         values: { ...sheet?.values },

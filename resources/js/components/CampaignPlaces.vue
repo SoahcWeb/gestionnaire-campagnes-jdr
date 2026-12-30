@@ -426,5 +426,4 @@ section.campaign-place-editor.campaign-place-editor--compact {
 .campaign-place-editor--compact .place-editor-heading--create + .place-methods {
     margin-top: 0.375rem;
 }
-
 </style>

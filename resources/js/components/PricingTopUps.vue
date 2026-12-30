@@ -18,7 +18,9 @@ import { topUps } from '@/lib/pricing';
             <h3>{{ pack.name }}</h3>
             <p>{{ pack.credits }} crédits</p>
             <p class="pricing-price">{{ pack.price }}</p>
-            <button type="button" class="pricing-button" disabled>Recharger mes crédits</button>
+            <button type="button" class="pricing-button" disabled>
+                Recharger mes crédits
+            </button>
         </article>
     </div>
 </template>

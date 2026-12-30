@@ -25,10 +25,13 @@ import { dashboard, register } from '@/routes';
         >
             <header class="pricing-card-header">
                 <h3>{{ plan.name }}</h3>
-                <span v-if="plan.id === 'argent'" class="pricing-badge">Offre recommandée</span>
+                <span v-if="plan.id === 'argent'" class="pricing-badge"
+                    >Offre recommandée</span
+                >
             </header>
             <p class="pricing-price">
-                {{ plan.price }} <small v-if="plan.id !== 'bronze'">/ mois</small>
+                {{ plan.price }}
+                <small v-if="plan.id !== 'bronze'">/ mois</small>
             </p>
             <p>{{ plan.description }}</p>
             <ul class="pricing-benefits">
@@ -48,7 +51,9 @@ import { dashboard, register } from '@/routes';
                     <small>Compte gratuit disponible</small>
                 </template>
                 <template v-else>
-                    <button class="pricing-button" type="button" disabled>{{ plan.action }}</button>
+                    <button class="pricing-button" type="button" disabled>
+                        {{ plan.action }}
+                    </button>
                     <small>Souscription indisponible</small>
                 </template>
             </div>

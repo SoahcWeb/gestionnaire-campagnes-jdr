@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $map_path
  * @property-read CampaignMembership $pivot
  * @property-read Carbon|null $next_session_at
+ * @property-read int|null $players_count
  */
 #[Fillable(['created_by', 'name', 'context', 'description', 'game_type', 'frame', 'settings', 'map_path'])]
 class Campaign extends Model

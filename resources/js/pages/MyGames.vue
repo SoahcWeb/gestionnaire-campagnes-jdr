@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Check, Crown, Mail, Play, Plus, Settings, UsersRound, X } from '@lucide/vue';
+import {
+    Check,
+    Crown,
+    Mail,
+    Play,
+    Plus,
+    Settings,
+    UsersRound,
+    X,
+} from '@lucide/vue';
 import MyGamesCampaignCard from '@/components/MyGamesCampaignCard.vue';
 import PageBanner from '@/components/PageBanner.vue';
 import WorkspaceBackground from '@/components/WorkspaceBackground.vue';
@@ -22,13 +31,23 @@ const response = useForm({});
     <Head title="Mes parties" />
 
     <div class="chronicles dashboard-grimoire illustrated-workspace">
-        <WorkspaceBackground image="/images/my-games/mes-parties-background.png" />
+        <WorkspaceBackground
+            image="/images/my-games/mes-parties-background.png"
+        />
         <div class="dashboard-parchment games-parchment">
-            <PageBanner title="Mes parties" subtitle="Retrouvez vos invitations et vos campagnes." />
+            <PageBanner
+                title="Mes parties"
+                subtitle="Retrouvez vos invitations et vos campagnes."
+            />
 
-            <section class="games-invitations chronicles-card" aria-labelledby="games-invitations">
+            <section
+                class="games-invitations chronicles-card"
+                aria-labelledby="games-invitations"
+            >
                 <h2 id="games-invitations" class="games-heading">
-                    <span class="games-heading-icon"><Mail aria-hidden="true" /></span>
+                    <span class="games-heading-icon"
+                        ><Mail aria-hidden="true"
+                    /></span>
                     Invitations reçues
                 </h2>
                 <div v-if="invitations.length" class="games-grid">
@@ -42,7 +61,11 @@ const response = useForm({});
                             class="games-button"
                             :aria-label="`Accepter l’invitation à ${invitation.name}`"
                             :disabled="response.processing"
-                            @click="response.post(invitation.accept_url, { preserveScroll: true })"
+                            @click="
+                                response.post(invitation.accept_url, {
+                                    preserveScroll: true,
+                                })
+                            "
                         >
                             <Check aria-hidden="true" /> Accepter
                         </Button>
@@ -50,7 +73,11 @@ const response = useForm({});
                             class="games-button games-button--outline"
                             :aria-label="`Refuser l’invitation à ${invitation.name}`"
                             :disabled="response.processing"
-                            @click="response.delete(invitation.decline_url, { preserveScroll: true })"
+                            @click="
+                                response.delete(invitation.decline_url, {
+                                    preserveScroll: true,
+                                })
+                            "
                         >
                             <X aria-hidden="true" /> Refuser
                         </Button>
@@ -64,37 +91,65 @@ const response = useForm({});
             <div class="games-grid games-roles">
                 <section aria-labelledby="games-player">
                     <h2 id="games-player" class="games-heading">
-                        <span class="games-heading-icon"><UsersRound aria-hidden="true" /></span>
+                        <span class="games-heading-icon"
+                            ><UsersRound aria-hidden="true"
+                        /></span>
                         En tant que joueur
                     </h2>
                     <div v-if="playerCampaigns.length" class="games-list">
-                        <MyGamesCampaignCard v-for="campaign in playerCampaigns" :key="campaign.id" :campaign="campaign" kind="player">
+                        <MyGamesCampaignCard
+                            v-for="campaign in playerCampaigns"
+                            :key="campaign.id"
+                            :campaign="campaign"
+                            kind="player"
+                        >
                             <Button as-child class="games-button">
-                                <Link :href="show(campaign.id)" :aria-label="`Voir la campagne ${campaign.name}`"><Play aria-hidden="true" /> Voir la campagne</Link>
+                                <Link
+                                    :href="show(campaign.id)"
+                                    :aria-label="`Voir la campagne ${campaign.name}`"
+                                    ><Play aria-hidden="true" /> Voir la
+                                    campagne</Link
+                                >
                             </Button>
                         </MyGamesCampaignCard>
                     </div>
                     <p v-else class="chronicles-empty games-empty">
-                        Vous ne participez encore à aucune campagne en tant que joueur.
+                        Vous ne participez encore à aucune campagne en tant que
+                        joueur.
                     </p>
                 </section>
 
                 <section aria-labelledby="games-master">
                     <h2 id="games-master" class="games-heading">
-                        <span class="games-heading-icon"><Crown aria-hidden="true" /></span>
+                        <span class="games-heading-icon"
+                            ><Crown aria-hidden="true"
+                        /></span>
                         En tant que maître du jeu
                     </h2>
                     <div v-if="gameMasterCampaigns.length" class="games-list">
-                        <MyGamesCampaignCard v-for="campaign in gameMasterCampaigns" :key="campaign.id" :campaign="campaign" kind="game-master">
+                        <MyGamesCampaignCard
+                            v-for="campaign in gameMasterCampaigns"
+                            :key="campaign.id"
+                            :campaign="campaign"
+                            kind="game-master"
+                        >
                             <Button as-child class="games-button">
-                                <Link :href="show(campaign.id)" :aria-label="`Gérer la campagne ${campaign.name}`"><Settings aria-hidden="true" /> Gérer la campagne</Link>
+                                <Link
+                                    :href="show(campaign.id)"
+                                    :aria-label="`Gérer la campagne ${campaign.name}`"
+                                    ><Settings aria-hidden="true" /> Gérer la
+                                    campagne</Link
+                                >
                             </Button>
                         </MyGamesCampaignCard>
                     </div>
                     <div v-else class="chronicles-empty games-empty">
                         <p>Vous ne menez encore aucune campagne.</p>
                         <Button as-child class="games-button">
-                            <Link :href="`${index.url()}#create-heading`"><Plus aria-hidden="true" /> Créer une campagne</Link>
+                            <Link :href="`${index.url()}#create-heading`"
+                                ><Plus aria-hidden="true" /> Créer une
+                                campagne</Link
+                            >
                         </Button>
                     </div>
                 </section>
@@ -115,7 +170,9 @@ const response = useForm({});
     padding: clamp(0.6rem, 1vw, 1rem);
     border: 4px double #976222;
     background: linear-gradient(140deg, #f5d69bc9, #fff1d2e8 45%, #f4d49cc4);
-    box-shadow: 0 3px 6px #57350842, inset 0 0 14px #9d5a1438;
+    box-shadow:
+        0 3px 6px #57350842,
+        inset 0 0 14px #9d5a1438;
 }
 
 .games-grid {

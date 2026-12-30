@@ -96,6 +96,7 @@ class CalendarController extends Controller
         return to_route('calendar', ['session' => $session->id]);
     }
 
+    /** @return array{timezone: string, status: value-of<GameSessionStatus>, title?: string|null, number?: int|numeric-string|null, type?: 'in_person'|'online'|'hybrid'|null, location?: string|null, description?: string|null, notes?: string|null, participant_count?: int|numeric-string|null, played_at: CarbonImmutable, ends_at: CarbonImmutable|null} */
     private function validatedSession(Request $request): array
     {
         $data = $request->validate([
@@ -130,9 +131,19 @@ class CalendarController extends Controller
             $end = $this->localTime($endDate, $data['end_time'], $data['timezone'], 'end_time');
         }
 
-        unset($data['date'], $data['start_time'], $data['end_time']);
-
-        return [...$data, 'played_at' => $start->utc(), 'ends_at' => $end?->utc()];
+        return [
+            'timezone' => $data['timezone'],
+            'status' => GameSessionStatus::from($data['status'])->value,
+            'played_at' => $start->utc(),
+            'ends_at' => $end?->utc(),
+            ...(array_key_exists('title', $data) ? ['title' => $data['title']] : []),
+            ...(array_key_exists('number', $data) ? ['number' => $data['number']] : []),
+            ...(array_key_exists('type', $data) ? ['type' => $data['type']] : []),
+            ...(array_key_exists('location', $data) ? ['location' => $data['location']] : []),
+            ...(array_key_exists('description', $data) ? ['description' => $data['description']] : []),
+            ...(array_key_exists('notes', $data) ? ['notes' => $data['notes']] : []),
+            ...(array_key_exists('participant_count', $data) ? ['participant_count' => $data['participant_count']] : []),
+        ];
     }
 
     private function localTime(string $date, string $time, string $timezone, string $field): CarbonImmutable

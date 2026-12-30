@@ -22,6 +22,12 @@ void test('supporte une ancienne fiche partielle et conserve les vrais seuils de
     assert.deepEqual(partial.values, {});
     assert.deepEqual(partial.lists, {});
 
-    const thresholds = { values: {}, skills: [{ normal: 45, hard: 22, extreme: 9 }] };
-    assert.deepEqual(normalizeGameSheet({ ruleset: 'coc7', thresholds }).thresholds, thresholds);
+    const thresholds = {
+        values: {},
+        skills: [{ normal: 45, hard: 22, extreme: 9 }],
+    };
+    assert.deepEqual(
+        normalizeGameSheet({ ruleset: 'coc7', thresholds }).thresholds,
+        thresholds,
+    );
 });

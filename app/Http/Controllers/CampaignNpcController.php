@@ -19,6 +19,13 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @phpstan-import-type SheetInput from NpcGameSheet
+ * @phpstan-import-type Sheet from NpcGameSheet
+ *
+ * @phpstan-type NpcInput array{name: string, description?: string|null, profile?: array<string, string|null>|null, secrets?: string|null, game_sheet?: SheetInput|null}
+ * @phpstan-type Npc array{name: string, description?: string|null, profile?: array<string, string|null>|null, secrets?: string|null, game_sheet?: Sheet|null}
+ */
 class CampaignNpcController extends Controller
 {
     public const MAX_BATCH = 5;
@@ -203,28 +210,45 @@ class CampaignNpcController extends Controller
         return back();
     }
 
+    /**
+     * @param  list<NpcInput>  $npcs
+     * @return list<Npc>
+     */
     private function validateSheets(Campaign $campaign, array $npcs): array
     {
         $edition = NpcGameSheet::active($campaign);
-        foreach ($npcs as $index => &$npc) {
-            if (isset($npc['game_sheet'])) {
-                try {
-                    $requested = $npc['game_sheet']['ruleset'] ?? null;
-                    $compatible = is_string($requested) && isset(NpcGameSheet::editions($campaign->game_type)[$requested]);
-                    $npc['game_sheet'] = $this->validateSheet($npc['game_sheet'], $edition ?? ($compatible ? $requested : null));
-                } catch (ValidationException $exception) {
-                    $errors = [];
-                    foreach ($exception->errors() as $key => $messages) {
-                        $errors["npcs.$index.game_sheet.$key"] = $messages;
-                    }
-                    throw ValidationException::withMessages($errors);
+        $validated = [];
+        foreach ($npcs as $index => $npc) {
+            $sheet = $npc['game_sheet'] ?? null;
+            if ($sheet === null) {
+                if (array_key_exists('game_sheet', $npc)) {
+                    $npc['game_sheet'] = null;
                 }
+                $validated[] = $npc;
+
+                continue;
+            }
+
+            try {
+                $requested = $sheet['ruleset'] ?? null;
+                $compatible = is_string($requested) && isset(NpcGameSheet::editions($campaign->game_type)[$requested]);
+                $validated[] = [...$npc, 'game_sheet' => $this->validateSheet($sheet, $edition ?? ($compatible ? $requested : null))];
+            } catch (ValidationException $exception) {
+                $errors = [];
+                foreach ($exception->errors() as $key => $messages) {
+                    $errors["npcs.$index.game_sheet.$key"] = $messages;
+                }
+                throw ValidationException::withMessages($errors);
             }
         }
 
-        return $npcs;
+        return $validated;
     }
 
+    /**
+     * @param  SheetInput  $sheet
+     * @return Sheet
+     */
     private function validateSheet(array $sheet, ?string $edition): array
     {
         if ($edition === null) {

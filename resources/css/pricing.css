@@ -12,7 +12,8 @@
     min-height: 100vh;
     background:
         linear-gradient(180deg, #121b2dcc, #101927 48rem),
-        url('/images/pricing/tarifs-background.png') center top / max(100%, 70rem) auto no-repeat,
+        url('/images/pricing/tarifs-background.png') center top /
+            max(100%, 70rem) auto no-repeat,
         #101927;
     padding-block: 0.75rem clamp(2rem, 6vw, 5rem);
 }
@@ -108,7 +109,9 @@
     color: var(--pricing-ink);
     border: 3px double var(--metal-edge, #b88845);
     border-radius: 0.85rem;
-    box-shadow: inset 0 0 0 3px #fff8e177, 0 0.55rem 1.4rem #080c1690;
+    box-shadow:
+        inset 0 0 0 3px #fff8e177,
+        0 0.55rem 1.4rem #080c1690;
 }
 
 .pricing-card {
@@ -118,7 +121,12 @@
     gap: 0.8rem;
     padding: clamp(1rem, 2vw, 1.65rem);
     text-align: start;
-    background: linear-gradient(155deg, var(--metal-wash), #fff4dc 52%, var(--metal-wash));
+    background: linear-gradient(
+        155deg,
+        var(--metal-wash),
+        #fff4dc 52%,
+        var(--metal-wash)
+    );
 }
 
 .pricing-card-header {
@@ -211,12 +219,16 @@
     background: linear-gradient(#ffe5a7, #dfae60);
     font-weight: 700;
     text-align: center;
-    transition: background-color 160ms ease, box-shadow 160ms ease;
+    transition:
+        background-color 160ms ease,
+        box-shadow 160ms ease;
 }
 
 .pricing-button:not(:disabled):hover {
     color: #281a10;
-    box-shadow: inset 0 0 0 2px #fff2ca, 0 0 0.65rem #d39e47a0;
+    box-shadow:
+        inset 0 0 0 2px #fff2ca,
+        0 0 0.65rem #d39e47a0;
 }
 
 .pricing-button:disabled {

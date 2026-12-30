@@ -5,8 +5,23 @@ namespace App\Services;
 use App\Models\Campaign;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\In;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
+/**
+ * @phpstan-type Field array{label: string, min?: int, max?: int, options?: array<int|string, string>, dice?: true}
+ * @phpstan-type ListSchema array{label: string, fields: array<string, Field>}
+ * @phpstan-type SheetSchema array{fields: array<string, Field>, lists: array<string, ListSchema>}
+ * @phpstan-type LabeledSchema array{label: string, fields: array<string, Field>, lists: array<string, ListSchema>}
+ * @phpstan-type SheetInput array{ruleset?: mixed, values?: mixed, lists?: mixed}
+ * @phpstan-type Values array<string, int|string>
+ * @phpstan-type Rows array<string, list<array<array-key, mixed>>>
+ * @phpstan-type Sheet array{ruleset: string, values: Values, lists: Rows}
+ * @phpstan-type Threshold array{normal: int, hard: int, extreme: int}
+ * @phpstan-type Thresholds array{values: array<string, Threshold>, skills: list<Threshold|null>}
+ * @phpstan-type PresentedSheet array{ruleset: string, values: Values, lists: Rows, derived: array<string, int|float|string>, thresholds: Thresholds|null, missingEssentials: list<string>}
+ */
 class NpcGameSheet
 {
     private const SYSTEMS = [
@@ -16,6 +31,7 @@ class NpcGameSheet
         'Star Wars' => ['eote' => 'Star Wars · Edge of the Empire', 'saga' => 'Star Wars · Saga Edition', 'd6' => 'Star Wars · D6'],
     ];
 
+    /** @return array<string, string> */
     public static function editions(mixed $gameType): array
     {
         return is_string($gameType) ? (self::SYSTEMS[$gameType] ?? []) : [];
@@ -32,6 +48,7 @@ class NpcGameSheet
         return is_string($edition) && isset(self::editions($campaign->game_type)[$edition]) ? $edition : null;
     }
 
+    /** @return array<string, LabeledSchema> */
     public static function schemas(Campaign $campaign): array
     {
         $schemas = [];
@@ -42,6 +59,7 @@ class NpcGameSheet
         return $schemas;
     }
 
+    /** @return SheetSchema */
     private static function schema(string $ruleset): array
     {
         $int = static fn (string $label, int $min = 0, int $max = 100) => ['label' => $label, 'min' => $min, 'max' => $max];
@@ -140,11 +158,16 @@ class NpcGameSheet
                 'force_points' => $int('Points de Force'), 'character_points' => $int('Points de personnage'),
                 'force' => $text('Pouvoirs de la Force'),
             ], ['skills' => $rated('Compétences', ['dice' => ['label' => 'Code-dé', 'dice' => true]])]],
+            default => throw new InvalidArgumentException("Édition de jeu inconnue : $ruleset"),
         };
 
         return ['fields' => $fields, 'lists' => $lists];
     }
 
+    /**
+     * @param  SheetInput  $data
+     * @return Sheet
+     */
     public static function validate(array $data, string $edition): array
     {
         $schema = self::schema($edition);
@@ -191,42 +214,64 @@ class NpcGameSheet
         return $sheet;
     }
 
+    /**
+     * @param  Field  $field
+     * @return list<string|In>
+     */
     private static function fieldRules(array $field): array
     {
         return match (true) {
             isset($field['options']) => ['nullable', Rule::in(array_keys($field['options']))],
-            isset($field['min']) => ['nullable', 'integer', 'min:'.$field['min'], 'max:'.$field['max']],
+            isset($field['min'], $field['max']) => ['nullable', 'integer', 'min:'.$field['min'], 'max:'.$field['max']],
             isset($field['dice']) => ['nullable', 'string', 'regex:/^[1-9][0-9]?D(?:\\+[12])?$/i'],
             default => ['nullable', 'string', 'max:1200'],
         };
     }
 
+    /**
+     * @param  Sheet  $sheet
+     * @return array<string, int|float|string>
+     */
     public static function derived(array $sheet): array
     {
         $ruleset = $sheet['ruleset'];
         $v = $sheet['values'];
+        $numbers = [];
+        foreach ($v as $key => $value) {
+            $number = filter_var($value, FILTER_VALIDATE_INT);
+            if ($number !== false) {
+                $numbers[$key] = $number;
+            }
+        }
         $out = [];
         if (in_array($ruleset, ['dnd5e', 'dnd2024', 'saga'], true)) {
-            $mod = fn ($key) => (int) floor(($v[$key] - 10) / 2);
+            $mod = fn (string $key): int => (int) floor(($numbers[$key] - 10) / 2);
             foreach (['str' => 'FOR', 'dex' => 'DEX', 'con' => 'CON', 'int' => 'INT', 'wis' => 'SAG', 'cha' => 'CHA'] as $key => $label) {
-                if (isset($v[$key])) {
+                if (isset($numbers[$key])) {
                     $out["Mod. $label"] = $mod($key);
                 }
             }
             if ($ruleset !== 'saga') {
-                $mastery = $v['proficiency'] ?? (isset($v['cr']) ? max(2, 1 + (int) ceil((float) $v['cr'] / 4)) : null);
+                $mastery = $numbers['proficiency'] ?? (isset($v['cr']) ? max(2, 1 + (int) ceil((float) $v['cr'] / 4)) : null);
                 if ($mastery !== null) {
-                    $out['Bonus de maîtrise'] = $mastery;
+                    $out['Bonus de maîtrise'] = $v['proficiency'] ?? $mastery;
                 }
-                if (isset($v['dex'])) {
-                    $out['Initiative'] = $mod('dex') + ($v['initiative_bonus'] ?? 0);
+                if (isset($numbers['dex'])) {
+                    $out['Initiative'] = $mod('dex') + ($numbers['initiative_bonus'] ?? 0);
                 }
                 if (isset($v['spell_dc_override'])) {
                     $out['DD des sorts'] = $v['spell_dc_override'];
-                } elseif ($mastery !== null && isset($v['spell_ability'], $v[$v['spell_ability']])) {
+                } elseif ($mastery !== null && is_string($v['spell_ability'] ?? null) && isset($numbers[$v['spell_ability']])) {
                     $out['DD des sorts'] = 8 + $mod($v['spell_ability']) + $mastery;
                 }
-                $saves = collect($sheet['lists']['saves'] ?? [])->pluck('bonus', 'name')->mapWithKeys(fn ($bonus, $name) => [strtoupper(trim($name)) => $bonus]);
+                $saves = [];
+                foreach ($sheet['lists']['saves'] ?? [] as $save) {
+                    $name = $save['name'] ?? null;
+                    $bonus = $save['bonus'] ?? null;
+                    if (is_string($name)) {
+                        $saves[strtoupper(trim($name))] = is_int($bonus) || is_string($bonus) ? $bonus : null;
+                    }
+                }
                 foreach (['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'] as $ability) {
                     if (isset($out["Mod. $ability"])) {
                         $out["JS $ability"] = $saves[$ability] ?? $out["Mod. $ability"];
@@ -236,16 +281,16 @@ class NpcGameSheet
         }
         if (in_array($ruleset, ['coc6', 'coc7'], true)) {
             $modern = $ruleset === 'coc7';
-            if (isset($v['con'], $v['siz'])) {
-                $sum = $v['con'] + $v['siz'];
+            if (isset($numbers['con'], $numbers['siz'])) {
+                $sum = $numbers['con'] + $numbers['siz'];
                 $out['PV maximum'] = $modern ? intdiv($sum, 10) : (int) ceil($sum / 2);
             }
-            if (isset($v['pow'])) {
-                $out['Santé mentale initiale'] = min(99, $v['pow'] * ($modern ? 1 : 5));
-                $out['Points de magie maximum'] = $modern ? intdiv($v['pow'], 5) : (int) $v['pow'];
+            if (isset($numbers['pow'])) {
+                $out['Santé mentale initiale'] = min(99, $numbers['pow'] * ($modern ? 1 : 5));
+                $out['Points de magie maximum'] = $modern ? intdiv($numbers['pow'], 5) : $numbers['pow'];
             }
-            if (isset($v['str'], $v['siz'])) {
-                $sum = $v['str'] + $v['siz'];
+            if (isset($numbers['str'], $numbers['siz'])) {
+                $sum = $numbers['str'] + $numbers['siz'];
                 if ($modern) {
                     [$damage, $build] = match (true) {
                         $sum <= 64 => ['−2', -2], $sum <= 84 => ['−1', -1],
@@ -269,30 +314,34 @@ class NpcGameSheet
             }
             if (isset($v['move'])) {
                 $out['Mouvement'] = $v['move'];
-            } elseif ($modern && isset($v['str'], $v['dex'], $v['siz'])) {
+            } elseif ($modern && isset($numbers['str'], $numbers['dex'], $numbers['siz'])) {
                 $base = match (true) {
-                    $v['str'] < $v['siz'] && $v['dex'] < $v['siz'] => 7,
-                    $v['str'] > $v['siz'] && $v['dex'] > $v['siz'] => 9,
+                    $numbers['str'] < $numbers['siz'] && $numbers['dex'] < $numbers['siz'] => 7,
+                    $numbers['str'] > $numbers['siz'] && $numbers['dex'] > $numbers['siz'] => 9,
                     default => 8,
                 };
-                $out['Mouvement'] = $base - max(0, min(5, intdiv($v['age'] ?? 0, 10) - 3));
+                $out['Mouvement'] = $base - max(0, min(5, intdiv($numbers['age'] ?? 0, 10) - 3));
             }
         }
         if ($ruleset === 'v5') {
-            if (isset($v['stamina'])) {
-                $out['Santé maximale'] = $v['stamina'] + 3;
+            if (isset($numbers['stamina'])) {
+                $out['Santé maximale'] = $numbers['stamina'] + 3;
             }
-            if (isset($v['composure'], $v['resolve'])) {
-                $out['Volonté maximale'] = $v['composure'] + $v['resolve'];
+            if (isset($numbers['composure'], $numbers['resolve'])) {
+                $out['Volonté maximale'] = $numbers['composure'] + $numbers['resolve'];
             }
         }
-        if ($ruleset === 'eote' && isset($v['brawn'])) {
-            $out['Encaissement'] = $v['brawn'] + ($v['soak_bonus'] ?? 0);
+        if ($ruleset === 'eote' && isset($numbers['brawn'])) {
+            $out['Encaissement'] = $numbers['brawn'] + ($numbers['soak_bonus'] ?? 0);
         }
 
         return $out;
     }
 
+    /**
+     * @param  Sheet  $sheet
+     * @return Thresholds|null
+     */
     public static function thresholds(array $sheet): ?array
     {
         if ($sheet['ruleset'] !== 'coc7') {
@@ -323,9 +372,11 @@ class NpcGameSheet
             'eote' => ['brawn', 'agility', 'intellect', 'cunning', 'willpower', 'presence', 'wounds', 'strain', 'melee_defense', 'ranged_defense'],
             'saga' => [...$dnd, 'level', 'hp_max', 'reflex', 'fortitude', 'will', 'threshold'],
             'd6' => ['dexterity', 'knowledge', 'mechanical', 'perception', 'strength', 'technical'],
+            default => throw new InvalidArgumentException("Édition de jeu inconnue : $ruleset"),
         };
     }
 
+    /** @param Sheet $sheet */
     public static function requireCoreValues(array $sheet): void
     {
         $required = self::essentialKeys($sheet['ruleset']);
@@ -340,6 +391,7 @@ class NpcGameSheet
         }
     }
 
+    /** @return PresentedSheet|null */
     public static function present(mixed $sheet): ?array
     {
         $ruleset = is_array($sheet) ? ($sheet['ruleset'] ?? null) : null;

@@ -239,9 +239,7 @@ async function copyDescription() {
                 </div>
             </template>
             <h1>{{ place.name }}</h1>
-            <div class="chronicles-ornament my-2" aria-hidden="true">
-                ✦
-            </div>
+            <div class="chronicles-ornament my-2" aria-hidden="true">✦</div>
             <ul class="sheet-badges">
                 <li>{{ placeTypes[place.type ?? 'other'] }}</li>
                 <li v-if="place.details?.region">

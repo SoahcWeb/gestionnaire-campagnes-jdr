@@ -42,6 +42,10 @@ class GameSession extends Model
         return $this->ends_at?->copy()->setTimezone($this->timezone ?? config('app.timezone'));
     }
 
+    /**
+     * @param  Builder<GameSession>  $query
+     * @return Builder<GameSession>
+     */
     public function scopeUpcoming(Builder $query): Builder
     {
         return $query->where('played_at', '>', now())->where(fn (Builder $query) => $query

@@ -28,7 +28,10 @@ withDefaults(defineProps<Props>(), {
         >
             {{ title }}
         </h2>
-        <p v-if="description && !illustrated" class="text-sm text-muted-foreground">
+        <p
+            v-if="description && !illustrated"
+            class="text-sm text-muted-foreground"
+        >
             {{ description }}
         </p>
     </header>

@@ -133,15 +133,25 @@ const frame = computed(
     height: 57%;
 }
 
-.campaign-artwork--standalone .campaign-folder-cover:not([src^='/images/campaigns/campaign-default-']) {
+.campaign-artwork--standalone
+    .campaign-folder-cover:not([src^='/images/campaigns/campaign-default-']) {
     mask-image: radial-gradient(ellipse at center, black 62%, transparent 76%);
 }
 
 /* Clip around the corner ornaments and top medallion without fading the cover. */
-.campaign-artwork--standalone .campaign-folder-cover[src^='/images/campaigns/campaign-default-'] {
+.campaign-artwork--standalone
+    .campaign-folder-cover[src^='/images/campaigns/campaign-default-'] {
     clip-path: polygon(
-        0 16%, 6% 0, 44% 0, 47% 8%, 53% 8%, 56% 0, 94% 0, 100% 16%,
-        100% 100%, 0 100%
+        0 16%,
+        6% 0,
+        44% 0,
+        47% 8%,
+        53% 8%,
+        56% 0,
+        94% 0,
+        100% 16%,
+        100% 100%,
+        0 100%
     );
 }
 

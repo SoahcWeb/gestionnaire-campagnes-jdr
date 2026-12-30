@@ -14,13 +14,18 @@ const props = defineProps<{
     noteAction?: string;
 }>();
 
-const nextSession = computed(() => props.sessions.find(session => session.id === props.nextSessionId));
+const nextSession = computed(() =>
+    props.sessions.find((session) => session.id === props.nextSessionId),
+);
 const noteSession = ref<number | null>(null);
 </script>
 
 <template>
-    <section class="campaign-panel chronicles-card session-timeline"
-        :style="{ borderImageSource: panelFrame }" aria-labelledby="session-timeline-title">
+    <section
+        class="campaign-panel chronicles-card session-timeline"
+        :style="{ borderImageSource: panelFrame }"
+        aria-labelledby="session-timeline-title"
+    >
         <h2 id="session-timeline-title">
             <CalendarDays aria-hidden="true" />
             Chronologie des séances
@@ -29,56 +34,150 @@ const noteSession = ref<number | null>(null);
 
         <div class="session-columns">
             <div class="session-history">
-                <p v-if="!sessions.length" class="campaign-empty">Aucune séance pour le moment</p>
+                <p v-if="!sessions.length" class="campaign-empty">
+                    Aucune séance pour le moment
+                </p>
                 <ol v-else class="session-track" role="list">
-                    <li v-for="session in sessions" :key="session.id" class="session-step"
-                        :class="{ 'session-step--next': session.id === nextSessionId }">
+                    <li
+                        v-for="session in sessions"
+                        :key="session.id"
+                        class="session-step"
+                        :class="{
+                            'session-step--next': session.id === nextSessionId,
+                        }"
+                    >
                         <span class="session-marker" aria-hidden="true">✦</span>
                         <article class="session-card">
                             <header class="session-heading">
                                 <h3>
-                                    <span v-if="session.number">Séance {{ session.number }}</span>
-                                    <span v-if="session.title">{{ session.title }}</span>
+                                    <span v-if="session.number"
+                                        >Séance {{ session.number }}</span
+                                    >
+                                    <span v-if="session.title">{{
+                                        session.title
+                                    }}</span>
                                 </h3>
-                                <span class="session-status" :data-status="session.status">{{ session.status_label }}</span>
+                                <span
+                                    class="session-status"
+                                    :data-status="session.status"
+                                    >{{ session.status_label }}</span
+                                >
                             </header>
-                            <p v-if="session.id === nextSessionId" class="session-next-label">Prochaine séance</p>
-                            <p class="session-meta">
-                                <time :datetime="session.date">{{ dateLabel(session.date) }}</time>
-                                <span><Clock aria-hidden="true" /> {{ sessionTime(session) }}</span>
+                            <p
+                                v-if="session.id === nextSessionId"
+                                class="session-next-label"
+                            >
+                                Prochaine séance
                             </p>
-                            <p v-if="session.description" class="whitespace-pre-wrap">{{ session.description }}</p>
-                            <details v-if="session.notes.length || session.private_notes" class="session-notes">
-                                <summary>Voir les notes de séance <ChevronDown aria-hidden="true" /></summary>
-                                <div v-for="note in session.notes" :key="note.id" class="session-note">
-                                    <p v-if="note.public_text" class="whitespace-pre-wrap">{{ note.public_text }}</p>
-                                    <div v-if="note.private_text" class="session-private">
-                                        <strong>Note privée du maître de jeu</strong>
-                                        <p class="whitespace-pre-wrap">{{ note.private_text }}</p>
+                            <p class="session-meta">
+                                <time :datetime="session.date">{{
+                                    dateLabel(session.date)
+                                }}</time>
+                                <span
+                                    ><Clock aria-hidden="true" />
+                                    {{ sessionTime(session) }}</span
+                                >
+                            </p>
+                            <p
+                                v-if="session.description"
+                                class="whitespace-pre-wrap"
+                            >
+                                {{ session.description }}
+                            </p>
+                            <details
+                                v-if="
+                                    session.notes.length ||
+                                    session.private_notes
+                                "
+                                class="session-notes"
+                            >
+                                <summary>
+                                    Voir les notes de séance
+                                    <ChevronDown aria-hidden="true" />
+                                </summary>
+                                <div
+                                    v-for="note in session.notes"
+                                    :key="note.id"
+                                    class="session-note"
+                                >
+                                    <p
+                                        v-if="note.public_text"
+                                        class="whitespace-pre-wrap"
+                                    >
+                                        {{ note.public_text }}
+                                    </p>
+                                    <div
+                                        v-if="note.private_text"
+                                        class="session-private"
+                                    >
+                                        <strong
+                                            >Note privée du maître de
+                                            jeu</strong
+                                        >
+                                        <p class="whitespace-pre-wrap">
+                                            {{ note.private_text }}
+                                        </p>
                                     </div>
                                 </div>
-                                <div v-if="session.private_notes" class="session-private">
-                                    <strong>Notes de séance du maître de jeu</strong>
-                                    <p class="whitespace-pre-wrap">{{ session.private_notes }}</p>
+                                <div
+                                    v-if="session.private_notes"
+                                    class="session-private"
+                                >
+                                    <strong
+                                        >Notes de séance du maître de
+                                        jeu</strong
+                                    >
+                                    <p class="whitespace-pre-wrap">
+                                        {{ session.private_notes }}
+                                    </p>
                                 </div>
-                                <ul v-if="session.places.length" aria-label="Lieux associés">
-                                    <li v-for="place in session.places" :key="place.id">
-                                        <Link :href="place.url" class="campaign-panel-action">
-                                            <MapPin aria-hidden="true" /> {{ place.name }}
+                                <ul
+                                    v-if="session.places.length"
+                                    aria-label="Lieux associés"
+                                >
+                                    <li
+                                        v-for="place in session.places"
+                                        :key="place.id"
+                                    >
+                                        <Link
+                                            :href="place.url"
+                                            class="campaign-panel-action"
+                                        >
+                                            <MapPin aria-hidden="true" />
+                                            {{ place.name }}
                                         </Link>
                                     </li>
                                 </ul>
                             </details>
-                            <p v-else class="session-no-note">Aucune note pour cette séance</p>
+                            <p v-else class="session-no-note">
+                                Aucune note pour cette séance
+                            </p>
                             <div v-if="noteAction">
-                                <button type="button" class="campaign-panel-action"
+                                <button
+                                    type="button"
+                                    class="campaign-panel-action"
                                     :aria-expanded="noteSession === session.id"
-                                    @click="noteSession = noteSession === session.id ? null : session.id">
+                                    @click="
+                                        noteSession =
+                                            noteSession === session.id
+                                                ? null
+                                                : session.id
+                                    "
+                                >
                                     <Plus aria-hidden="true" />
-                                    {{ noteSession === session.id ? 'Fermer le formulaire de note' : 'Ajouter une note' }}
+                                    {{
+                                        noteSession === session.id
+                                            ? 'Fermer le formulaire de note'
+                                            : 'Ajouter une note'
+                                    }}
                                 </button>
-                                <CampaignNoteForm v-if="noteSession === session.id" :key="session.id"
-                                    :action="noteAction" :session-id="session.id" class="session-note-form" />
+                                <CampaignNoteForm
+                                    v-if="noteSession === session.id"
+                                    :key="session.id"
+                                    :action="noteAction"
+                                    :session-id="session.id"
+                                    class="session-note-form"
+                                />
                             </div>
                         </article>
                     </li>
@@ -87,24 +186,55 @@ const noteSession = ref<number | null>(null);
 
             <div class="session-divider" aria-hidden="true"><span>✦</span></div>
 
-            <aside class="session-upcoming" aria-labelledby="session-upcoming-title">
+            <aside
+                class="session-upcoming"
+                aria-labelledby="session-upcoming-title"
+            >
                 <h3 id="session-upcoming-title">Prochaine séance</h3>
                 <div v-if="nextSession" class="session-card session-preview">
                     <h4>
-                        <span v-if="nextSession.number">Séance {{ nextSession.number }}</span>
-                        <span v-if="nextSession.title">{{ nextSession.title }}</span>
+                        <span v-if="nextSession.number"
+                            >Séance {{ nextSession.number }}</span
+                        >
+                        <span v-if="nextSession.title">{{
+                            nextSession.title
+                        }}</span>
                     </h4>
-                    <time :datetime="nextSession.date">{{ dateLabel(nextSession.date) }}</time>
-                    <p class="session-meta"><span><Clock aria-hidden="true" /> {{ sessionTime(nextSession) }}</span></p>
-                    <span class="session-status" :data-status="nextSession.status">{{ nextSession.status_label }}</span>
-                    <p v-if="nextSession.type">{{ sessionTypes[nextSession.type] }}</p>
-                    <p v-if="nextSession.location" class="session-meta">
-                        <span><MapPin aria-hidden="true" /> {{ nextSession.location }}</span>
+                    <time :datetime="nextSession.date">{{
+                        dateLabel(nextSession.date)
+                    }}</time>
+                    <p class="session-meta">
+                        <span
+                            ><Clock aria-hidden="true" />
+                            {{ sessionTime(nextSession) }}</span
+                        >
                     </p>
-                    <Link :href="nextSession.url" class="campaign-panel-action">Voir la séance</Link>
+                    <span
+                        class="session-status"
+                        :data-status="nextSession.status"
+                        >{{ nextSession.status_label }}</span
+                    >
+                    <p v-if="nextSession.type">
+                        {{ sessionTypes[nextSession.type] }}
+                    </p>
+                    <p v-if="nextSession.location" class="session-meta">
+                        <span
+                            ><MapPin aria-hidden="true" />
+                            {{ nextSession.location }}</span
+                        >
+                    </p>
+                    <Link :href="nextSession.url" class="campaign-panel-action"
+                        >Voir la séance</Link
+                    >
                 </div>
-                <p v-else class="campaign-empty">Pas encore de séance programmée</p>
-                <Link v-if="createUrl" :href="createUrl" class="campaign-panel-action session-create">
+                <p v-else class="campaign-empty">
+                    Pas encore de séance programmée
+                </p>
+                <Link
+                    v-if="createUrl"
+                    :href="createUrl"
+                    class="campaign-panel-action session-create"
+                >
                     <Plus aria-hidden="true" /> Créer une séance
                 </Link>
             </aside>

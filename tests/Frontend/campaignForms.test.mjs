@@ -94,7 +94,10 @@ void test('les formulaires et fiches rendent les champs et relations des proposi
                         lists: {
                             skills: {
                                 label: 'Compétences',
-                                fields: { name: { label: 'Nom' }, rank: { label: 'Rang' } },
+                                fields: {
+                                    name: { label: 'Nom' },
+                                    rank: { label: 'Rang' },
+                                },
                             },
                         },
                     },

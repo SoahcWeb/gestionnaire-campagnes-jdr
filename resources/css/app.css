@@ -21,7 +21,8 @@
 
 @font-face {
     font-family: 'Lora';
-    src: url('../fonts/Lora/Lora-Italic-VariableFont_wght.ttf') format('truetype');
+    src: url('../fonts/Lora/Lora-Italic-VariableFont_wght.ttf')
+        format('truetype');
     font-style: italic;
     font-weight: 400 700;
     font-display: swap;
@@ -322,8 +323,7 @@
     position: relative;
     isolation: isolate;
     flex: 1 0 auto;
-    padding: 0 clamp(1.25rem, 2.6vw, 3rem)
-        clamp(3rem, 5vw, 6rem);
+    padding: 0 clamp(1.25rem, 2.6vw, 3rem) clamp(3rem, 5vw, 6rem);
     border: 1px solid #ad7940;
     border-radius: 0.875rem;
     background: #101927;
@@ -929,11 +929,13 @@ body:has(.dashboard-grimoire, .chronicles-workspace)
         --campaign-content-width: clamp(32rem, 61%, 54rem);
         --campaign-content-padding: clamp(1rem, 3vw, 2.5rem);
         padding-inline-end: calc(
-            100% - var(--campaign-content-width) + var(--campaign-content-padding)
+            100% - var(--campaign-content-width) +
+                var(--campaign-content-padding)
         );
     }
 
-    .campaign-overview.campaign-workspace--illustrated-page > .chronicles-content {
+    .campaign-overview.campaign-workspace--illustrated-page
+        > .chronicles-content {
         padding-inline-end: clamp(0.85rem, 2vw, 1.6rem);
     }
 
@@ -1000,7 +1002,9 @@ body:has(.dashboard-grimoire, .chronicles-workspace)
     --illustrated-link-color: var(--action-label-color);
     --illustrated-link-hover: var(--action-label-color);
     --illustrated-link-active: var(--action-label-color);
-    --illustrated-link-font-size: calc(clamp(0.7rem, 1.25cqi, 0.875rem) * 0.875);
+    --illustrated-link-font-size: calc(
+        clamp(0.7rem, 1.25cqi, 0.875rem) * 0.875
+    );
     min-height: max(44px, calc(var(--campaign-actions-width) * 239 / 1490));
     background: transparent;
     cursor: pointer;
@@ -1243,7 +1247,8 @@ body:has(.dashboard-grimoire, .chronicles-workspace)
         > .chronicles-content
         > :not(.campaign-section-panorama) {
         margin-inline-end: calc(
-            100% - var(--campaign-content-width) + var(--campaign-content-padding)
+            100% - var(--campaign-content-width) +
+                var(--campaign-content-padding)
         );
     }
 }
@@ -1279,14 +1284,14 @@ html:has(.campaign-section-panorama) {
 }
 
 .campaign-section-panorama {
-    --campaign-banner-gutter: max(1rem, var(--campaign-panorama-padding-inline));
+    --campaign-banner-gutter: max(
+        1rem,
+        var(--campaign-panorama-padding-inline)
+    );
     position: relative;
     grid-column: 1 / -1;
     justify-self: center;
-    width: min(
-        100%,
-        calc(100cqi - 2 * var(--campaign-banner-gutter))
-    );
+    width: min(100%, calc(100cqi - 2 * var(--campaign-banner-gutter)));
 }
 
 @media (min-width: 64rem) {

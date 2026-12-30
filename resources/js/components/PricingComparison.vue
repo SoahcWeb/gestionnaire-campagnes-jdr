@@ -15,11 +15,21 @@ import { comparison, plans } from '@/lib/pricing';
         aria-label="Comparatif des formules"
         tabindex="0"
     >
-        <table class="pricing-table pricing-comparison" aria-describedby="pricing-comparison-note">
+        <table
+            class="pricing-table pricing-comparison"
+            aria-describedby="pricing-comparison-note"
+        >
             <thead>
                 <tr>
                     <th scope="col">Fonctionnalités</th>
-                    <th v-for="plan in plans" :key="plan.id" scope="col" :data-metal="plan.id">{{ plan.name }}</th>
+                    <th
+                        v-for="plan in plans"
+                        :key="plan.id"
+                        scope="col"
+                        :data-metal="plan.id"
+                    >
+                        {{ plan.name }}
+                    </th>
                 </tr>
             </thead>
             <tbody v-for="group in comparison" :key="group.title">
@@ -29,12 +39,31 @@ import { comparison, plans } from '@/lib/pricing';
                 <tr v-for="row in group.rows" :key="row.label">
                     <th scope="row">
                         {{ row.label }}
-                        <small class="pricing-feature-status">{{ row.status }}</small>
+                        <small class="pricing-feature-status">{{
+                            row.status
+                        }}</small>
                     </th>
-                    <td v-for="(value, index) in row.values" :key="plans[index].id">
-                        <template v-if="typeof value === 'boolean' || value === '∞'">
-                            <span aria-hidden="true">{{ value === true ? '✓' : value === false ? '—' : '∞' }}</span>
-                            <span class="sr-only">{{ value === true ? 'Inclus' : value === false ? 'Non inclus' : 'Illimité' }}</span>
+                    <td
+                        v-for="(value, index) in row.values"
+                        :key="plans[index].id"
+                    >
+                        <template
+                            v-if="typeof value === 'boolean' || value === '∞'"
+                        >
+                            <span aria-hidden="true">{{
+                                value === true
+                                    ? '✓'
+                                    : value === false
+                                      ? '—'
+                                      : '∞'
+                            }}</span>
+                            <span class="sr-only">{{
+                                value === true
+                                    ? 'Inclus'
+                                    : value === false
+                                      ? 'Non inclus'
+                                      : 'Illimité'
+                            }}</span>
                         </template>
                         <template v-else>{{ value }}</template>
                     </td>

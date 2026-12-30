@@ -203,14 +203,22 @@ type PlaceProviderEstimate = {
 export type PlaceGenerationPricing = {
     creditsPerUsd: number | null;
     manualCredits: number;
-    text: (PlaceProviderEstimate & {
-        rates: { input: number; output: number; cachedInput: number } | null;
-        tokens: { input: number; output: number; cachedInput: number };
-    }) | null;
-    image: (PlaceProviderEstimate & {
-        quality: string;
-        resolution: string;
-    }) | null;
+    text:
+        | (PlaceProviderEstimate & {
+              rates: {
+                  input: number;
+                  output: number;
+                  cachedInput: number;
+              } | null;
+              tokens: { input: number; output: number; cachedInput: number };
+          })
+        | null;
+    image:
+        | (PlaceProviderEstimate & {
+              quality: string;
+              resolution: string;
+          })
+        | null;
 };
 
 export type PlaceGenerationContext = {

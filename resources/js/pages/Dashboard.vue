@@ -8,7 +8,9 @@ import PageBanner from '@/components/PageBanner.vue';
 import WorkspaceBackground from '@/components/WorkspaceBackground.vue';
 
 defineProps<{
-    campaigns: InstanceType<typeof DashboardCampaignCard>['$props']['campaign'][];
+    campaigns: InstanceType<
+        typeof DashboardCampaignCard
+    >['$props']['campaign'][];
     activeQuestCount: number;
     nextSession: { at: string; campaign: string } | null;
     activity: {
@@ -60,7 +62,9 @@ function formatDate(value: string) {
                     <dl class="indicator-content">
                         <dt>Campagnes</dt>
                         <dd class="indicator-number">{{ campaigns.length }}</dd>
-                        <dd class="indicator-caption">Campagnes créées et suivies</dd>
+                        <dd class="indicator-caption">
+                            Campagnes créées et suivies
+                        </dd>
                     </dl>
                 </div>
                 <div class="dashboard-indicator">
@@ -75,10 +79,21 @@ function formatDate(value: string) {
                     <dl class="indicator-content">
                         <dt>Prochaine séance</dt>
                         <template v-if="nextSession">
-                            <dd><time :datetime="nextSession.at">{{ formatDate(nextSession.at) }}</time></dd>
-                            <dd class="indicator-caption indicator-campaign-name" :title="nextSession.campaign">{{ nextSession.campaign }}</dd>
+                            <dd>
+                                <time :datetime="nextSession.at">{{
+                                    formatDate(nextSession.at)
+                                }}</time>
+                            </dd>
+                            <dd
+                                class="indicator-caption indicator-campaign-name"
+                                :title="nextSession.campaign"
+                            >
+                                {{ nextSession.campaign }}
+                            </dd>
                         </template>
-                        <dd v-else class="indicator-caption">Aucune séance à venir</dd>
+                        <dd v-else class="indicator-caption">
+                            Aucune séance à venir
+                        </dd>
                     </dl>
                 </div>
                 <div class="dashboard-indicator">
@@ -93,13 +108,18 @@ function formatDate(value: string) {
                     <dl class="indicator-content">
                         <dt>Quêtes actives</dt>
                         <dd class="indicator-number">{{ activeQuestCount }}</dd>
-                        <dd class="indicator-caption">Dans toutes vos campagnes</dd>
+                        <dd class="indicator-caption">
+                            Dans toutes vos campagnes
+                        </dd>
                     </dl>
                 </div>
             </div>
 
             <div class="dashboard-columns">
-                <section aria-labelledby="campaign-list" class="dashboard-campaigns min-w-0">
+                <section
+                    aria-labelledby="campaign-list"
+                    class="dashboard-campaigns min-w-0"
+                >
                     <ChroniclesTab
                         id="campaign-list"
                         class="dashboard-section-tab"
@@ -107,14 +127,25 @@ function formatDate(value: string) {
                     >
                         Reprendre une campagne
                     </ChroniclesTab>
-                    <p v-if="!campaigns.length" class="dashboard-campaign-empty">
+                    <p
+                        v-if="!campaigns.length"
+                        class="dashboard-campaign-empty"
+                    >
                         Vous ne participez encore à aucune campagne.
                     </p>
                     <ul v-else class="dashboard-campaign-grid">
-                        <li v-for="campaign in campaigns" :key="campaign.id" class="min-w-0">
+                        <li
+                            v-for="campaign in campaigns"
+                            :key="campaign.id"
+                            class="min-w-0"
+                        >
                             <DashboardCampaignCard
                                 :campaign="campaign"
-                                :session-label="campaign.next_session_at ? formatDate(campaign.next_session_at) : undefined"
+                                :session-label="
+                                    campaign.next_session_at
+                                        ? formatDate(campaign.next_session_at)
+                                        : undefined
+                                "
                             />
                         </li>
                     </ul>
@@ -128,14 +159,29 @@ function formatDate(value: string) {
                         Activité récente
                     </ChroniclesTab>
                     <div class="dashboard-activity">
-                        <p v-if="!activity.length">Aucune activité récente dans vos campagnes.</p>
+                        <p v-if="!activity.length">
+                            Aucune activité récente dans vos campagnes.
+                        </p>
                         <ul v-else>
                             <li v-for="event in activity" :key="event.id">
-                                <component :is="event.kind === 'quest' ? ScrollText : MapPin" class="activity-icon" aria-hidden="true" />
+                                <component
+                                    :is="
+                                        event.kind === 'quest'
+                                            ? ScrollText
+                                            : MapPin
+                                    "
+                                    class="activity-icon"
+                                    aria-hidden="true"
+                                />
                                 <div class="min-w-0">
                                     <strong>{{ event.label }}</strong>
-                                    <p>{{ event.campaign }} · {{ event.summary }}</p>
-                                    <time :datetime="event.at">{{ formatDate(event.at) }}</time>
+                                    <p>
+                                        {{ event.campaign }} ·
+                                        {{ event.summary }}
+                                    </p>
+                                    <time :datetime="event.at">{{
+                                        formatDate(event.at)
+                                    }}</time>
                                 </div>
                             </li>
                         </ul>
@@ -164,7 +210,9 @@ function formatDate(value: string) {
 .dashboard-banner {
     --dashboard-banner-visible-gap: 17px;
     /* Two one-pixel workspace borders are above the banner. */
-    --page-banner-start-padding: calc(var(--dashboard-banner-visible-gap) - 2px);
+    --page-banner-start-padding: calc(
+        var(--dashboard-banner-visible-gap) - 2px
+    );
     /* The lowest ornament leaves 92 transparent pixels in a 2172px image. */
     --page-banner-end-trim: -4.23cqi;
     margin-block-end: 0;

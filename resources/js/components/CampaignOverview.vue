@@ -17,7 +17,12 @@ import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import CampaignImageGenerator from '@/components/CampaignImageGenerator.vue';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import CampaignDetailBanner from '@/components/CampaignDetailBanner.vue';
 import CampaignDetails from '@/components/CampaignDetails.vue';
 import CampaignPlaceImage from '@/components/CampaignPlaceImage.vue';
@@ -83,17 +88,33 @@ const uploadingImage = ref(false);
 function useCampaignImage(image: File) {
     if (uploadingImage.value) return;
     uploadingImage.value = true;
-    router.post(`/campaigns/${props.campaign.id}/banner-image`, { _method: 'PUT', image_file: image }, {
-        preserveScroll: true,
-        onSuccess: () => {
-            imageGenerator.value?.close();
-            toast.success('Image de campagne enregistrée.');
+    router.post(
+        `/campaigns/${props.campaign.id}/banner-image`,
+        { _method: 'PUT', image_file: image },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                imageGenerator.value?.close();
+                toast.success('Image de campagne enregistrée.');
+            },
+            onError: (errors) =>
+                toast.error(
+                    errors.image_file ??
+                        'Impossible d’enregistrer l’image de campagne.',
+                ),
+            onHttpException: () => {
+                toast.error('Impossible d’enregistrer l’image de campagne.');
+                return false;
+            },
+            onNetworkError: () => {
+                toast.error('Impossible d’enregistrer l’image de campagne.');
+                return false;
+            },
+            onFinish: () => {
+                uploadingImage.value = false;
+            },
         },
-        onError: (errors) => toast.error(errors.image_file ?? 'Impossible d’enregistrer l’image de campagne.'),
-        onHttpException: () => { toast.error('Impossible d’enregistrer l’image de campagne.'); return false; },
-        onNetworkError: () => { toast.error('Impossible d’enregistrer l’image de campagne.'); return false; },
-        onFinish: () => { uploadingImage.value = false; },
-    });
+    );
 }
 
 const playerCount = computed(
@@ -180,16 +201,45 @@ function deleteCampaign() {
             wide
         >
             <template #image-actions v-if="canEdit">
-                <div class="sheet-hero-image-actions" role="group" aria-label="Image de la campagne">
-                    <input ref="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden
-                        @change="(event) => { const input = event.currentTarget as HTMLInputElement; const image = input.files?.[0]; input.value = ''; if (image) useCampaignImage(image); }" />
+                <div
+                    class="sheet-hero-image-actions"
+                    role="group"
+                    aria-label="Image de la campagne"
+                >
+                    <input
+                        ref="imageInput"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        hidden
+                        @change="
+                            (event) => {
+                                const input =
+                                    event.currentTarget as HTMLInputElement;
+                                const image = input.files?.[0];
+                                input.value = '';
+                                if (image) useCampaignImage(image);
+                            }
+                        "
+                    />
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger as-child>
-                                <Button type="button" size="icon" class="sheet-image-action rounded-full shadow-sm"
-                                    aria-label="Importer une image" :aria-disabled="uploadingImage" :aria-busy="uploadingImage"
-                                    @click="!uploadingImage && imageInput?.click()">
-                                    <LoaderCircle v-if="uploadingImage" class="motion-safe:animate-spin" aria-hidden="true" />
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    class="sheet-image-action rounded-full shadow-sm"
+                                    aria-label="Importer une image"
+                                    :aria-disabled="uploadingImage"
+                                    :aria-busy="uploadingImage"
+                                    @click="
+                                        !uploadingImage && imageInput?.click()
+                                    "
+                                >
+                                    <LoaderCircle
+                                        v-if="uploadingImage"
+                                        class="motion-safe:animate-spin"
+                                        aria-hidden="true"
+                                    />
                                     <Upload v-else aria-hidden="true" />
                                 </Button>
                             </TooltipTrigger>
@@ -197,8 +247,14 @@ function deleteCampaign() {
                         </Tooltip>
                         <Tooltip>
                             <TooltipTrigger as-child>
-                                <Button type="button" size="icon" class="sheet-image-action rounded-full shadow-sm"
-                                    aria-label="Générer une image" :disabled="uploadingImage" @click="imageGenerator?.open()">
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    class="sheet-image-action rounded-full shadow-sm"
+                                    aria-label="Générer une image"
+                                    :disabled="uploadingImage"
+                                    @click="imageGenerator?.open()"
+                                >
                                     <Sparkles aria-hidden="true" />
                                 </Button>
                             </TooltipTrigger>
@@ -217,7 +273,11 @@ function deleteCampaign() {
                         width="1536"
                         height="1024"
                     />
-                    <Crown v-else class="campaign-identity-fallback size-8" aria-hidden="true" />
+                    <Crown
+                        v-else
+                        class="campaign-identity-fallback size-8"
+                        aria-hidden="true"
+                    />
                     <h1>{{ campaign.name }}</h1>
                 </div>
                 <div class="chronicles-ornament my-2" aria-hidden="true">✦</div>
@@ -228,10 +288,24 @@ function deleteCampaign() {
                 />
             </div>
         </CampaignDetailBanner>
-        <CampaignImageGenerator v-if="canEdit" ref="imageGenerator" kind="campaign"
-            :campaign-id="campaign.id" :disabled="uploadingImage" controlled saved @use="useCampaignImage" />
+        <CampaignImageGenerator
+            v-if="canEdit"
+            ref="imageGenerator"
+            kind="campaign"
+            :campaign-id="campaign.id"
+            :disabled="uploadingImage"
+            controlled
+            saved
+            @use="useCampaignImage"
+        />
         <div
-            v-if="canInvite || canCreateQuest || canCreatePlace || canEdit || deleteUrl"
+            v-if="
+                canInvite ||
+                canCreateQuest ||
+                canCreatePlace ||
+                canEdit ||
+                deleteUrl
+            "
             class="campaign-overview-actions"
             role="group"
             aria-label="Actions de campagne"
@@ -282,7 +356,11 @@ function deleteCampaign() {
         :next-session-id="campaign.next_session_id"
         :note-action="canEdit ? storeNote.url(campaign.id) : undefined"
         :panel-frame="panelFrame"
-        :create-url="canEdit ? calendar.url({ query: { create: 1, campaign: campaign.id } }) : undefined"
+        :create-url="
+            canEdit
+                ? calendar.url({ query: { create: 1, campaign: campaign.id } })
+                : undefined
+        "
     />
 
     <p

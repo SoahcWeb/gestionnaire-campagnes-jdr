@@ -25,7 +25,10 @@ const sessionFormat = new Intl.DateTimeFormat('fr-FR', {
 </script>
 
 <template>
-    <article class="games-card" :class="{ 'games-card--invitation': kind === 'invitation' }">
+    <article
+        class="games-card"
+        :class="{ 'games-card--invitation': kind === 'invitation' }"
+    >
         <div class="games-card-artwork">
             <CampaignArtwork
                 :campaign-id="campaign.id"
@@ -39,19 +42,39 @@ const sessionFormat = new Intl.DateTimeFormat('fr-FR', {
         <div class="games-card-copy">
             <h3>{{ campaign.name }}</h3>
             <ul>
-                <li><Dices aria-hidden="true" /> <span>Système · {{ campaign.game_type ?? 'Non renseigné' }}</span></li>
+                <li>
+                    <Dices aria-hidden="true" />
+                    <span
+                        >Système ·
+                        {{ campaign.game_type ?? 'Non renseigné' }}</span
+                    >
+                </li>
                 <li v-if="kind !== 'game-master'">
-                    <UserRound aria-hidden="true" /> <span>MJ · {{ campaign.game_master ?? 'Non renseigné' }}</span>
+                    <UserRound aria-hidden="true" />
+                    <span
+                        >MJ ·
+                        {{ campaign.game_master ?? 'Non renseigné' }}</span
+                    >
                 </li>
                 <li v-if="kind !== 'player'">
                     <UsersRound aria-hidden="true" />
-                    <span>{{ campaign.players_count }} {{ campaign.players_count === 1 ? 'joueur' : 'joueurs' }}</span>
+                    <span
+                        >{{ campaign.players_count }}
+                        {{
+                            campaign.players_count === 1 ? 'joueur' : 'joueurs'
+                        }}</span
+                    >
                 </li>
                 <li v-if="kind === 'invitation' && campaign.next_session_at">
                     <CalendarDays aria-hidden="true" />
-                    <span>Prochaine séance ·
+                    <span
+                        >Prochaine séance ·
                         <time :datetime="campaign.next_session_at">
-                            {{ sessionFormat.format(new Date(campaign.next_session_at)) }}
+                            {{
+                                sessionFormat.format(
+                                    new Date(campaign.next_session_at),
+                                )
+                            }}
                         </time>
                     </span>
                 </li>
@@ -73,7 +96,9 @@ const sessionFormat = new Intl.DateTimeFormat('fr-FR', {
     border: 3px double #a8752e;
     border-radius: 0.75rem;
     background: linear-gradient(130deg, #f8e1b5b3, #fff4d7ed 50%, #f5d69fbe);
-    box-shadow: 0 2px 4px #57350826, inset 0 0 10px #9d5a1420;
+    box-shadow:
+        0 2px 4px #57350826,
+        inset 0 0 10px #9d5a1420;
 }
 
 .games-card--invitation {

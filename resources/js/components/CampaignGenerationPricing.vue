@@ -40,34 +40,55 @@ const imageOffer = computed(() =>
                         modifiez-la à tout moment. Aucun crédit IA consommé.
                     </p>
                     <p v-else>
-                        Créez et modifiez librement votre lieu. Aucun crédit IA consommé.
+                        Créez et modifiez librement votre lieu. Aucun crédit IA
+                        consommé.
                     </p>
                 </dd>
             </div>
             <div v-if="showText">
-                <dt>{{ kind === 'quest' ? 'Génération de quête avec l’IA' : 'Génération de lieu avec l’IA' }}</dt>
+                <dt>
+                    {{
+                        kind === 'quest'
+                            ? 'Génération de quête avec l’IA'
+                            : 'Génération de lieu avec l’IA'
+                    }}
+                </dt>
                 <dd>
                     <span class="place-pricing-caption">Tarif proposé</span>
                     <strong class="place-pricing-badge">
                         {{ textCredits }} crédits
                     </strong>
                     <p v-if="kind === 'quest'">
-                        Décrivez votre idée. L’IA prépare une proposition adaptée
-                        au contexte et à l’univers de la campagne. Relisez-la et
-                        modifiez-la avant de l’enregistrer.
+                        Décrivez votre idée. L’IA prépare une proposition
+                        adaptée au contexte et à l’univers de la campagne.
+                        Relisez-la et modifiez-la avant de l’enregistrer.
                     </p>
                     <p v-else>
-                        Obtenez une description adaptée à l’univers de la campagne.
-                        Vous pouvez modifier la proposition avant de l’enregistrer.
+                        Obtenez une description adaptée à l’univers de la
+                        campagne. Vous pouvez modifier la proposition avant de
+                        l’enregistrer.
                     </p>
                 </dd>
             </div>
             <div v-if="imageOffer">
-                <dt>{{ kind === 'quest' ? 'Illustrations de quête' : 'Génération d’une illustration' }}</dt>
+                <dt>
+                    {{
+                        kind === 'quest'
+                            ? 'Illustrations de quête'
+                            : 'Génération d’une illustration'
+                    }}
+                </dt>
                 <dd>
-                    <span class="place-pricing-caption">{{ imageOffer.label }} · Tarif proposé</span>
-                    <strong class="place-pricing-badge">{{ imageOffer.credits }} crédits</strong>
-                    <p>L’illustration est facultative et se génère séparément du texte.</p>
+                    <span class="place-pricing-caption"
+                        >{{ imageOffer.label }} · Tarif proposé</span
+                    >
+                    <strong class="place-pricing-badge"
+                        >{{ imageOffer.credits }} crédits</strong
+                    >
+                    <p>
+                        L’illustration est facultative et se génère séparément
+                        du texte.
+                    </p>
                 </dd>
             </div>
         </dl>
@@ -110,13 +131,20 @@ const imageOffer = computed(() =>
             <dl class="place-pricing-plan-grid">
                 <div v-for="plan in plans" :key="plan.id">
                     <dt>{{ plan.name }}</dt>
-                    <dd>{{ plan.price }}<template v-if="plan.id !== 'bronze'"> par mois</template></dd>
-                    <dd><strong>{{ plan.credits }} crédits</strong> par mois</dd>
+                    <dd>
+                        {{ plan.price
+                        }}<template v-if="plan.id !== 'bronze'">
+                            par mois</template
+                        >
+                    </dd>
+                    <dd>
+                        <strong>{{ plan.credits }} crédits</strong> par mois
+                    </dd>
                 </div>
             </dl>
             <p>
-                Ces quotas mensuels sont proposés pour les futures formules.
-                Les abonnements payants et les achats de crédits sont inactifs.
+                Ces quotas mensuels sont proposés pour les futures formules. Les
+                abonnements payants et les achats de crédits sont inactifs.
                 Aucun crédit n’est déduit actuellement.
             </p>
         </component>
@@ -175,7 +203,11 @@ const imageOffer = computed(() =>
     padding: 0.1rem 0.65rem;
     border: 1px solid var(--campaign-border);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--campaign-surface), var(--campaign-border) 18%);
+    background: color-mix(
+        in srgb,
+        var(--campaign-surface),
+        var(--campaign-border) 18%
+    );
     color: var(--campaign-accent);
 }
 
@@ -251,11 +283,17 @@ const imageOffer = computed(() =>
 
 [data-campaign-theme='starwars'] .place-pricing {
     border-style: solid;
-    background: color-mix(in srgb, var(--campaign-surface), var(--campaign-border) 10%);
+    background: color-mix(
+        in srgb,
+        var(--campaign-surface),
+        var(--campaign-border) 10%
+    );
     box-shadow: inset 0 0 0 2px var(--campaign-surface);
 }
 
-[data-campaign-theme='starwars'] .place-pricing :is(.place-pricing-title, .place-pricing-badge, h4) {
+[data-campaign-theme='starwars']
+    .place-pricing
+    :is(.place-pricing-title, .place-pricing-badge, h4) {
     font-family: ui-monospace, monospace;
 }
 </style>

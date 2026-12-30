@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import {
-    ArrowRight,
-    Feather,
-    Layers,
-    ScrollText,
-    Sparkles,
-} from '@lucide/vue';
+import { ArrowRight, Feather, Layers, ScrollText, Sparkles } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import CampaignArtwork from '@/components/CampaignArtwork.vue';
 import CampaignBannerLinks from '@/components/CampaignBannerLinks.vue';
@@ -24,7 +18,9 @@ import { show, store } from '@/routes/campaigns';
 import type { CampaignSettings } from '@/types/campaign';
 
 const props = defineProps<{
-    campaigns: InstanceType<typeof DashboardCampaignCard>['$props']['campaign'][];
+    campaigns: InstanceType<
+        typeof DashboardCampaignCard
+    >['$props']['campaign'][];
     gameTypes: string[];
     generateUrl: string | null;
 }>();
@@ -114,7 +110,10 @@ function syncOptions(event: Event) {
                     border-image-source: url('/images/dashboard/campaign-form-scroll.png');
                 "
             >
-                <ChroniclesTab id="create-heading" class="campaign-create-heading">
+                <ChroniclesTab
+                    id="create-heading"
+                    class="campaign-create-heading"
+                >
                     Créer une campagne
                 </ChroniclesTab>
 
@@ -376,8 +375,7 @@ function syncOptions(event: Event) {
     position: relative;
     isolation: isolate;
     flex: 1 0 auto;
-    padding: 0 clamp(1.25rem, 2.6vw, 3rem)
-        clamp(3rem, 5vw, 6rem);
+    padding: 0 clamp(1.25rem, 2.6vw, 3rem) clamp(3rem, 5vw, 6rem);
     border: 1px solid #ad7940;
     border-radius: 0.875rem;
     box-shadow: 0 4px 12px #080c1490;

@@ -19,7 +19,13 @@ type Candidate = {
 };
 type EntryNpcs = {
     fields: Record<string, string>;
-    linked: (Candidate & { id: number; hasGameSheet?: boolean; detachUrl?: string; gameSheetUrl?: string; generateSheetUrl?: string })[];
+    linked: (Candidate & {
+        id: number;
+        hasGameSheet?: boolean;
+        detachUrl?: string;
+        gameSheetUrl?: string;
+        generateSheetUrl?: string;
+    })[];
     manage: {
         generateUrl: string;
         storeUrl: string;
@@ -76,20 +82,26 @@ const status = ref('');
 const candidates = ref<(Candidate & { key: number; selected: boolean })[]>([]);
 const selected = computed(() => candidates.value.filter((npc) => npc.selected));
 const countValid = computed(
-    () => typeof count.value === 'number' && Number.isInteger(count.value)
-        && count.value >= 1 && count.value <= (manage.value?.max ?? 1),
+    () =>
+        typeof count.value === 'number' &&
+        Number.isInteger(count.value) &&
+        count.value >= 1 &&
+        count.value <= (manage.value?.max ?? 1),
 );
 
 const { proposal, revision, busy, error, generate, clear } =
-    useCampaignGeneration<{ npcs: Candidate[] }, {
-        count: number;
-        role: string;
-        role_description?: string;
-        instructions: string;
-        detail: string;
-        power: string;
-        ruleset?: string;
-    }>();
+    useCampaignGeneration<
+        { npcs: Candidate[] },
+        {
+            count: number;
+            role: string;
+            role_description?: string;
+            instructions: string;
+            detail: string;
+            power: string;
+            ruleset?: string;
+        }
+    >();
 
 watch(revision, () => {
     candidates.value = (proposal.value?.npcs ?? []).map((npc, key) => ({
@@ -101,11 +113,20 @@ watch(revision, () => {
 });
 
 function changeCount(delta: number) {
-    count.value = Math.min(manage.value?.max ?? 1, Math.max(1, (count.value || 1) + delta));
+    count.value = Math.min(
+        manage.value?.max ?? 1,
+        Math.max(1, (count.value || 1) + delta),
+    );
 }
 
 function requestNpcs() {
-    if (!manage.value || !countValid.value || saving.value || typeof count.value !== 'number') return;
+    if (
+        !manage.value ||
+        !countValid.value ||
+        saving.value ||
+        typeof count.value !== 'number'
+    )
+        return;
     if (proposal.value && candidates.value.length === 0) clear();
 
     void generate(manage.value.generateUrl, {
@@ -130,13 +151,19 @@ function close() {
 function addManually() {
     manual.value = true;
     expanded.value = true;
-    candidates.value = [{ key: 0, selected: true, name: '', description: null, profile: {} }];
+    candidates.value = [
+        { key: 0, selected: true, name: '', description: null, profile: {} },
+    ];
 }
 
 function mutate(
     method: 'post' | 'put' | 'delete',
     url: string,
-    payload: { npcs: Candidate[] } | { character_id: number } | { game_sheet: NpcGameSheet } | Record<string, never>,
+    payload:
+        | { npcs: Candidate[] }
+        | { character_id: number }
+        | { game_sheet: NpcGameSheet }
+        | Record<string, never>,
     success: () => void,
 ) {
     if (saving.value || busy.value) return;
@@ -161,10 +188,17 @@ function mutate(
 
 function saveSelected() {
     if (!manage.value || !selected.value.length) return;
-    const npcs = selected.value.map(({ name, description, profile, secrets, game_sheet }) => ({
-        name, description, profile, secrets,
-        game_sheet: game_sheet ? editableGameSheet(game_sheet.ruleset, game_sheet) : undefined,
-    }));
+    const npcs = selected.value.map(
+        ({ name, description, profile, secrets, game_sheet }) => ({
+            name,
+            description,
+            profile,
+            secrets,
+            game_sheet: game_sheet
+                ? editableGameSheet(game_sheet.ruleset, game_sheet)
+                : undefined,
+        }),
+    );
     mutate('post', manage.value.storeUrl, { npcs }, () => {
         close();
         status.value = 'Les PNJ sélectionnés sont associés à cette fiche.';
@@ -182,7 +216,9 @@ function editSheet(npc: EntryNpcs['linked'][number]) {
 
 function chooseSheetEdition() {
     sheetRequest.clear();
-    editedSheet.value = sheetEdition.value ? editableGameSheet(sheetEdition.value) : undefined;
+    editedSheet.value = sheetEdition.value
+        ? editableGameSheet(sheetEdition.value)
+        : undefined;
 }
 
 function cancelSheet() {
@@ -204,13 +240,52 @@ function primaryStats(sheet: NpcGameSheet) {
     const schema = manage.value?.schemas?.[sheet.ruleset];
     if (!schema) return [];
     const entries = [
-        ...['ac', 'hp', 'hp_max', 'sanity', 'magic', 'health', 'willpower', 'humanity', 'hunger', 'blood_pool', 'wounds', 'strain', 'reflex', 'wound_status', 'dexterity', 'knowledge']
+        ...[
+            'ac',
+            'hp',
+            'hp_max',
+            'sanity',
+            'magic',
+            'health',
+            'willpower',
+            'humanity',
+            'hunger',
+            'blood_pool',
+            'wounds',
+            'strain',
+            'reflex',
+            'wound_status',
+            'dexterity',
+            'knowledge',
+        ]
             .filter((key) => sheet.values[key] !== undefined)
             .map((key) => [schema.fields[key].label, sheet.values[key]]),
         ...Object.entries(sheet.derived ?? {}).filter(([key]) =>
-            ['Initiative', 'PV maximum', 'Encaissement', 'Santé maximale', 'Santé mentale initiale', 'Points de magie maximum', 'Volonté maximale'].includes(key),
+            [
+                'Initiative',
+                'PV maximum',
+                'Encaissement',
+                'Santé maximale',
+                'Santé mentale initiale',
+                'Points de magie maximum',
+                'Volonté maximale',
+            ].includes(key),
         ),
-        ...['brawn', 'agility', 'intellect', 'cunning', 'willpower', 'presence', 'str', 'dex', 'con', 'int', 'strength', 'stamina', 'charisma']
+        ...[
+            'brawn',
+            'agility',
+            'intellect',
+            'cunning',
+            'willpower',
+            'presence',
+            'str',
+            'dex',
+            'con',
+            'int',
+            'strength',
+            'stamina',
+            'charisma',
+        ]
             .filter((key) => schema.fields[key] && sheet.values[key] != null)
             .map((key) => [schema.fields[key].label, sheet.values[key]]),
     ];
@@ -218,18 +293,24 @@ function primaryStats(sheet: NpcGameSheet) {
 }
 
 function hasStats(sheet?: NpcGameSheet | null): boolean {
-    return !!sheet && (
-        Object.keys(sheet.values).length > 0
-        || Object.values(sheet.lists).some((rows) => rows.length > 0)
+    return (
+        !!sheet &&
+        (Object.keys(sheet.values).length > 0 ||
+            Object.values(sheet.lists).some((rows) => rows.length > 0))
     );
 }
 
 function attach() {
     if (!manage.value || !existingId.value) return;
-    mutate('post', manage.value.attachUrl, { character_id: existingId.value }, () => {
-        existingId.value = '';
-        status.value = 'Le PNJ existant est associé à cette fiche.';
-    });
+    mutate(
+        'post',
+        manage.value.attachUrl,
+        { character_id: existingId.value },
+        () => {
+            existingId.value = '';
+            status.value = 'Le PNJ existant est associé à cette fiche.';
+        },
+    );
 }
 
 function detach(url: string) {
@@ -242,7 +323,9 @@ function detach(url: string) {
 <template>
     <div v-if="data" class="grid min-w-0 gap-3">
         <p v-if="status" role="status">{{ status }}</p>
-        <p v-if="mutationError" role="alert" class="text-destructive">{{ mutationError }}</p>
+        <p v-if="mutationError" role="alert" class="text-destructive">
+            {{ mutationError }}
+        </p>
 
         <p v-if="!data.linked.length">Aucun PNJ associé à cette fiche.</p>
         <details
@@ -255,21 +338,39 @@ function detach(url: string) {
             <summary>
                 <strong>{{ npc.name }}</strong>
                 <span v-if="npc.profile?.role"> · {{ npc.profile.role }}</span>
-                <span v-if="npc.profile?.profession"> · {{ npc.profile.profession }}</span>
+                <span v-if="npc.profile?.profession">
+                    · {{ npc.profile.profession }}</span
+                >
                 <span v-if="npc.game_sheet" class="npc-stat-summary">
-                    <span v-for="stat in primaryStats(npc.game_sheet)" :key="stat">{{ stat }}</span>
+                    <span
+                        v-for="stat in primaryStats(npc.game_sheet)"
+                        :key="stat"
+                        >{{ stat }}</span
+                    >
                 </span>
             </summary>
             <div class="mt-2 grid gap-2">
-                <p v-if="npc.description" class="whitespace-pre-wrap">{{ npc.description }}</p>
-                <p v-if="!hasStats(npc.game_sheet) && (manage || npc.hasGameSheet === false)">
+                <p v-if="npc.description" class="whitespace-pre-wrap">
+                    {{ npc.description }}
+                </p>
+                <p
+                    v-if="
+                        !hasStats(npc.game_sheet) &&
+                        (manage || npc.hasGameSheet === false)
+                    "
+                >
                     Aucune fiche de jeu enregistrée
                 </p>
                 <dl v-if="npc.profile" class="npc-fields">
-                    <template v-for="(label, field) in data.fields" :key="field">
+                    <template
+                        v-for="(label, field) in data.fields"
+                        :key="field"
+                    >
                         <div v-if="npc.profile[field]">
                             <dt class="font-semibold">{{ label }}</dt>
-                            <dd class="whitespace-pre-wrap">{{ npc.profile[field] }}</dd>
+                            <dd class="whitespace-pre-wrap">
+                                {{ npc.profile[field] }}
+                            </dd>
                         </div>
                     </template>
                 </dl>
@@ -278,7 +379,11 @@ function detach(url: string) {
                     <p class="whitespace-pre-wrap">{{ npc.secrets }}</p>
                 </div>
                 <details
-                    v-if="npc.game_sheet && manage?.schemas?.[npc.game_sheet.ruleset] && editingId !== npc.id"
+                    v-if="
+                        npc.game_sheet &&
+                        manage?.schemas?.[npc.game_sheet.ruleset] &&
+                        editingId !== npc.id
+                    "
                     class="npc-panel"
                 >
                     <summary>Afficher la fiche de jeu complète</summary>
@@ -289,50 +394,123 @@ function detach(url: string) {
                     />
                 </details>
                 <form
-                    v-if="editingId === npc.id && npc.gameSheetUrl && manage?.schemas"
+                    v-if="
+                        editingId === npc.id &&
+                        npc.gameSheetUrl &&
+                        manage?.schemas
+                    "
                     class="npc-panel grid gap-2"
                     @submit.prevent="saveSheet(npc.gameSheetUrl)"
                 >
-                    <label v-if="!npc.game_sheet && !manage.ruleset" class="grid gap-1">
+                    <label
+                        v-if="!npc.game_sheet && !manage.ruleset"
+                        class="grid gap-1"
+                    >
                         Édition de la fiche de jeu
-                        <select v-model="sheetEdition" class="chronicles-textarea" :disabled="sheetBusy || saving" @change="chooseSheetEdition">
+                        <select
+                            v-model="sheetEdition"
+                            class="chronicles-textarea"
+                            :disabled="sheetBusy || saving"
+                            @change="chooseSheetEdition"
+                        >
                             <option value="">Choisir une édition</option>
-                            <option v-for="(schema, edition) in manage.schemas" :key="edition" :value="edition">{{ schema.label }}</option>
+                            <option
+                                v-for="(schema, edition) in manage.schemas"
+                                :key="edition"
+                                :value="edition"
+                            >
+                                {{ schema.label }}
+                            </option>
                         </select>
                     </label>
-                    <div v-if="npc.generateSheetUrl && sheetEdition" class="grid gap-1">
+                    <div
+                        v-if="npc.generateSheetUrl && sheetEdition"
+                        class="grid gap-1"
+                    >
                         <Button
                             type="button"
                             variant="outline"
                             class="h-auto justify-self-start whitespace-normal"
                             :disabled="sheetBusy || busy || saving"
-                            @click="sheetRequest.generate(npc.generateSheetUrl, { ruleset: sheetEdition })"
+                            @click="
+                                sheetRequest.generate(npc.generateSheetUrl, {
+                                    ruleset: sheetEdition,
+                                })
+                            "
                         >
-                            {{ sheetBusy ? 'Calcul de la proposition…' : 'Générer les statistiques uniquement' }}
+                            {{
+                                sheetBusy
+                                    ? 'Calcul de la proposition…'
+                                    : 'Générer les statistiques uniquement'
+                            }}
                         </Button>
-                        <p class="text-sm">L’identité et le profil narratif sont conservés. Relisez la proposition avant de l’enregistrer.</p>
-                        <p v-if="sheetError" role="alert" class="text-destructive">{{ sheetError }}</p>
+                        <p class="text-sm">
+                            L’identité et le profil narratif sont conservés.
+                            Relisez la proposition avant de l’enregistrer.
+                        </p>
+                        <p
+                            v-if="sheetError"
+                            role="alert"
+                            class="text-destructive"
+                        >
+                            {{ sheetError }}
+                        </p>
                     </div>
-                    <p v-if="editedSheet" class="npc-stat-summary" aria-label="Résumé des statistiques">
-                        <span v-for="stat in primaryStats(editedSheet)" :key="stat">{{ stat }}</span>
+                    <p
+                        v-if="editedSheet"
+                        class="npc-stat-summary"
+                        aria-label="Résumé des statistiques"
+                    >
+                        <span
+                            v-for="stat in primaryStats(editedSheet)"
+                            :key="stat"
+                            >{{ stat }}</span
+                        >
                     </p>
-                    <fieldset v-if="editedSheet && manage.schemas[editedSheet.ruleset]" :disabled="sheetBusy || saving">
-                        <NpcGameSheetFields v-model="editedSheet" :schema="manage.schemas[editedSheet.ruleset]" editable />
+                    <fieldset
+                        v-if="
+                            editedSheet && manage.schemas[editedSheet.ruleset]
+                        "
+                        :disabled="sheetBusy || saving"
+                    >
+                        <NpcGameSheetFields
+                            v-model="editedSheet"
+                            :schema="manage.schemas[editedSheet.ruleset]"
+                            editable
+                        />
                     </fieldset>
                     <div class="flex flex-wrap gap-2">
-                        <Button v-if="editedSheet" type="submit" :disabled="saving || busy || sheetBusy">Enregistrer la fiche de jeu</Button>
-                        <Button type="button" variant="outline" :disabled="saving" @click="cancelSheet">Annuler</Button>
+                        <Button
+                            v-if="editedSheet"
+                            type="submit"
+                            :disabled="saving || busy || sheetBusy"
+                            >Enregistrer la fiche de jeu</Button
+                        >
+                        <Button
+                            type="button"
+                            variant="outline"
+                            :disabled="saving"
+                            @click="cancelSheet"
+                            >Annuler</Button
+                        >
                     </div>
                 </form>
                 <Button
-                    v-else-if="npc.gameSheetUrl && Object.keys(manage?.schemas ?? {}).length"
+                    v-else-if="
+                        npc.gameSheetUrl &&
+                        Object.keys(manage?.schemas ?? {}).length
+                    "
                     type="button"
                     variant="outline"
                     class="justify-self-start whitespace-normal"
                     :disabled="saving || busy"
                     @click="editSheet(npc)"
                 >
-                    {{ hasStats(npc.game_sheet) ? 'Modifier la fiche de jeu' : 'Ajouter une fiche de jeu' }}
+                    {{
+                        hasStats(npc.game_sheet)
+                            ? 'Modifier la fiche de jeu'
+                            : 'Ajouter une fiche de jeu'
+                    }}
                 </Button>
                 <Button
                     v-if="npc.detachUrl"
@@ -348,21 +526,48 @@ function detach(url: string) {
         </details>
 
         <template v-if="manage">
-            <form v-if="manage.existing.length" class="grid gap-2" @submit.prevent="attach">
+            <form
+                v-if="manage.existing.length"
+                class="grid gap-2"
+                @submit.prevent="attach"
+            >
                 <label class="grid gap-1">
                     Lier un PNJ existant
-                    <select v-model="existingId" class="chronicles-textarea" required>
+                    <select
+                        v-model="existingId"
+                        class="chronicles-textarea"
+                        required
+                    >
                         <option value="" disabled>Choisir un personnage</option>
-                        <option v-for="npc in manage.existing" :key="npc.id" :value="npc.id">{{ npc.name }}</option>
+                        <option
+                            v-for="npc in manage.existing"
+                            :key="npc.id"
+                            :value="npc.id"
+                        >
+                            {{ npc.name }}
+                        </option>
                     </select>
                 </label>
-                <Button type="submit" variant="outline" class="justify-self-start" :disabled="!existingId || saving || busy">
+                <Button
+                    type="submit"
+                    variant="outline"
+                    class="justify-self-start"
+                    :disabled="!existingId || saving || busy"
+                >
                     Lier le PNJ
                 </Button>
             </form>
 
-            <p v-if="manage.schemas && Object.keys(manage.schemas).length && !manage.ruleset" class="text-sm">
-                Sans édition de campagne, choisissez une édition avant de générer des statistiques.
+            <p
+                v-if="
+                    manage.schemas &&
+                    Object.keys(manage.schemas).length &&
+                    !manage.ruleset
+                "
+                class="text-sm"
+            >
+                Sans édition de campagne, choisissez une édition avant de
+                générer des statistiques.
             </p>
             <div v-if="!expanded" class="flex flex-wrap gap-2">
                 <Button
@@ -373,23 +578,59 @@ function detach(url: string) {
                 >
                     <Sparkles aria-hidden="true" /> Générer des PNJ avec l’IA
                 </Button>
-                <Button type="button" variant="outline" :disabled="saving" @click="addManually">
+                <Button
+                    type="button"
+                    variant="outline"
+                    :disabled="saving"
+                    @click="addManually"
+                >
                     Ajouter un PNJ manuellement
                 </Button>
             </div>
 
             <div v-else class="npc-panel grid gap-3">
-                <p v-if="manual">Création manuelle · {{ proposedGenerationCredits.manual }} crédit.</p>
+                <p v-if="manual">
+                    Création manuelle ·
+                    {{ proposedGenerationCredits.manual }} crédit.
+                </p>
                 <form v-else class="grid gap-3" @submit.prevent="requestNpcs">
                     <div class="npc-fields">
                         <div class="grid gap-1">
                             <label for="entry-npc-count">Nombre de PNJ</label>
                             <div class="flex items-center gap-1">
-                                <Button type="button" size="icon" variant="outline" aria-label="Diminuer le nombre de PNJ" :disabled="busy || saving || Number(count) <= 1" @click="changeCount(-1)">
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="outline"
+                                    aria-label="Diminuer le nombre de PNJ"
+                                    :disabled="
+                                        busy || saving || Number(count) <= 1
+                                    "
+                                    @click="changeCount(-1)"
+                                >
                                     <Minus aria-hidden="true" />
                                 </Button>
-                                <input id="entry-npc-count" v-model.number="count" type="number" min="1" :max="manage.max" class="chronicles-textarea min-w-0 text-center" required />
-                                <Button type="button" size="icon" variant="outline" aria-label="Augmenter le nombre de PNJ" :disabled="busy || saving || Number(count) >= manage.max" @click="changeCount(1)">
+                                <input
+                                    id="entry-npc-count"
+                                    v-model.number="count"
+                                    type="number"
+                                    min="1"
+                                    :max="manage.max"
+                                    class="chronicles-textarea min-w-0 text-center"
+                                    required
+                                />
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="outline"
+                                    aria-label="Augmenter le nombre de PNJ"
+                                    :disabled="
+                                        busy ||
+                                        saving ||
+                                        Number(count) >= manage.max
+                                    "
+                                    @click="changeCount(1)"
+                                >
                                     <Plus aria-hidden="true" />
                                 </Button>
                             </div>
@@ -397,21 +638,52 @@ function detach(url: string) {
                         <label class="grid gap-1">
                             Rôle des PNJ
                             <select v-model="role" class="chronicles-textarea">
-                                <option v-for="(label, key) in manage.roles" :key="key" :value="key">{{ label }}</option>
+                                <option
+                                    v-for="(label, key) in manage.roles"
+                                    :key="key"
+                                    :value="key"
+                                >
+                                    {{ label }}
+                                </option>
                             </select>
                         </label>
                         <label v-if="role === 'free'" class="grid gap-1">
                             Précisez le rôle
-                            <input v-model="freeRole" class="chronicles-textarea" maxlength="200" required />
+                            <input
+                                v-model="freeRole"
+                                class="chronicles-textarea"
+                                maxlength="200"
+                                required
+                            />
                         </label>
-                        <label v-if="!manage.ruleset && Object.keys(manage.schemas ?? {}).length" class="grid gap-1">
+                        <label
+                            v-if="
+                                !manage.ruleset &&
+                                Object.keys(manage.schemas ?? {}).length
+                            "
+                            class="grid gap-1"
+                        >
                             Édition de jeu
-                            <select v-model="batchEdition" class="chronicles-textarea">
-                                <option value="">Générer le profil narratif uniquement</option>
-                                <option v-for="(schema, edition) in manage.schemas" :key="edition" :value="edition">{{ schema.label }}</option>
+                            <select
+                                v-model="batchEdition"
+                                class="chronicles-textarea"
+                            >
+                                <option value="">
+                                    Générer le profil narratif uniquement
+                                </option>
+                                <option
+                                    v-for="(schema, edition) in manage.schemas"
+                                    :key="edition"
+                                    :value="edition"
+                                >
+                                    {{ schema.label }}
+                                </option>
                             </select>
                         </label>
-                        <label v-if="manage.ruleset || batchEdition" class="grid gap-1">
+                        <label
+                            v-if="manage.ruleset || batchEdition"
+                            class="grid gap-1"
+                        >
                             Puissance du PNJ
                             <select v-model="power" class="chronicles-textarea">
                                 <option value="modest">Modeste</option>
@@ -421,63 +693,158 @@ function detach(url: string) {
                         </label>
                         <label class="grid gap-1">
                             Niveau de détail
-                            <select v-model="detail" class="chronicles-textarea">
-                                <option v-for="(label, key) in manage.detailLevels" :key="key" :value="key">{{ label }}</option>
+                            <select
+                                v-model="detail"
+                                class="chronicles-textarea"
+                            >
+                                <option
+                                    v-for="(label, key) in manage.detailLevels"
+                                    :key="key"
+                                    :value="key"
+                                >
+                                    {{ label }}
+                                </option>
                             </select>
                         </label>
                     </div>
                     <label class="grid gap-1">
                         Instructions supplémentaires (facultatif)
-                        <textarea v-model="instructions" class="chronicles-textarea" rows="2" maxlength="3000" />
+                        <textarea
+                            v-model="instructions"
+                            class="chronicles-textarea"
+                            rows="2"
+                            maxlength="3000"
+                        />
                     </label>
                     <p v-if="countValid">
-                        Coût proposé : <strong>{{ Number(count) * proposedGenerationCredits.character }} crédits</strong>.
-                        Aucun crédit déduit. Texte uniquement.
+                        Coût proposé :
+                        <strong
+                            >{{
+                                Number(count) *
+                                proposedGenerationCredits.character
+                            }}
+                            crédits</strong
+                        >. Aucun crédit déduit. Texte uniquement.
                     </p>
-                    <p v-if="error" role="alert" class="text-destructive">{{ error }}</p>
-                    <Button type="submit" class="place-primary justify-self-start" :disabled="busy || saving || !countValid">
-                        {{ busy ? 'Génération en cours…' : 'Générer les propositions' }}
+                    <p v-if="error" role="alert" class="text-destructive">
+                        {{ error }}
+                    </p>
+                    <Button
+                        type="submit"
+                        class="place-primary justify-self-start"
+                        :disabled="busy || saving || !countValid"
+                    >
+                        {{
+                            busy
+                                ? 'Génération en cours…'
+                                : 'Générer les propositions'
+                        }}
                     </Button>
                 </form>
 
-                <div v-for="npc in candidates" :key="npc.key" class="npc-panel grid gap-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+                <div
+                    v-for="npc in candidates"
+                    :key="npc.key"
+                    class="npc-panel grid gap-2"
+                >
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-2"
+                    >
                         <label class="flex items-center gap-2">
-                            <input v-model="npc.selected" type="checkbox" :disabled="busy || saving" />
+                            <input
+                                v-model="npc.selected"
+                                type="checkbox"
+                                :disabled="busy || saving"
+                            />
                             {{ npc.name || 'Nouveau PNJ' }}
                         </label>
-                        <Button type="button" variant="ghost" :disabled="busy || saving" @click="candidates = candidates.filter(({ key }) => key !== npc.key)">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            :disabled="busy || saving"
+                            @click="
+                                candidates = candidates.filter(
+                                    ({ key }) => key !== npc.key,
+                                )
+                            "
+                        >
                             Retirer la proposition
                         </Button>
                     </div>
                     <details :open="manual || undefined">
                         <summary>Consulter et modifier le PNJ</summary>
-                        <fieldset class="npc-fields mt-2" :disabled="busy || saving">
+                        <fieldset
+                            class="npc-fields mt-2"
+                            :disabled="busy || saving"
+                        >
                             <label class="grid gap-1">
                                 Nom complet
-                                <input v-model="npc.name" class="chronicles-textarea" maxlength="120" />
+                                <input
+                                    v-model="npc.name"
+                                    class="chronicles-textarea"
+                                    maxlength="120"
+                                />
                             </label>
                             <label class="grid gap-1">
                                 Apparence physique
-                                <textarea v-model="npc.description" class="chronicles-textarea" rows="2" maxlength="2000" />
+                                <textarea
+                                    v-model="npc.description"
+                                    class="chronicles-textarea"
+                                    rows="2"
+                                    maxlength="2000"
+                                />
                             </label>
-                            <label v-for="(label, field) in data.fields" :key="field" class="grid gap-1">
+                            <label
+                                v-for="(label, field) in data.fields"
+                                :key="field"
+                                class="grid gap-1"
+                            >
                                 {{ label }}
-                                <textarea v-model="npc.profile[field]" class="chronicles-textarea" rows="2" maxlength="1200" />
+                                <textarea
+                                    v-model="npc.profile[field]"
+                                    class="chronicles-textarea"
+                                    rows="2"
+                                    maxlength="1200"
+                                />
                             </label>
                             <label class="grid gap-1">
                                 Secrets du maître de jeu
-                                <textarea v-model="npc.secrets" class="chronicles-textarea" rows="3" maxlength="3000" />
+                                <textarea
+                                    v-model="npc.secrets"
+                                    class="chronicles-textarea"
+                                    rows="3"
+                                    maxlength="3000"
+                                />
                             </label>
                         </fieldset>
                     </details>
-                    <details v-if="npc.game_sheet && manage.schemas?.[npc.game_sheet.ruleset]" class="npc-panel">
+                    <details
+                        v-if="
+                            npc.game_sheet &&
+                            manage.schemas?.[npc.game_sheet.ruleset]
+                        "
+                        class="npc-panel"
+                    >
                         <summary>Afficher la fiche de jeu complète</summary>
-                        <p class="npc-stat-summary" aria-label="Résumé des statistiques">
-                            <span v-for="stat in primaryStats(npc.game_sheet)" :key="stat">{{ stat }}</span>
+                        <p
+                            class="npc-stat-summary"
+                            aria-label="Résumé des statistiques"
+                        >
+                            <span
+                                v-for="stat in primaryStats(npc.game_sheet)"
+                                :key="stat"
+                                >{{ stat }}</span
+                            >
                         </p>
-                        <fieldset class="mt-2 min-w-0" :disabled="busy || saving">
-                            <NpcGameSheetFields v-model="npc.game_sheet" :schema="manage.schemas[npc.game_sheet.ruleset]" editable />
+                        <fieldset
+                            class="mt-2 min-w-0"
+                            :disabled="busy || saving"
+                        >
+                            <NpcGameSheetFields
+                                v-model="npc.game_sheet"
+                                :schema="manage.schemas[npc.game_sheet.ruleset]"
+                                editable
+                            />
                         </fieldset>
                     </details>
                     <Button
@@ -486,26 +853,40 @@ function detach(url: string) {
                         variant="outline"
                         class="justify-self-start"
                         :disabled="busy || saving"
-                        @click="npc.game_sheet = editableGameSheet(manage.ruleset)"
+                        @click="
+                            npc.game_sheet = editableGameSheet(manage.ruleset)
+                        "
                     >
                         Ajouter une fiche de jeu
                     </Button>
                 </div>
 
                 <p v-if="candidates.length" class="text-sm">
-                    Un nom déjà présent dans la campagne réutilise la fiche existante.
+                    Un nom déjà présent dans la campagne réutilise la fiche
+                    existante.
                 </p>
                 <div class="flex flex-wrap gap-2">
                     <Button
                         v-if="candidates.length"
                         type="button"
                         class="place-primary h-auto whitespace-normal"
-                        :disabled="!selected.length || selected.some(({ name }) => !name.trim()) || saving || busy"
+                        :disabled="
+                            !selected.length ||
+                            selected.some(({ name }) => !name.trim()) ||
+                            saving ||
+                            busy
+                        "
                         @click="saveSelected"
                     >
                         Enregistrer les PNJ sélectionnés
                     </Button>
-                    <Button type="button" variant="outline" :disabled="saving" @click="close">Annuler</Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        :disabled="saving"
+                        @click="close"
+                        >Annuler</Button
+                    >
                 </div>
             </div>
         </template>

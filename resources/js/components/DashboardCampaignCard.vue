@@ -36,7 +36,10 @@ const role = computed(() => {
 </script>
 
 <template>
-    <article class="illustrated-campaign-card" :class="{ 'illustrated-campaign-card--listing': listing }">
+    <article
+        class="illustrated-campaign-card"
+        :class="{ 'illustrated-campaign-card--listing': listing }"
+    >
         <Link
             :href="show(campaign.id)"
             class="illustrated-campaign-link"
@@ -53,33 +56,66 @@ const role = computed(() => {
                 />
                 <div
                     class="illustrated-campaign-copy"
-                    :class="{ 'illustrated-campaign-copy--royal': campaign.frame === 'royal' }"
+                    :class="{
+                        'illustrated-campaign-copy--royal':
+                            campaign.frame === 'royal',
+                    }"
                 >
                     <h3 :title="campaign.name">{{ campaign.name }}</h3>
                     <dl>
                         <div v-if="role">
-                            <dt><Crown aria-hidden="true" /><span class="sr-only">Rôle</span></dt>
+                            <dt>
+                                <Crown aria-hidden="true" /><span
+                                    class="sr-only"
+                                    >Rôle</span
+                                >
+                            </dt>
                             <dd>{{ role }}</dd>
                         </div>
                         <div>
-                            <dt><Users aria-hidden="true" /><span class="sr-only">Membres</span></dt>
+                            <dt>
+                                <Users aria-hidden="true" /><span
+                                    class="sr-only"
+                                    >Membres</span
+                                >
+                            </dt>
                             <dd>{{ campaign.members_count }}</dd>
                         </div>
-                        <div v-if="campaign.game_type" class="illustrated-campaign-system">
-                            <dt><Dices aria-hidden="true" /><span class="sr-only">Système</span></dt>
+                        <div
+                            v-if="campaign.game_type"
+                            class="illustrated-campaign-system"
+                        >
+                            <dt>
+                                <Dices aria-hidden="true" /><span
+                                    class="sr-only"
+                                    >Système</span
+                                >
+                            </dt>
                             <dd>{{ campaign.game_type }}</dd>
                         </div>
                     </dl>
                 </div>
             </div>
             <div v-if="!listing" class="illustrated-campaign-extras">
-                <p v-if="campaign.description" class="campaign-description">{{ campaign.description }}</p>
+                <p v-if="campaign.description" class="campaign-description">
+                    {{ campaign.description }}
+                </p>
                 <div class="campaign-card-footer">
-                    <p v-if="campaign.next_session_at && sessionLabel" class="campaign-session">
+                    <p
+                        v-if="campaign.next_session_at && sessionLabel"
+                        class="campaign-session"
+                    >
                         <CalendarDays aria-hidden="true" />
-                        <span>Prochaine séance · <time :datetime="campaign.next_session_at">{{ sessionLabel }}</time></span>
+                        <span
+                            >Prochaine séance ·
+                            <time :datetime="campaign.next_session_at">{{
+                                sessionLabel
+                            }}</time></span
+                        >
                     </p>
-                    <span class="campaign-resume"><Play aria-hidden="true" /> Reprendre</span>
+                    <span class="campaign-resume"
+                        ><Play aria-hidden="true" /> Reprendre</span
+                    >
                 </div>
             </div>
         </Link>

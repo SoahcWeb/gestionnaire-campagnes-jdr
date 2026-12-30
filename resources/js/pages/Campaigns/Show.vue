@@ -202,7 +202,8 @@ const sectionSubtitle = computed(() => {
 });
 const sectionBanner = computed(() =>
     placePanoramaUrl(
-        backgroundArtwork.value ?? (sectionSubtitle.value ? 'dnd5e' : undefined),
+        backgroundArtwork.value ??
+            (sectionSubtitle.value ? 'dnd5e' : undefined),
     ),
 );
 const sectionPlaque = computed(() =>
@@ -309,7 +310,9 @@ const listBackground = computed(() =>
             :scroll-region="pageBackground ? '' : undefined"
             :tabindex="pageBackground ? 0 : undefined"
             :role="pageBackground ? 'region' : undefined"
-            :aria-label="pageBackground ? campaignSections[section].title : undefined"
+            :aria-label="
+                pageBackground ? campaignSections[section].title : undefined
+            "
         >
             <CampaignOverview
                 v-if="section === 'overview'"
@@ -345,7 +348,10 @@ const listBackground = computed(() =>
                 :counts="isPlacesOrQuests ? sectionCounts : undefined"
             />
             <header
-                v-else-if="!sectionItem || (section !== 'places' && section !== 'quests')"
+                v-else-if="
+                    !sectionItem ||
+                    (section !== 'places' && section !== 'quests')
+                "
                 class="campaign-section-heading"
             >
                 <h1>
@@ -395,10 +401,7 @@ const listBackground = computed(() =>
                     >
                         Aucun membre.
                     </p>
-                    <ul
-                        v-else
-                        class="campaign-member-grid mt-4 grid gap-3"
-                    >
+                    <ul v-else class="campaign-member-grid mt-4 grid gap-3">
                         <li
                             v-for="member in campaign.members"
                             :key="member.id"

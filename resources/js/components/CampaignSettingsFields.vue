@@ -73,17 +73,31 @@ function cancelMapSelection() {
 
 <template>
     <div class="grid gap-3">
-        <div v-if="campaignId && Object.keys(page.props.npcRulesetOptions ?? {}).length" class="grid gap-1">
-            <Label :for="`${idPrefix}-npc-ruleset`">Édition des fiches de jeu des PNJ</Label>
+        <div
+            v-if="
+                campaignId &&
+                Object.keys(page.props.npcRulesetOptions ?? {}).length
+            "
+            class="grid gap-1"
+        >
+            <Label :for="`${idPrefix}-npc-ruleset`"
+                >Édition des fiches de jeu des PNJ</Label
+            >
             <select
                 :id="`${idPrefix}-npc-ruleset`"
                 name="settings[npc_ruleset]"
                 class="chronicles-textarea"
-                :value="settings?.npc_ruleset ?? page.props.npcDefaultRuleset ?? ''"
+                :value="
+                    settings?.npc_ruleset ?? page.props.npcDefaultRuleset ?? ''
+                "
                 :aria-invalid="!!errors['settings.npc_ruleset']"
             >
                 <option value="">Non renseignée</option>
-                <option v-for="(label, key) in page.props.npcRulesetOptions" :key="key" :value="key">
+                <option
+                    v-for="(label, key) in page.props.npcRulesetOptions"
+                    :key="key"
+                    :value="key"
+                >
                     {{ label }}
                 </option>
             </select>

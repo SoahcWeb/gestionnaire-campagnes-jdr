@@ -52,7 +52,11 @@ const form = useForm({
     participant_count: session?.participant_count ?? '',
 });
 
-const gameType = computed(() => props.campaigns.find(campaign => campaign.id === form.campaign_id)?.game_type);
+const gameType = computed(
+    () =>
+        props.campaigns.find((campaign) => campaign.id === form.campaign_id)
+            ?.game_type,
+);
 
 const fieldLabels: Record<keyof ReturnType<typeof form.data>, string> = {
     campaign_id: 'Campagne',
@@ -71,7 +75,10 @@ const fieldLabels: Record<keyof ReturnType<typeof form.data>, string> = {
 };
 
 function save() {
-    form.transform(data => ({ ...data, return_to_campaign: props.fromCampaign === true }));
+    form.transform((data) => ({
+        ...data,
+        return_to_campaign: props.fromCampaign === true,
+    }));
     form.submit(session ? update(session.id) : store(), {
         preserveScroll: true,
         onSuccess: () => emit('saved'),
@@ -101,7 +108,9 @@ function save() {
                     </option>
                 </select>
             </label>
-            <p v-if="gameType" class="calendar-form-wide">Système de jeu · {{ gameType }}</p>
+            <p v-if="gameType" class="calendar-form-wide">
+                Système de jeu · {{ gameType }}
+            </p>
             <label
                 >Titre de la séance
                 <input v-model="form.title" maxlength="255" />

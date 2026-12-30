@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\CampaignRole;
 use App\Http\Requests\CampaignSettingsRequest;
 use App\Models\Campaign;
+use App\Models\CampaignMembership;
 use App\Models\CampaignPlace;
 use App\Models\Character;
 use App\Models\Quest;
+use App\Models\User;
 use App\Services\NpcGameSheet;
 use App\Services\PlaceGenerationPricing;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -91,11 +93,6 @@ class CampaignController extends Controller
     public function myGames(Request $request): InertiaResponse
     {
         $user = $request->user();
-        $cardQuery = fn (BelongsToMany $campaigns) => $campaigns
-            ->select(['campaigns.id', 'campaigns.name', 'campaigns.frame', 'campaigns.game_type', 'campaigns.map_path'])
-            ->with('gameMasters:id,name')
-            ->withCount(['members as players_count' => fn ($query) => $query->where('campaign_user.role', CampaignRole::Player->value)])
-            ->orderBy('campaigns.name')->orderBy('campaigns.id');
         $card = fn (Campaign $campaign, bool $isMember): array => [
             ...$this->campaignArtwork($campaign, $isMember),
             'players_count' => (int) $campaign->players_count,
@@ -104,7 +101,7 @@ class CampaignController extends Controller
         ];
 
         return Inertia::render('MyGames', [
-            'invitations' => $cardQuery($user->invitedCampaigns()->wherePivot('role', CampaignRole::Player->value))
+            'invitations' => $this->campaignCardQuery($user->invitedCampaigns()->wherePivot('role', CampaignRole::Player->value))
                 ->withMin(['gameSessions as next_session_at' => fn ($query) => $query->upcoming()], 'played_at')
                 ->withCasts(['next_session_at' => 'datetime'])
                 ->get()->map(fn (Campaign $campaign): array => [
@@ -112,9 +109,23 @@ class CampaignController extends Controller
                     'accept_url' => route('my-games.invitations.accept', $campaign, false),
                     'decline_url' => route('my-games.invitations.decline', $campaign, false),
                 ]),
-            'playerCampaigns' => $cardQuery($user->campaigns()->wherePivot('role', CampaignRole::Player->value))->get()->map(fn (Campaign $campaign): array => $card($campaign, true)),
-            'gameMasterCampaigns' => $cardQuery($user->campaigns()->wherePivot('role', CampaignRole::GameMaster->value))->get()->map(fn (Campaign $campaign): array => $card($campaign, true)),
+            'playerCampaigns' => $this->campaignCardQuery($user->campaigns()->wherePivot('role', CampaignRole::Player->value))->get()->map(fn (Campaign $campaign): array => $card($campaign, true)),
+            'gameMasterCampaigns' => $this->campaignCardQuery($user->campaigns()->wherePivot('role', CampaignRole::GameMaster->value))->get()->map(fn (Campaign $campaign): array => $card($campaign, true)),
         ]);
+    }
+
+    /**
+     * @param  BelongsToMany<Campaign, User, CampaignMembership>  $campaigns
+     * @return BelongsToMany<Campaign, User, CampaignMembership>
+     */
+    private function campaignCardQuery(BelongsToMany $campaigns): BelongsToMany
+    {
+        $campaigns->select(['campaigns.id', 'campaigns.name', 'campaigns.frame', 'campaigns.game_type', 'campaigns.map_path'])
+            ->with('gameMasters:id,name')
+            ->withCount(['members as players_count' => fn ($query) => $query->where('campaign_user.role', CampaignRole::Player->value)])
+            ->orderBy('campaigns.name')->orderBy('campaigns.id');
+
+        return $campaigns;
     }
 
     public function listing(Request $request): InertiaResponse
@@ -225,6 +236,7 @@ class CampaignController extends Controller
         $sessionTimeline = [];
         $nextSessionId = null;
         if ($section === 'overview') {
+            $placesById = $places->keyBy('id');
             $nextSessionId = $campaign->gameSessions()->upcoming()
                 ->orderBy('played_at')->orderBy('id')->value('id');
             $notesBySession = $visibleNotes->whereNotNull('game_session_id')->reverse()->groupBy('game_session_id');
@@ -237,12 +249,12 @@ class CampaignController extends Controller
                 ->orderBy('id')
                 ->get($sessionColumns)
                 ->values()
-                ->map(function ($session, int $index) use ($notesBySession, $places, $campaign, $canEdit): array {
+                ->map(function ($session, int $index) use ($notesBySession, $placesById, $campaign, $canEdit): array {
                     $start = $session->localStart();
                     $end = $session->localEnd();
                     $entries = $notesBySession->get($session->id, collect());
                     $linkedPlaces = $entries->pluck('campaign_place_id')->filter()->unique()
-                        ->map(fn ($id) => $places->find($id))
+                        ->map(fn ($id) => $placesById->get($id))
                         ->filter()
                         ->map(fn (CampaignPlace $place): array => [
                             'id' => $place->id,

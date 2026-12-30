@@ -69,7 +69,7 @@ class CampaignMemberController extends Controller
             ? $invitation->update(['pending' => false, 'updated_at' => now()])
             : $invitation->delete();
 
-        abort_unless($changed, 404);
+        abort_unless($changed > 0, 404);
 
         return to_route('my-games');
     }

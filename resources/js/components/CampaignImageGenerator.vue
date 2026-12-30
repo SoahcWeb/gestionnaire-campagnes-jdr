@@ -181,12 +181,21 @@ defineExpose({ open, select, close });
             </label>
             <p v-if="imageOffer" class="text-sm">
                 {{ imageOffer.label }} · Tarif proposé par génération ou
-                régénération : <strong>{{ imageOffer.credits }} crédits</strong>.
-                Aucun crédit n’est déduit actuellement.
+                régénération :
+                <strong>{{ imageOffer.credits }} crédits</strong>. Aucun crédit
+                n’est déduit actuellement.
             </p>
-            <p v-if="imageOffer && kind === 'quest' && withGeneratedText" class="text-sm">
+            <p
+                v-if="imageOffer && kind === 'quest' && withGeneratedText"
+                class="text-sm"
+            >
                 Total proposé pour la quête et cette illustration :
-                <strong>{{ proposedGenerationCredits.quest + imageOffer.credits }} crédits</strong>.
+                <strong
+                    >{{
+                        proposedGenerationCredits.quest + imageOffer.credits
+                    }}
+                    crédits</strong
+                >.
             </p>
             <p v-if="error" role="alert" class="text-sm text-destructive">
                 {{ error }}

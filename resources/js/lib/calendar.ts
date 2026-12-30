@@ -133,7 +133,12 @@ export function timeLabel(time: string) {
     return time.replace(':', ' h ');
 }
 
-export function sessionTime(session: Pick<CalendarSession, 'date' | 'start_time' | 'end_time' | 'end_date'>) {
+export function sessionTime(
+    session: Pick<
+        CalendarSession,
+        'date' | 'start_time' | 'end_time' | 'end_date'
+    >,
+) {
     const start = timeLabel(session.start_time);
     if (!session.end_time) return start;
     const end = timeLabel(session.end_time);

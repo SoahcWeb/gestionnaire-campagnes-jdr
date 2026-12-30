@@ -26,7 +26,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCampaignGeneration } from '@/lib/campaignGeneration';
 import { campaignEntryUrl } from '@/lib/campaignNavigation';
-import type { PlaceCardFrame, PlaceGenerationPricing } from '@/lib/campaignPlaces';
+import type {
+    PlaceCardFrame,
+    PlaceGenerationPricing,
+} from '@/lib/campaignPlaces';
 import type {
     CampaignQuestPreview,
     QuestDetails,
@@ -312,7 +315,11 @@ const forms = computed(() => [
         >
             <template #icon><ScrollText aria-hidden="true" /></template>
             <p class="whitespace-pre-wrap">
-                {{ selectedQuest.summary?.trim() ? selectedQuest.summary : 'Aucun résumé renseigné.' }}
+                {{
+                    selectedQuest.summary?.trim()
+                        ? selectedQuest.summary
+                        : 'Aucun résumé renseigné.'
+                }}
             </p>
         </CampaignPlaceCard>
 
@@ -326,7 +333,9 @@ const forms = computed(() => [
             :class="{ 'quest-detail-card--wide': card.wide }"
             private
         >
-            <template #icon><component :is="card.icon" aria-hidden="true" /></template>
+            <template #icon
+                ><component :is="card.icon" aria-hidden="true"
+            /></template>
             <div v-for="entry in card.entries" :key="entry.label">
                 <h3 v-if="entry.label">{{ entry.label }}</h3>
                 <p class="whitespace-pre-wrap">{{ entry.text }}</p>
@@ -344,7 +353,11 @@ const forms = computed(() => [
 
         <template v-for="relation in selectedRelations" :key="relation.key">
             <CampaignPlaceCard
-                v-if="relation.key !== 'character_ids' && (relation.options.length || (relation.key === 'place_ids' && startPlace))"
+                v-if="
+                    relation.key !== 'character_ids' &&
+                    (relation.options.length ||
+                        (relation.key === 'place_ids' && startPlace))
+                "
                 :title="relation.label"
                 :frame="relationCards[relation.key].frame"
                 :system="artwork"
@@ -352,7 +365,10 @@ const forms = computed(() => [
                 private
             >
                 <template #icon>
-                    <component :is="relationCards[relation.key].icon" aria-hidden="true" />
+                    <component
+                        :is="relationCards[relation.key].icon"
+                        aria-hidden="true"
+                    />
                 </template>
                 <div v-if="relation.key === 'place_ids' && startPlace">
                     <h3>Lieu de départ</h3>
@@ -368,12 +384,17 @@ const forms = computed(() => [
                         >{{ startPlace.name }}</Link
                     >
                 </div>
-                <ul v-if="relation.options.length" class="grid list-disc gap-2 pl-5">
+                <ul
+                    v-if="relation.options.length"
+                    class="grid list-disc gap-2 pl-5"
+                >
                     <li v-for="option in relation.options" :key="option.id">
                         <Link
                             :href="
                                 campaignEntryUrl(
-                                    relation.key === 'place_ids' ? 'places' : 'quests',
+                                    relation.key === 'place_ids'
+                                        ? 'places'
+                                        : 'quests',
                                     campaignId,
                                     option.id,
                                 )
@@ -631,7 +652,9 @@ const forms = computed(() => [
             <QuestImageFields
                 :campaign-id="campaignId"
                 :quest-id="draft?.id"
-                :with-generated-text="!draft && creationMode === 'ai' && !!proposal"
+                :with-generated-text="
+                    !draft && creationMode === 'ai' && !!proposal
+                "
                 class="quest-form-wide"
                 :key="
                     draft

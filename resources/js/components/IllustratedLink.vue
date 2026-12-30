@@ -40,7 +40,10 @@ const element = computed(() => {
     border-radius: 0.4rem;
     color: var(--illustrated-link-color, #351c12);
     font-family: var(--font-heading);
-    font-size: var(--illustrated-link-font-size, clamp(0.75rem, 1.65cqi, 0.95rem));
+    font-size: var(
+        --illustrated-link-font-size,
+        clamp(0.75rem, 1.65cqi, 0.95rem)
+    );
     font-weight: 700;
     line-height: 1.05;
     text-decoration: none;
