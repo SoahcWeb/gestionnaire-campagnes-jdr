@@ -1,3 +1,10 @@
+export type CampaignCreationOptions = {
+    editions: Record<string, string>;
+    frames: Record<string, string | null>;
+    theme: string;
+    imageUrl: string;
+};
+
 export type CampaignSettings = {
     npc_ruleset?: string | null;
     house_rules?: string | null;

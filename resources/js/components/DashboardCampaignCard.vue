@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { CalendarDays, Crown, Dices, Play, Users } from '@lucide/vue';
+import {
+    ArrowRight,
+    CalendarDays,
+    Crown,
+    Dices,
+    Play,
+    Users,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import CampaignArtwork from '@/components/CampaignArtwork.vue';
 import { show } from '@/routes/campaigns';
@@ -43,7 +50,9 @@ const role = computed(() => {
         <Link
             :href="show(campaign.id)"
             class="illustrated-campaign-link"
-            :aria-label="listing ? undefined : 'Reprendre ' + campaign.name"
+            :aria-label="
+                (listing ? 'Ouvrir la campagne ' : 'Reprendre ') + campaign.name
+            "
         >
             <div class="illustrated-campaign-panel">
                 <CampaignArtwork
@@ -62,7 +71,7 @@ const role = computed(() => {
                     }"
                 >
                     <h3 :title="campaign.name">{{ campaign.name }}</h3>
-                    <dl>
+                    <dl v-if="!listing">
                         <div v-if="role">
                             <dt>
                                 <Crown aria-hidden="true" /><span
@@ -96,6 +105,9 @@ const role = computed(() => {
                     </dl>
                 </div>
             </div>
+            <span v-if="listing" class="campaign-resume campaign-open">
+                Ouvrir la campagne <ArrowRight aria-hidden="true" />
+            </span>
             <div v-if="!listing" class="illustrated-campaign-extras">
                 <p v-if="campaign.description" class="campaign-description">
                     {{ campaign.description }}
@@ -171,6 +183,23 @@ const role = computed(() => {
     -webkit-line-clamp: 2;
     font-size: clamp(0.65rem, 3.75cqi, 1.4rem);
     line-height: 1.05;
+}
+
+.illustrated-campaign-card--listing h3 {
+    font-size: clamp(0.875rem, 3.75cqi, 1.4rem);
+}
+
+.campaign-open {
+    align-items: center;
+    align-self: center;
+    gap: 0.5rem;
+    text-align: center;
+}
+
+.campaign-open svg {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
 }
 
 .illustrated-campaign-copy dl {
@@ -249,6 +278,10 @@ const role = computed(() => {
     color: #fff4dc;
     min-height: 2.75rem;
     padding: 0.3rem 0.65rem;
+}
+
+.campaign-resume.campaign-open {
+    margin-inline-start: 0;
 }
 
 .illustrated-campaign-link:is(:hover, :focus-visible) .campaign-resume {

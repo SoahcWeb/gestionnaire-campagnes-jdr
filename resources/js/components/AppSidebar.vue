@@ -141,7 +141,7 @@ const footerNavItems: NavItem[] = [
             alt=""
             aria-hidden="true"
         />
-        <SidebarHeader>
+        <SidebarHeader :class="{ 'dashboard-sidebar-header': isChronicles }">
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
@@ -156,7 +156,9 @@ const footerNavItems: NavItem[] = [
                                     alt=""
                                     class="dashboard-sidebar-logo"
                                 />
-                                <span>Chroniques</span>
+                                <span class="dashboard-sidebar-title"
+                                    >Chroniques</span
+                                >
                                 <small
                                     >Gestionnaire de campagnes<br />de jeu de
                                     rôle</small

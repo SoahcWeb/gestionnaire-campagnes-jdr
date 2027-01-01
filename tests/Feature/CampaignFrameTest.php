@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CampaignRole;
+use App\Enums\GameSessionStatus;
 use App\Models\Campaign;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,6 +14,41 @@ use Tests\TestCase;
 class CampaignFrameTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_listing_counts_active_players_and_shows_only_the_next_scheduled_session(): void
+    {
+        $this->freezeSecond();
+        $creator = User::factory()->create();
+        $player = User::factory()->create();
+        $invitee = User::factory()->create();
+        $this->actingAs($creator);
+
+        foreach (['Les Archives', 'Les Brumes'] as $name) {
+            $this->post(route('campaigns.store'), ['name' => $name, 'game_type' => 'AD&D']);
+        }
+
+        $campaign = Campaign::query()->where('name', 'Les Archives')->sole();
+        $campaign->members()->attach($player->id, ['role' => CampaignRole::Player->value]);
+        $campaign->members()->attach($invitee->id, ['role' => CampaignRole::Player->value, 'pending' => true]);
+        $next = now()->addDays(3);
+
+        foreach ([
+            [-1, GameSessionStatus::Planned],
+            [1, GameSessionStatus::Completed],
+            [1, GameSessionStatus::Cancelled],
+            [2, GameSessionStatus::Tentative],
+            [3, GameSessionStatus::Confirmed],
+            [4, GameSessionStatus::Planned],
+        ] as [$days, $status]) {
+            $campaign->gameSessions()->create(['played_at' => now()->addDays($days), 'status' => $status]);
+        }
+
+        $this->get(route('campaigns.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('campaigns.0.players_count', 1)
+            ->where('campaigns.0.next_session_at', $next->toISOString())
+            ->where('campaigns.1.players_count', 0)
+            ->where('campaigns.1.next_session_at', null));
+    }
 
     public static function systems(): array
     {
@@ -54,6 +91,35 @@ class CampaignFrameTest extends TestCase
                 ->where('campaigns.0.members_count', 1));
         }
         $this->assertSame($campaign->frame, $campaign->fresh()->frame);
+    }
+
+    public function test_creation_uses_the_selected_edition_and_compatible_frame(): void
+    {
+        $creator = User::factory()->create();
+        $this->actingAs($creator);
+        $data = [
+            'name' => 'Le dernier phare',
+            'game_type' => 'Star Wars',
+            'frame' => 'royal',
+            'settings' => ['map_mode' => 'none', 'npc_ruleset' => 'saga'],
+        ];
+
+        $this->get(route('campaigns.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('creationOptions.Star Wars.editions.saga', 'Star Wars · Saga Edition')
+            ->where('creationOptions.Star Wars.frames.royal', '/images/dashboard/campaign-frames/campaign-frame-royal-starwars.png'));
+
+        $this->from(route('campaigns.index'))
+            ->post(route('campaigns.store'), [...$data, 'frame' => 'nautical'])
+            ->assertRedirect(route('campaigns.index'))
+            ->assertSessionHasErrors('frame');
+        $this->assertDatabaseCount('campaigns', 0);
+
+        $response = $this->post(route('campaigns.store'), $data);
+        $campaign = Campaign::query()->sole();
+        $response->assertRedirect(route('campaigns.show', $campaign));
+        $this->assertSame('royal', $campaign->frame);
+        $this->assertSame('saga', $campaign->settings['npc_ruleset']);
+        $this->assertNull($campaign->map_path);
     }
 
     #[DataProvider('systems')]

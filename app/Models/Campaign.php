@@ -84,9 +84,17 @@ class Campaign extends Model
 
     public static function randomFrame(?string $gameType): string
     {
-        $frames = self::ILLUSTRATED_FRAMES[$gameType]['frames'] ?? self::FRAMES;
+        $frames = self::framesFor($gameType);
 
         return $frames[array_rand($frames)];
+    }
+
+    /** @return list<string> */
+    public static function framesFor(mixed $gameType): array
+    {
+        return is_string($gameType)
+            ? self::ILLUSTRATED_FRAMES[$gameType]['frames'] ?? self::FRAMES
+            : self::FRAMES;
     }
 
     public function illustratedFramePath(): ?string

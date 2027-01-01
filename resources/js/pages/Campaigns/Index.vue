@@ -1,77 +1,58 @@
 <script setup lang="ts">
-import { Form, Head, Link, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Feather, Layers, ScrollText, Sparkles } from '@lucide/vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import {
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    Dices,
+    Users,
+} from '@lucide/vue';
+import { useMounted, useResizeObserver, useScroll } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import CampaignArtwork from '@/components/CampaignArtwork.vue';
 import CampaignBannerLinks from '@/components/CampaignBannerLinks.vue';
-import CampaignGenerationForm from '@/components/CampaignGenerationForm.vue';
-import CampaignSettingsFields from '@/components/CampaignSettingsFields.vue';
+import CampaignCreationWizard from '@/components/CampaignCreationWizard.vue';
 import ChroniclesTab from '@/components/ChroniclesTab.vue';
-import DashboardCampaignCard from '@/components/DashboardCampaignCard.vue';
-import InputError from '@/components/InputError.vue';
+import type DashboardCampaignCard from '@/components/DashboardCampaignCard.vue';
 import PageBanner from '@/components/PageBanner.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useCampaignGeneration } from '@/lib/campaignGeneration';
-import { show, store } from '@/routes/campaigns';
-import type { CampaignSettings } from '@/types/campaign';
+import { show } from '@/routes/campaigns';
+import type { CampaignCreationOptions } from '@/types/campaign';
 
 const props = defineProps<{
-    campaigns: InstanceType<
+    campaigns: (InstanceType<
         typeof DashboardCampaignCard
-    >['$props']['campaign'][];
+    >['$props']['campaign'] & { players_count: number })[];
     gameTypes: string[];
+    creationOptions: Record<string, CampaignCreationOptions>;
     generateUrl: string | null;
 }>();
 
 const page = usePage();
 const canCreate = computed(() => page.props.auth.capabilities.create_campaign);
-const gameType = ref(props.gameTypes[0] ?? '');
-const optionsOpen = ref(false);
-const aiOpen = ref(false);
-const saving = ref(false);
-const { proposal, revision, busy, error, generate, clear } =
-    useCampaignGeneration<{
-        name: string;
-        description?: string | null;
-        context?: string | null;
-        game_type: string;
-        settings?: CampaignSettings;
-    }>();
+const mounted = useMounted();
+const sessionDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' });
+const creationWizard = ref<InstanceType<typeof CampaignCreationWizard>>();
+const campaignTrack = ref<HTMLUListElement>();
+const { arrivedState, measure } = useScroll(campaignTrack);
+useResizeObserver(campaignTrack, measure);
+watch(
+    () => props.campaigns.length,
+    () => measure(),
+    { flush: 'post' },
+);
 
-watch(proposal, (values) => {
-    if (!values) return;
-    gameType.value = values.game_type;
-    optionsOpen.value = true;
-});
+function scrollCampaigns(direction: 'left' | 'right') {
+    const track = campaignTrack.value;
+    if (!track || arrivedState[direction]) return;
 
-function cancelGeneration() {
-    if (
-        proposal.value &&
-        !window.confirm('Abandonner la proposition de campagne ?')
-    )
-        return;
-    clear();
-    aiOpen.value = false;
-}
+    const [first, second] = track.children;
+    if (!first || !second) return;
 
-function revealAdvancedErrors(errors: Record<string, string>) {
-    if (
-        Object.keys(errors).some(
-            (key) =>
-                key === 'description' ||
-                key === 'map_file' ||
-                key === 'settings' ||
-                key.startsWith('settings.'),
-        )
-    ) {
-        optionsOpen.value = true;
-    }
-}
-
-function syncOptions(event: Event) {
-    optionsOpen.value = (event.currentTarget as HTMLDetailsElement).open;
+    const step =
+        second.getBoundingClientRect().left -
+        first.getBoundingClientRect().left;
+    track.scrollBy({ left: direction === 'left' ? -step : step });
 }
 </script>
 
@@ -87,281 +68,180 @@ function syncOptions(event: Event) {
             />
         </div>
         <PageBanner
+            class="campaigns-banner"
             title="Vos campagnes"
             subtitle="Vos mondes, vos héros, leurs aventures... réunis en un seul lieu."
         >
             <template #actions>
                 <CampaignBannerLinks
                     aria-label="Raccourcis des campagnes"
+                    :campaign-create-anchor="
+                        canCreate ? '#create-heading' : undefined
+                    "
                     campaign-list-anchor="#campaign-list-heading"
+                    @create="creationWizard?.showFirstStep()"
                 />
             </template>
         </PageBanner>
 
-        <div
-            class="campaigns-columns"
-            :class="{ 'campaigns-columns--listing': !canCreate }"
-        >
-            <section
-                v-if="canCreate"
-                class="campaign-scroll"
-                aria-labelledby="create-heading"
-                style="
-                    border-image-source: url('/images/dashboard/campaign-form-scroll.png');
-                "
-            >
-                <ChroniclesTab
-                    id="create-heading"
-                    class="campaign-create-heading"
-                >
-                    Créer une campagne
-                </ChroniclesTab>
-
-                <Button
-                    v-if="generateUrl && !aiOpen"
-                    type="button"
-                    variant="outline"
-                    :disabled="saving"
-                    @click="aiOpen = true"
-                    >Utiliser l’IA</Button
-                >
-                <div v-if="generateUrl && aiOpen" class="grid gap-3">
-                    <p class="text-sm">
-                        Système de jeu utilisé pour la génération ·
-                        {{ gameType }}
-                    </p>
-                    <CampaignGenerationForm
-                        kind="campaign"
-                        :busy="busy"
-                        :disabled="saving"
-                        :error="error"
-                        :has-proposal="!!proposal"
-                        @generate="
-                            generate(generateUrl, {
-                                ...$event,
-                                game_type: gameType,
-                            })
-                        "
-                    />
-                    <Button
-                        type="button"
-                        variant="outline"
-                        class="justify-self-start"
-                        :disabled="saving"
-                        @click="cancelGeneration"
-                        >Annuler</Button
-                    >
-                </div>
-
-                <Form
-                    :key="proposal ? revision : 0"
-                    v-bind="store.form()"
-                    class="campaign-form"
-                    :options="{
-                        preserveScroll: 'errors',
-                        preserveState: 'errors',
-                    }"
-                    reset-on-success
-                    @start="saving = true"
-                    @finish="saving = false"
-                    @error="revealAdvancedErrors"
-                    v-slot="{ errors, processing }"
-                >
-                    <p
-                        v-if="Object.keys(errors).length"
-                        role="alert"
-                        class="text-sm font-medium text-red-800"
-                    >
-                        Vérifiez les champs signalés.
-                    </p>
-
-                    <div class="campaign-form-primary">
-                        <div class="grid min-w-0 gap-1">
-                            <Label for="campaign-name"
-                                ><Feather aria-hidden="true" /> Nom de la
-                                campagne</Label
-                            >
-                            <Input
-                                id="campaign-name"
-                                name="name"
-                                :default-value="proposal?.name"
-                                required
-                                maxlength="120"
-                                :aria-invalid="!!errors.name"
-                                :aria-describedby="
-                                    errors.name
-                                        ? 'campaign-name-error'
-                                        : undefined
-                                "
-                            />
-                            <InputError
-                                id="campaign-name-error"
-                                :message="errors.name"
-                            />
-                        </div>
-
-                        <div class="grid min-w-0 gap-1">
-                            <Label for="campaign-game-type"
-                                ><Layers aria-hidden="true" /> Système de
-                                jeu</Label
-                            >
-                            <select
-                                id="campaign-game-type"
-                                v-model="gameType"
-                                name="game_type"
-                                required
-                                :aria-invalid="!!errors.game_type"
-                                :aria-describedby="
-                                    errors.game_type
-                                        ? 'campaign-game-type-error'
-                                        : undefined
-                                "
-                            >
-                                <option
-                                    v-for="gameType in gameTypes"
-                                    :key="gameType"
-                                    :value="gameType"
-                                >
-                                    {{ gameType }}
-                                </option>
-                            </select>
-                            <InputError
-                                id="campaign-game-type-error"
-                                :message="errors.game_type"
-                            />
-                        </div>
-                    </div>
-
-                    <img
-                        v-if="gameType === 'Star Wars'"
-                        src="/images/campaigns/themes/campaign-card-starwars.webp"
-                        alt="Aperçu du thème Star Wars"
-                        width="2172"
-                        height="724"
-                        class="w-full rounded-md"
-                    />
-
-                    <div class="grid gap-1">
-                        <Label for="campaign-context"
-                            ><ScrollText aria-hidden="true" /> Informations
-                            utiles pour la création</Label
-                        >
-                        <textarea
-                            id="campaign-context"
-                            name="context"
-                            :value="proposal?.context ?? ''"
-                            rows="3"
-                            maxlength="10000"
-                            placeholder="Décrivez le contexte, l’ambiance, les thèmes et les enjeux de la campagne."
-                            :aria-invalid="!!errors.context"
-                            :aria-describedby="
-                                errors.context
-                                    ? 'campaign-context-error'
-                                    : undefined
-                            "
-                        />
-                        <InputError
-                            id="campaign-context-error"
-                            :message="errors.context"
-                        />
-                    </div>
-
-                    <details
-                        class="campaign-form-options"
-                        :open="optionsOpen"
-                        @toggle="syncOptions"
-                    >
-                        <summary class="cursor-pointer text-sm font-medium">
-                            Options facultatives et carte
-                        </summary>
-                        <div class="mt-2 grid min-w-0 gap-3">
-                            <div class="grid gap-1">
-                                <Label for="campaign-description"
-                                    >Description de la campagne</Label
-                                >
-                                <textarea
-                                    id="campaign-description"
-                                    name="description"
-                                    :value="proposal?.description ?? ''"
-                                    rows="2"
-                                    maxlength="10000"
-                                    :aria-invalid="!!errors.description"
-                                    :aria-describedby="
-                                        errors.description
-                                            ? 'campaign-description-error'
-                                            : undefined
-                                    "
-                                />
-                                <InputError
-                                    id="campaign-description-error"
-                                    :message="errors.description"
-                                />
-                            </div>
-                            <CampaignSettingsFields
-                                id-prefix="create-campaign"
-                                :game-type="gameType"
-                                :settings="proposal?.settings"
-                                :errors="errors"
-                            />
-                        </div>
-                    </details>
-
-                    <Button
-                        type="submit"
-                        class="campaign-submit"
-                        :disabled="processing || busy"
-                    >
-                        <Sparkles aria-hidden="true" />
-                        {{
-                            processing
-                                ? 'Création en cours…'
-                                : 'Créer la campagne'
-                        }}
-                    </Button>
-                </Form>
-            </section>
-
+        <div class="campaigns-content">
             <section
                 class="campaign-list"
                 aria-labelledby="campaign-list-heading"
             >
-                <ChroniclesTab id="campaign-list-heading" tabindex="-1">
-                    Campagnes en cours
-                </ChroniclesTab>
+                <div class="campaign-list-header">
+                    <ChroniclesTab id="campaign-list-heading" tabindex="-1">
+                        Campagnes en cours
+                    </ChroniclesTab>
+                    <div v-if="campaigns.length > 1" class="campaign-controls">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label="Campagnes précédentes"
+                            aria-controls="campaign-track"
+                            :aria-disabled="arrivedState.left"
+                            @click="scrollCampaigns('left')"
+                        >
+                            <ChevronLeft
+                                aria-hidden="true"
+                                class="size-5"
+                                :stroke-width="3"
+                            />
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label="Campagnes suivantes"
+                            aria-controls="campaign-track"
+                            :aria-disabled="arrivedState.right"
+                            @click="scrollCampaigns('right')"
+                        >
+                            <ChevronRight
+                                aria-hidden="true"
+                                class="size-5"
+                                :stroke-width="3"
+                            />
+                        </Button>
+                    </div>
+                </div>
                 <p v-if="!campaigns.length" class="campaign-list-empty">
-                    Vous n’avez encore créé aucune campagne.
+                    Vous n’avez encore aucune campagne.
                 </p>
-                <ul v-else class="grid gap-3">
-                    <li
-                        v-for="campaign in campaigns"
-                        :key="campaign.id"
-                        class="min-w-0"
-                    >
-                        <DashboardCampaignCard
-                            v-if="campaign.frame_image"
-                            :campaign="campaign"
-                            listing
-                        />
+                <ul
+                    v-else
+                    id="campaign-track"
+                    ref="campaignTrack"
+                    class="campaign-track"
+                    role="list"
+                >
+                    <li v-for="campaign in campaigns" :key="campaign.id">
                         <Link
-                            v-else
                             :href="show(campaign.id)"
                             class="campaign-row"
-                            :data-campaign-theme="campaign.theme"
+                            :data-standalone="
+                                campaign.theme === 'starwars' &&
+                                !campaign.frame_image
+                                    ? ''
+                                    : undefined
+                            "
                         >
-                            <CampaignArtwork
-                                :campaign-id="campaign.id"
-                                :image-url="campaign.image_url"
-                                :frame-id="campaign.frame"
-                                :theme="campaign.theme"
-                            />
-                            <span>{{ campaign.name }}</span>
-                            <ArrowRight
-                                class="campaign-row-arrow"
-                                aria-hidden="true"
-                            />
+                            <div class="campaign-row-content">
+                                <div class="campaign-row-panel">
+                                    <CampaignArtwork
+                                        :campaign-id="campaign.id"
+                                        :image-url="campaign.image_url"
+                                        :frame-id="campaign.frame"
+                                        :frame-image="campaign.frame_image"
+                                        :theme="campaign.theme"
+                                    />
+                                    <div class="campaign-row-copy">
+                                        <ul>
+                                            <li>
+                                                <Dices aria-hidden="true" />
+                                                <span
+                                                    ><span class="sr-only"
+                                                        >Système de jeu : </span
+                                                    >{{
+                                                        campaign.game_type ??
+                                                        'Non renseigné'
+                                                    }}</span
+                                                >
+                                            </li>
+                                            <li>
+                                                <Users aria-hidden="true" />
+                                                <span
+                                                    >{{
+                                                        campaign.players_count
+                                                    }}
+                                                    {{
+                                                        campaign.players_count >
+                                                        1
+                                                            ? 'joueurs'
+                                                            : 'joueur'
+                                                    }}</span
+                                                >
+                                            </li>
+                                            <li
+                                                v-if="
+                                                    mounted &&
+                                                    campaign.next_session_at
+                                                "
+                                            >
+                                                <CalendarDays
+                                                    aria-hidden="true"
+                                                />
+                                                <span class="sr-only"
+                                                    >Prochaine séance :
+                                                </span>
+                                                <time
+                                                    :datetime="
+                                                        campaign.next_session_at
+                                                    "
+                                                    >{{
+                                                        sessionDate.format(
+                                                            new Date(
+                                                                campaign.next_session_at,
+                                                            ),
+                                                        )
+                                                    }}</time
+                                                >
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <h3
+                                    class="campaign-row-heading"
+                                    :title="campaign.name"
+                                >
+                                    {{ campaign.name }}
+                                </h3>
+                            </div>
                         </Link>
                     </li>
                 </ul>
+            </section>
+
+            <section
+                v-if="canCreate"
+                class="campaign-create"
+                aria-labelledby="create-heading"
+            >
+                <ChroniclesTab
+                    id="create-heading"
+                    class="campaign-create-heading"
+                    tabindex="-1"
+                >
+                    Créer une campagne
+                </ChroniclesTab>
+
+                <CampaignCreationWizard
+                    ref="creationWizard"
+                    :game-types="gameTypes"
+                    :creation-options="creationOptions"
+                    :generate-url="generateUrl"
+                />
             </section>
         </div>
     </div>
@@ -375,7 +255,8 @@ function syncOptions(event: Event) {
     position: relative;
     isolation: isolate;
     flex: 1 0 auto;
-    padding: 0 clamp(1.25rem, 2.6vw, 3rem) clamp(3rem, 5vw, 6rem);
+    min-width: 0;
+    padding: 0 clamp(0.75rem, 2.6vw, 3rem) clamp(3rem, 5vw, 6rem);
     border: 1px solid #ad7940;
     border-radius: 0.875rem;
     box-shadow: 0 4px 12px #080c1490;
@@ -398,9 +279,13 @@ function syncOptions(event: Event) {
     pointer-events: none;
 }
 
-.campaigns-page > :is(header, .campaigns-columns) {
+.campaigns-page > :is(header, .campaigns-content) {
     position: relative;
     z-index: 1;
+}
+
+.campaigns-banner {
+    --page-banner-end-trim: -4cqi;
 }
 
 @media (min-aspect-ratio: 1/1) {
@@ -409,190 +294,276 @@ function syncOptions(event: Event) {
     }
 }
 
-.campaign-row[data-campaign-theme='starwars'] {
-    border-color: var(--starwars-border);
-    background: var(--starwars-surface);
-    color: var(--starwars-ink);
+.campaigns-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(0.9rem, 1.8vw, 1.65rem);
 }
 
-.campaigns-columns {
+.campaign-create {
+    container-type: inline-size;
     display: grid;
-    gap: clamp(1.25rem, 3vw, 2.75rem);
-    align-items: start;
-}
-
-.campaign-scroll {
-    display: grid;
-    justify-self: center;
-    width: min(100%, 40rem);
+    gap: 1rem;
+    width: min(100%, 72rem);
+    margin-inline: auto;
     min-width: 0;
-    padding-block: 0.5rem;
-    border: solid transparent;
-    border-width: clamp(2.75rem, 8vw, 5.5rem) 0;
-    border-image-slice: 205 100 fill;
-    border-image-width: 1 9.2%;
-    border-image-repeat: stretch;
 }
 
 .campaign-create-heading {
-    max-width: 76%;
-    margin-inline: auto;
-}
-
-.campaign-form {
-    display: grid;
-    container-type: inline-size;
-    gap: 0.7rem;
-    width: min(76%, 29rem);
-    min-width: 0;
-    margin-inline: auto;
-    overflow-wrap: anywhere;
-}
-
-.campaign-form-primary {
-    display: grid;
-    gap: 0.65rem;
-}
-
-@container (min-width: 24rem) {
-    .campaign-form-primary {
-        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    }
-}
-
-.campaign-form-options {
-    min-width: 0;
-    padding-block: 0.25rem;
-}
-
-.campaign-form :deep(fieldset) {
-    min-inline-size: 0;
-}
-
-.campaign-form :deep(label) {
-    gap: 0.55rem;
-    font-size: 1rem;
-    line-height: 1.2;
-}
-
-.campaign-form :deep(label svg) {
-    width: 1.15rem;
-    height: 1.15rem;
-    flex-shrink: 0;
-    color: #825018;
-}
-
-.campaign-form :deep(:is(input, select, textarea)) {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    border: 1px solid #977042;
-    border-radius: 0.4rem;
-    background-color: #fff5df;
-    padding: 0.4rem 0.6rem;
-    color: var(--foreground);
-    font-size: 1rem;
-}
-
-.campaign-form :deep(textarea) {
-    resize: vertical;
-}
-
-.campaign-form :deep(textarea::placeholder) {
-    color: #725638;
-    font-style: italic;
-}
-
-.campaign-submit {
-    justify-self: center;
-    height: auto;
+    width: min(100%, 19.5rem);
     max-width: 100%;
-    min-height: 2.5rem;
-    padding: 0.45rem 0.9rem;
-    border: 1px solid #8a5318;
-    border-radius: 0.45rem;
-    background: linear-gradient(#f5cc78, #c28631);
-    color: #2d1708;
-    box-shadow:
-        inset 0 0 0 2px #ffe4a8,
-        0 3px 4px #59370d60;
-    font-size: 1rem;
-    font-weight: 700;
-    white-space: normal;
-}
-
-.campaign-submit:hover {
-    background: #f0c16a;
+    margin-inline: 0;
+    white-space: nowrap;
 }
 
 .campaign-list {
+    --carousel-night: #142231;
+    --carousel-gold: #d6a957;
+    --carousel-gold-text: #efc575;
+    --carousel-gold-highlight: #ffe0a2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    width: min(100%, 72rem);
     min-width: 0;
+    margin-inline: auto;
+}
+
+.campaign-list-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.campaign-list-header > .chronicles-tab {
+    margin-inline: 0;
+}
+
+.campaign-controls {
+    display: flex;
+    gap: 0.4rem;
+    margin-inline-start: auto;
+}
+
+.campaign-controls button {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 2px solid var(--carousel-gold);
+    background: var(--carousel-night);
+    color: var(--carousel-gold-text);
+    box-shadow: 0 2px 4px #0e182666;
+    transition-property: background-color, border-color, box-shadow;
+}
+
+.campaign-controls button:hover:not([aria-disabled='true']) {
+    border-color: var(--carousel-gold-highlight);
+    background: #263d55;
+}
+
+.campaign-controls button:active:not([aria-disabled='true']) {
+    background: #1d3043;
+    box-shadow: inset 0 2px 4px #080f19b3;
+}
+
+.campaign-controls button[aria-disabled='true'] {
+    border-color: #a68c61;
+    background: #35404b;
+    color: #cdb68e;
+    box-shadow: none;
+}
+
+.campaign-controls button:focus-visible {
+    outline: 2px solid var(--carousel-night);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .campaign-controls button {
+        transition: none;
+    }
+}
+
+.campaign-track {
+    --track-gap: 0.75rem;
+    --track-parchment: #fff0d2;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    gap: var(--track-gap);
+    min-width: 0;
+    overflow-x: auto;
+    padding: 4px;
+    scroll-padding-inline: 4px;
+    scroll-snap-type: x mandatory;
+    scrollbar-color: var(--carousel-night) var(--track-parchment);
+    scrollbar-width: thin;
+}
+
+@supports selector(::-webkit-scrollbar-thumb) {
+    @media (forced-colors: none) {
+        .campaign-track {
+            /* Chromium uses the pseudo-elements when native styling is auto. */
+            scrollbar-color: auto;
+            scrollbar-width: auto;
+        }
+
+        .campaign-track::-webkit-scrollbar {
+            height: 10px;
+        }
+
+        .campaign-track::-webkit-scrollbar-track {
+            border-radius: 999px;
+            background: var(--track-parchment);
+        }
+
+        .campaign-track::-webkit-scrollbar-thumb {
+            border: 2px solid var(--carousel-gold);
+            border-radius: 999px;
+            background: var(--carousel-night);
+        }
+
+        .campaign-track::-webkit-scrollbar-thumb:hover {
+            border-color: #ffe0a2;
+        }
+    }
+}
+
+.campaign-track > li {
+    min-width: 0;
+    scroll-snap-align: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .campaign-track {
+        scroll-behavior: smooth;
+    }
 }
 
 .campaign-row {
+    --artwork-ratio: 1586 / 992;
     display: grid;
-    grid-template-columns: minmax(0, 35%) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
-    gap: clamp(0.5rem, 1.3vw, 1rem);
-    padding: 0.35rem;
-    border: 3px double #b18447;
+    width: 100%;
+    height: 100%;
+    padding: clamp(0.5rem, 1vw, 0.8rem);
+    border: 3px double var(--carousel-gold);
     border-radius: 0.75rem;
-    background: #fff0d2c9;
+    background: var(--carousel-night);
+    color: var(--foreground);
     box-shadow: 0 2px 3px #71491c24;
-    font-size: clamp(1rem, 1.65vw, 1.65rem);
+}
+
+.campaign-row[data-standalone] {
+    --artwork-ratio: 1448 / 1086;
+}
+
+.campaign-row-content {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.3rem;
+    aspect-ratio: var(--artwork-ratio);
+}
+
+.campaign-row-panel {
+    position: relative;
+    justify-self: center;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: var(--artwork-ratio);
+    container-type: inline-size;
+}
+
+.campaign-row-copy {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: 53%;
+    inset-inline-start: 11%;
+    color: #301b0c;
+    text-align: left;
+}
+
+.campaign-row[data-standalone] .campaign-row-copy {
+    inset-block-start: 67%;
+    inset-inline-start: 14%;
+}
+
+.campaign-row-heading {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    color: var(--carousel-gold-text);
+    font-family: var(--font-heading);
+    font-size: clamp(0.75rem, 1.15vw, 1.1rem);
     font-weight: 700;
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    text-align: center;
 }
 
-.campaign-row:hover {
-    background: #fff5df;
+.campaign-row-copy ul {
+    display: grid;
+    row-gap: clamp(0.125rem, 2.15cqi, 0.4375rem);
+    font-size: clamp(0.5rem, 5.3cqi, 1rem);
+    line-height: 1.08;
 }
 
-.campaign-row-arrow {
-    box-sizing: content-box;
-    width: 1rem;
-    height: 1rem;
-    margin-right: 0.3rem;
-    padding-left: 0.5rem;
-    border-left: 1px solid #b18447;
-    color: #80530e;
+.campaign-row[data-standalone] .campaign-row-copy ul {
+    row-gap: clamp(0.125rem, 1.2cqi, 0.25rem);
+    font-size: clamp(0.5rem, 4.35cqi, 0.875rem);
+}
+
+.campaign-row-copy li {
+    display: flex;
+    align-items: center;
+    column-gap: clamp(0.1875rem, 2.15cqi, 0.375rem);
+    white-space: nowrap;
+}
+
+.campaign-row-copy svg {
+    width: 1.08em;
+    height: 1.08em;
+    flex-shrink: 0;
+}
+
+@media (hover: hover) {
+    .campaign-row:hover {
+        border-color: var(--carousel-gold-highlight);
+        box-shadow:
+            0 0 4px #d6a95780,
+            inset 0 0 8px #d6a95726;
+    }
+}
+
+.campaign-row:focus-visible {
+    border-color: var(--carousel-gold-highlight);
+    outline: 2px solid var(--carousel-night);
+    outline-offset: 1px;
 }
 
 .campaign-list-empty {
+    width: min(100%, 38rem);
     padding: 1rem;
     border: 1px solid #b18447;
     border-radius: 0.55rem;
     background: #fff0d2c9;
     color: var(--muted-foreground);
     font-style: italic;
+    text-align: center;
 }
 
-@media (min-width: 72rem) {
-    .campaigns-columns {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .campaign-list {
-        position: relative;
-        margin-block: 1rem;
-    }
-
-    .campaign-list::before {
-        position: absolute;
-        inset: 0 auto 0 calc(-0.5 * clamp(1.25rem, 3vw, 2.75rem));
-        width: 1px;
-        min-height: 100%;
-        background: #a7773c;
-        content: '';
+@media (min-width: 40rem) {
+    .campaign-track {
+        grid-auto-columns: calc((100% - var(--track-gap)) / 2);
     }
 }
 
-.campaigns-columns--listing {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-.campaigns-columns--listing .campaign-list::before {
-    content: none;
+@media (min-width: 64rem) {
+    .campaign-track {
+        grid-auto-columns: calc((100% - 2 * var(--track-gap)) / 3);
+    }
 }
 </style>

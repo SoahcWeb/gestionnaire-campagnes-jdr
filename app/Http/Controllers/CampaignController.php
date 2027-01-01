@@ -133,12 +133,35 @@ class CampaignController extends Controller
         return Inertia::render('Campaigns/Index', [
             'campaigns' => $request->user()->campaigns()
                 ->select(['campaigns.id', 'campaigns.name', 'campaigns.frame', 'campaigns.game_type', 'campaigns.map_path'])
-                ->withCount('members')
+                ->withCount([
+                    'members',
+                    'members as players_count' => fn ($query) => $query->where('campaign_user.role', CampaignRole::Player->value),
+                ])
+                ->withMin(['gameSessions as next_session_at' => fn ($query) => $query->upcoming(false)], 'played_at')
+                ->withCasts(['next_session_at' => 'datetime'])
                 ->where('campaigns.created_by', $request->user()->getKey())
                 ->orderBy('campaigns.name')
                 ->get()
-                ->map($this->campaignCard(...)),
+                ->map(fn (Campaign $campaign): array => [
+                    ...$this->campaignCard($campaign),
+                    'players_count' => (int) $campaign->players_count,
+                    'next_session_at' => $campaign->next_session_at?->toISOString(),
+                ]),
             'gameTypes' => array_keys(Campaign::GAME_SYSTEMS),
+            'creationOptions' => collect(Campaign::GAME_SYSTEMS)->map(function (string $theme, string $system): array {
+                $preview = new Campaign(['game_type' => $system]);
+
+                return [
+                    'editions' => NpcGameSheet::editions($system),
+                    'theme' => $theme,
+                    'imageUrl' => $preview->defaultImagePath(),
+                    'frames' => collect(Campaign::framesFor($system))->mapWithKeys(function (string $frame) use ($preview): array {
+                        $preview->frame = $frame;
+
+                        return [$frame => $preview->illustratedFramePath()];
+                    })->all(),
+                ];
+            })->all(),
             'generateUrl' => Gate::allows('create', Campaign::class) ? route('campaigns.generate', absolute: false) : null,
         ]);
     }
@@ -545,7 +568,7 @@ class CampaignController extends Controller
                     $saved = Campaign::create([
                         ...$data,
                         'created_by' => $creator->getKey(),
-                        'frame' => Campaign::randomFrame($data['game_type'] ?? null),
+                        'frame' => $data['frame'] ?? Campaign::randomFrame($data['game_type'] ?? null),
                         'map_path' => $newPath,
                     ]);
                     $saved->members()->attach($creator, ['role' => CampaignRole::GameMaster->value]);
