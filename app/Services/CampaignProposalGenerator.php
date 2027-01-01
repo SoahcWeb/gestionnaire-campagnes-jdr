@@ -144,7 +144,10 @@ class CampaignProposalGenerator
                 'starting_experience' => 'string ou null',
                 'include_themes' => 'string ou null', 'avoid_themes' => 'string ou null',
             ],
-        ], ['game_type' => $input['game_type']], Arr::except($input, ['game_type']));
+        ], [
+            'game_type' => $input['game_type'],
+            ...isset($input['npc_ruleset']) ? ['edition' => NpcGameSheet::editions($input['game_type'])[$input['npc_ruleset']]] : [],
+        ], Arr::except($input, ['game_type', 'npc_ruleset']));
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Http\Requests\CampaignSettingsRequest;
 use App\Models\Campaign;
 use App\Rules\CampaignContentRules;
 use App\Services\CampaignProposalGenerator;
+use App\Services\NpcGameSheet;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class CampaignGenerationController extends Controller
         $input = $request->validate([
             ...$this->inputRules(),
             'game_type' => ['required', 'string', Rule::in(array_keys(Campaign::GAME_SYSTEMS))],
+            'npc_ruleset' => ['nullable', Rule::in(array_keys(NpcGameSheet::editions($request->input('game_type'))))],
         ]);
         $proposal = Arr::only($generator->generateCampaign($input), ['name', 'description', 'context', 'settings']);
         if (is_array($proposal['settings'] ?? null)) {

@@ -46,11 +46,16 @@ class GameSession extends Model
      * @param  Builder<GameSession>  $query
      * @return Builder<GameSession>
      */
-    public function scopeUpcoming(Builder $query): Builder
+    public function scopeUpcoming(Builder $query, bool $includeTentative = true): Builder
     {
+        $statuses = [GameSessionStatus::Planned, GameSessionStatus::Confirmed];
+        if ($includeTentative) {
+            $statuses[] = GameSessionStatus::Tentative;
+        }
+
         return $query->where('played_at', '>', now())->where(fn (Builder $query) => $query
             ->whereNull('status')
-            ->orWhereIn('status', [GameSessionStatus::Planned, GameSessionStatus::Tentative, GameSessionStatus::Confirmed]));
+            ->orWhereIn('status', $statuses));
     }
 
     /** @return BelongsTo<Campaign, $this> */

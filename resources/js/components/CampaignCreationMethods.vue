@@ -2,11 +2,13 @@
 import { Feather, Sparkles } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
+import { proposedGenerationCredits } from '@/lib/pricing';
 
 const props = defineProps<{
-    kind: 'place' | 'quest';
+    kind: 'campaign' | 'place' | 'quest';
     artwork?: string;
     manualOnly?: boolean;
+    selectedMode?: 'manual' | 'ai';
 }>();
 defineEmits<{ select: [mode: 'manual' | 'ai'] }>();
 
@@ -18,16 +20,21 @@ const methods = computed(
                 asset: 'creation-manuelle',
                 icon: Feather,
                 title: 'Création manuelle',
-                description: `Renseignez vous-même les informations ${props.kind === 'place' ? 'du lieu' : 'de la quête'}.`,
+                description: `Renseignez vous-même les informations ${props.kind === 'place' ? 'du lieu' : props.kind === 'quest' ? 'de la quête' : 'de la campagne'}.`,
                 action: 'Créer manuellement',
             },
             {
                 mode: 'ai',
                 asset: 'generation-ia',
                 icon: Sparkles,
-                title: 'Générer avec l’IA',
+                title:
+                    props.kind === 'campaign'
+                        ? 'Création avec l’IA'
+                        : 'Générer avec l’IA',
                 description:
-                    'Décrivez votre idée et obtenez une proposition adaptée à votre campagne.',
+                    props.kind === 'campaign'
+                        ? 'Décrivez votre univers, puis générez une proposition que vous pourrez modifier.'
+                        : 'Décrivez votre idée et obtenez une proposition adaptée à votre campagne.',
                 action: 'Utiliser l’IA',
             },
         ] as const,
@@ -46,6 +53,7 @@ const visibleMethods = computed(() =>
             :class="{
                 'place-method--illustrated': artwork,
                 'place-method--quest': kind === 'quest',
+                'place-method--campaign': kind === 'campaign',
             }"
             :style="
                 artwork
@@ -64,10 +72,24 @@ const visibleMethods = computed(() =>
                 <component :is="method.icon" v-else aria-hidden="true" />
             </div>
             <h3>{{ method.title }}</h3>
-            <p>{{ method.description }}</p>
+            <div class="place-method-copy">
+                <p>{{ method.description }}</p>
+                <p v-if="kind === 'campaign' && method.mode === 'ai'">
+                    <strong
+                        >{{
+                            proposedGenerationCredits.campaign
+                        }}
+                        crédits</strong
+                    >
+                    proposés par génération
+                </p>
+            </div>
             <Button
                 type="button"
                 class="place-primary"
+                :aria-pressed="
+                    selectedMode ? selectedMode === method.mode : undefined
+                "
                 @click="$emit('select', method.mode)"
                 >{{ method.action }}</Button
             >
@@ -100,6 +122,19 @@ const visibleMethods = computed(() =>
 
 .place-method--quest {
     background-size: cover;
+}
+
+.place-method-copy {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.place-method--campaign button {
+    align-self: end;
+}
+
+.place-method--campaign p strong {
+    color: #704712;
 }
 
 .place-method h3 {
@@ -146,6 +181,10 @@ const visibleMethods = computed(() =>
 
     .place-method {
         min-height: 34cqi;
+    }
+
+    .place-method--campaign {
+        min-height: 0;
     }
 }
 </style>
