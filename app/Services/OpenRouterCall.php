@@ -23,9 +23,11 @@ class OpenRouterCall
      */
     public function run(string $kind, ?int $campaignId, string $model, string $rate, Closure $send, Closure $decode): mixed
     {
+        AiDemo::guard();
         $userId = Auth::id();
         abort_unless(is_numeric($userId), 401);
         $call = $this->credits->reserve((int) $userId, $campaignId, $kind, $model, $rate);
+        abort_unless($this->credits->markDispatched($call), 503, 'Cette réservation a expiré. Réessayez ou continuez en mode manuel.');
         $start = hrtime(true);
         $response = null;
         try {

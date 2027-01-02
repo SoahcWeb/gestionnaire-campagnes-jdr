@@ -1,5 +1,6 @@
 import { onScopeDispose, ref, shallowRef } from 'vue';
 import { aiDisclosure } from './aiDisclosure.js';
+import { aiError } from './aiErrors.js';
 
 export type GenerationRequest = {
     idea: string;
@@ -64,8 +65,10 @@ export function useCampaignGeneration<Proposal, Input = GenerationRequest>() {
             const data = await response.json().catch(() => null);
             if (request.signal.aborted) return;
             if (!response.ok || !data?.proposal) {
-                error.value =
-                    data?.message || 'La génération a échoué. Réessayez.';
+                error.value = aiError(
+                    data,
+                    'La génération a échoué. Réessayez ou continuez en mode manuel.',
+                );
                 return;
             }
             proposal.value = data.proposal;

@@ -66,13 +66,35 @@ void test('préremplit une proposition à la demande et conserve les corrections
     assert.equal(fetch.mock.callCount(), 1);
 
     confirmed = true;
-    const failed = state.generate(url, input);
-    settle(Response.json({ message: 'Délai dépassé' }, { status: 504 }));
-    await failed;
-    assert.equal(state.error.value, 'Délai dépassé');
-    assert.equal(state.revision.value, 1);
-    assert.equal(state.proposal.value.name, 'Le phare');
-    assert.equal(editedName.value, 'Le phare des brumes');
+    for (const [status, message] of [
+        [504, 'Délai dépassé'],
+        [503, 'Fournisseur indisponible'],
+        [429, 'Crédits épuisés'],
+        [502, 'Réponse inexploitable'],
+    ]) {
+        const failed = state.generate(url, input);
+        assert.deepEqual(
+            JSON.parse(fetch.mock.calls.at(-1).arguments[1].body),
+            input,
+        );
+        settle(Response.json({ message }, { status }));
+        await failed;
+        assert.equal(state.error.value, message);
+        assert.equal(state.revision.value, 1);
+        assert.equal(state.proposal.value.name, 'Le phare');
+        assert.equal(editedName.value, 'Le phare des brumes');
+    }
+
+    const internalError = state.generate(url, input);
+    settle(
+        Response.json(
+            { message: 'secret de connexion', trace: [] },
+            { status: 500 },
+        ),
+    );
+    await internalError;
+    assert.match(state.error.value, /continuez en mode manuel/);
+    assert.doesNotMatch(state.error.value, /secret/);
 
     const cancelled = state.generate(url, input);
     state.clear();

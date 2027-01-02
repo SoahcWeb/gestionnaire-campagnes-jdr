@@ -734,7 +734,7 @@ function detach(url: string) {
                         />
                     </label>
                     <p v-if="countValid">
-                        Coût proposé :
+                        Crédits par génération :
                         <strong
                             >{{
                                 Number(count) *

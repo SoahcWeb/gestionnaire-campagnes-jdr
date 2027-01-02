@@ -466,9 +466,18 @@ const forms = computed(() => [
                 :error="error"
                 :has-proposal="!!proposal"
                 @generate="generate(generateUrl, $event)"
+                @manual="selectCreationMode('manual')"
             />
             <Button
-                v-if="creationMode === 'ai' && !proposal"
+                v-if="creationMode === 'manual' && error"
+                type="button"
+                variant="outline"
+                @click="selectCreationMode('ai')"
+            >
+                Revenir à la demande IA
+            </Button>
+            <Button
+                v-if="creationMode === 'ai' && !proposal && !error"
                 type="button"
                 variant="outline"
                 class="justify-self-start"
@@ -501,7 +510,7 @@ const forms = computed(() => [
         >
             <input v-if="draft" type="hidden" name="_method" value="PUT" />
             <input
-                v-if="!draft && creationMode === 'ai' && aiProof"
+                v-if="!draft && proposal && aiProof"
                 name="ai_proof"
                 type="hidden"
                 :value="aiProof"

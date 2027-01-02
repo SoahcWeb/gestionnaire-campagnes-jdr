@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\AiCall;
 use App\Models\User;
+use App\Services\AiCredits;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -36,3 +39,33 @@ Artisan::command('admin:promote {email}', function () {
 
     return 0;
 })->purpose('Accorder les droits d’administration à un compte existant depuis la console serveur');
+
+Artisan::command('ai:reconcile {id?} {--decision= : keep ou refund, après vérification}', function (AiCredits $credits) {
+    $id = $this->argument('id');
+    $decision = $this->option('decision');
+    if ($id === null && $decision === null) {
+        $this->info("Réservations sans envoi restituées : {$credits->releaseUnsent()}.");
+
+        return 0;
+    }
+    if (! is_string($id) || ! ctype_digit($id) || ! in_array($decision, ['keep', 'refund'], true)) {
+        $this->error('Indiquez un identifiant et --decision=keep ou --decision=refund.');
+
+        return 1;
+    }
+    $call = AiCall::query()->find($id);
+    if ($call === null || ! $this->input->isInteractive()
+        || ! $this->confirm('Avez-vous vérifié le résultat fournisseur et confirmé que le processus interrompu ne peut plus reprendre ?')) {
+        return 1;
+    }
+    if (! $credits->reconcileDispatched($call, $decision === 'refund')) {
+        $this->error('Réservation déjà traitée, récente ou sans envoi.');
+
+        return 1;
+    }
+    $this->info('Réservation réconciliée.');
+
+    return 0;
+})->purpose('Réconcilier les réservations IA interrompues sans rejouer les appels');
+
+Schedule::command('ai:reconcile')->everyFiveMinutes()->withoutOverlapping();

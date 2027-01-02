@@ -15,6 +15,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $upstream_provider
  * @property string $model
  * @property Carbon $started_at
+ * @property Carbon|null $dispatched_at
+ * @property Carbon|null $reconciled_at
  * @property int|null $input_tokens
  * @property int|null $output_tokens
  * @property string|null $cost
@@ -35,7 +37,7 @@ class AiCall extends Model
         'duration_ms', 'status', 'error_category', 'credits', 'credit_month',
     ];
 
-    protected $casts = ['started_at' => 'datetime', 'cost' => 'decimal:12'];
+    protected $casts = ['started_at' => 'datetime', 'dispatched_at' => 'datetime', 'reconciled_at' => 'datetime', 'cost' => 'decimal:12'];
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo

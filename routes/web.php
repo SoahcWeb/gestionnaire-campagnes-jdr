@@ -17,6 +17,7 @@ Route::inertia('/pricing', 'Pricing')->name('pricing');
 Route::middleware(['auth', 'can:access-administration'])->prefix('admin')->name('administration.')->group(function () {
     Route::get('/', AdministrationController::class)->name('index');
     Route::patch('/users/{user}/ai-plan', [AdministrationController::class, 'updatePlan'])->name('users.ai-plan');
+    Route::put('/ai-demo', [AdministrationController::class, 'updateDemo'])->name('ai-demo');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

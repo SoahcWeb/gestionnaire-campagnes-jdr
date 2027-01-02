@@ -2,6 +2,11 @@ import aiPlans from './aiPlans.json';
 
 const quotaFormatter = new Intl.NumberFormat('fr-BE');
 const formatQuota = (credits: number) => quotaFormatter.format(credits);
+const priceFormatter = new Intl.NumberFormat('fr-BE', {
+    style: 'currency',
+    currency: 'EUR',
+});
+const formatPrice = (cents: number) => priceFormatter.format(cents / 100);
 
 export const pricingTitle = 'Trouvez votre formule idéale';
 export const pricingSubtitle =
@@ -27,7 +32,7 @@ export const plans = [
     {
         id: 'argent',
         name: 'Argent',
-        price: '6,99 €',
+        price: formatPrice(aiPlans.pricesEurCents.argent),
         description:
             'Pour les maîtres de jeu qui préparent régulièrement leurs sessions.',
         action: 'Choisir Argent',
@@ -43,7 +48,7 @@ export const plans = [
     {
         id: 'or',
         name: 'Or',
-        price: '14,99 €',
+        price: formatPrice(aiPlans.pricesEurCents.or),
         description:
             'Pour les maîtres de jeu qui souhaitent créer des univers ambitieux.',
         action: 'Choisir Or',

@@ -1,5 +1,6 @@
 import { onScopeDispose, ref, watch } from 'vue';
 import { aiDisclosure } from './aiDisclosure.js';
+import { aiError } from './aiErrors.js';
 
 const sessionErrors: Partial<Record<number, string>> = {
     401: 'Connectez-vous pour générer une image.',
@@ -76,10 +77,10 @@ export function useImagePreview() {
                 if (!request.signal.aborted) {
                     error.value =
                         sessionErrors[response.status] ??
-                        (result?.errors
-                            ? Object.values(result.errors).flat().join(' ')
-                            : result?.message ||
-                              'Impossible de générer l’image.');
+                        aiError(
+                            result,
+                            'Impossible de générer l’image. Réessayez ou téléversez une image.',
+                        );
                 }
                 return;
             }

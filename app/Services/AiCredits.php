@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class AiCredits
 {
+    public const STALE_MINUTES = 10;
+
     public static function month(): string
     {
         return now('UTC')->startOfMonth()->toDateString();
@@ -48,19 +50,69 @@ class AiCredits
     /** @param array<string, int|string|null> $metrics */
     public function settle(AiCall $call, array $metrics, ?string $category): void
     {
-        DB::transaction(function () use ($call, $metrics, $category): void {
-            // Repeat settlements cannot release a reservation twice.
-            $updated = AiCall::query()->whereKey($call->id)->where('status', 'pending')->update([
-                ...$metrics,
-                'status' => $category === null ? 'succeeded' : 'failed',
-                'error_category' => $category,
-            ]);
-            if ($updated === 1 && $category !== null && $call->user_id !== null) {
+        $this->finish($call, [
+            ...$metrics,
+            'status' => $category === null ? 'succeeded' : 'failed',
+            'error_category' => $category,
+        ], refund: $category !== null);
+    }
+
+    public function markDispatched(AiCall $call): bool
+    {
+        return AiCall::query()->whereKey($call->id)->where('status', 'pending')
+            ->whereNull('dispatched_at')->update(['dispatched_at' => now('UTC')]) === 1;
+    }
+
+    public function releaseUnsent(): int
+    {
+        $released = 0;
+        AiCall::query()->where('status', 'pending')->whereNull('dispatched_at')
+            ->where('started_at', '<=', now('UTC')->subMinutes(self::STALE_MINUTES))
+            ->chunkById(100, function ($calls) use (&$released): void {
+                foreach ($calls as $call) {
+                    if ($this->finish($call, [
+                        'status' => 'failed',
+                        'error_category' => 'interrupted_before_dispatch',
+                        'reconciled_at' => now('UTC'),
+                        'reconciliation' => 'refund',
+                    ], refund: true, dispatched: false)) {
+                        $released++;
+                    }
+                }
+            });
+
+        return $released;
+    }
+
+    public function reconcileDispatched(AiCall $call, bool $refund): bool
+    {
+        return $this->finish($call, [
+            'status' => 'reconciled',
+            'error_category' => 'interrupted_after_dispatch',
+            'reconciled_at' => now('UTC'),
+            'reconciliation' => $refund ? 'refund' : 'keep',
+        ], refund: $refund, dispatched: true);
+    }
+
+    /** @param array<string, mixed> $values */
+    private function finish(AiCall $call, array $values, bool $refund, ?bool $dispatched = null): bool
+    {
+        return DB::transaction(function () use ($call, $values, $refund, $dispatched): bool {
+            $query = AiCall::query()->whereKey($call->id)->where('status', 'pending');
+            if ($dispatched === true) {
+                $query->where('dispatched_at', '<=', now('UTC')->subMinutes(self::STALE_MINUTES));
+            } elseif ($dispatched === false) {
+                $query->whereNull('dispatched_at');
+            }
+            $updated = $query->update($values);
+            if ($updated === 1 && $refund && $call->user_id !== null) {
                 DB::table('ai_credit_months')->where([
                     'user_id' => $call->user_id,
                     'month' => $call->credit_month,
                 ])->decrement('used', $call->credits);
             }
+
+            return $updated === 1;
         }, 3);
     }
 

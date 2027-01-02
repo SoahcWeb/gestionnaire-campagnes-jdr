@@ -1,5 +1,6 @@
 {
     "quotas": { "bronze": 100, "argent": 600, "or": 1800 },
+    "pricesEurCents": { "bronze": 0, "argent": 699, "or": 1499 },
     "rates": {
         "manual": 0,
         "place": 3,

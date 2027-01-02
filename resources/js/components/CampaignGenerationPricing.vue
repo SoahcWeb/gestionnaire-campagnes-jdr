@@ -57,7 +57,7 @@ const imageOffer = computed(() =>
                     }}
                 </dt>
                 <dd>
-                    <span class="place-pricing-caption">Tarif proposé</span>
+                    <span class="place-pricing-caption">Barème de crédits</span>
                     <strong class="place-pricing-badge">
                         {{ textCredits }} crédits
                     </strong>
@@ -83,7 +83,7 @@ const imageOffer = computed(() =>
                 </dt>
                 <dd>
                     <span class="place-pricing-caption"
-                        >{{ imageOffer.label }} · Tarif proposé</span
+                        >{{ imageOffer.label }} · Barème de crédits</span
                     >
                     <strong class="place-pricing-badge"
                         >{{ imageOffer.credits }} crédits</strong
@@ -100,7 +100,7 @@ const imageOffer = computed(() =>
             <thead>
                 <tr>
                     <th scope="col">Action</th>
-                    <th scope="col">Crédits proposés</th>
+                    <th scope="col">Crédits par appel</th>
                 </tr>
             </thead>
             <tbody>

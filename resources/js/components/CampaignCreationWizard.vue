@@ -270,8 +270,17 @@ function revealErrors(errors: Record<string, string>) {
                     :error="error"
                     :has-proposal="!!proposal"
                     @generate="requestGeneration"
+                    @manual="mode = 'manual'"
                 />
             </div>
+            <Button
+                v-if="step === 2 && mode === 'manual' && error"
+                type="button"
+                variant="outline"
+                @click="mode = 'ai'"
+            >
+                Revenir à la demande IA
+            </Button>
 
             <Form
                 v-bind="store.form()"
@@ -294,7 +303,7 @@ function revealErrors(errors: Record<string, string>) {
 
                 <div ref="formFields">
                     <input
-                        v-if="mode === 'ai' && aiProof"
+                        v-if="proposal && aiProof"
                         type="hidden"
                         name="ai_proof"
                         :value="aiProof"

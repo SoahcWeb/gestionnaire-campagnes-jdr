@@ -9,6 +9,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -33,6 +34,15 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            if ($request->expectsJson() && ($response->getStatusCode() >= 500 || $exception instanceof HttpExceptionInterface)
+                && $request->routeIs('campaigns.generate', 'campaigns.*.generate', 'campaigns.npcs.generate-sheet')) {
+                $message = $exception instanceof HttpExceptionInterface
+                    ? $exception->getMessage()
+                    : 'La génération IA a échoué. Réessayez ou continuez en mode manuel.';
+
+                return response()->json(['message' => $message], $response->getStatusCode());
+            }
+
             if ($response->getStatusCode() === 403
                 && ! $request->expectsJson()
                 && $request->routeIs('dashboard', 'campaigns.*')) {

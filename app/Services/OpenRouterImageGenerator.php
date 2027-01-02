@@ -20,6 +20,7 @@ class OpenRouterImageGenerator
     /** @return array{bytes: string, mime: string} */
     public function generate(string $prompt, string $aspectRatio, string $kind, ?int $campaignId): array
     {
+        AiDemo::guard();
         $key = config('services.openrouter.key');
         $model = config('services.openrouter.image_model');
         abort_unless(is_string($key) && trim($key) !== '', 503, 'La clé OpenRouter n’est pas configurée.');

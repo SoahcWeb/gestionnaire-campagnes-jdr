@@ -13,7 +13,10 @@ defineProps<{
     characters?: { id: number; name: string }[];
 }>();
 
-const emit = defineEmits<{ generate: [input: GenerationRequest] }>();
+const emit = defineEmits<{
+    generate: [input: GenerationRequest];
+    manual: [];
+}>();
 const input = reactive({
     idea: '',
     constraints: '',
@@ -98,10 +101,22 @@ const generateLabels = {
             {{
                 busy
                     ? 'Génération en cours…'
-                    : hasProposal
-                      ? 'Régénérer la proposition'
-                      : generateLabels[kind]
+                    : error
+                      ? 'Réessayer'
+                      : hasProposal
+                        ? 'Régénérer la proposition'
+                        : generateLabels[kind]
             }}
+        </Button>
+        <Button
+            v-if="error"
+            type="button"
+            variant="outline"
+            class="justify-self-start"
+            :disabled="busy || disabled"
+            @click="emit('manual')"
+        >
+            Continuer en création manuelle
         </Button>
     </form>
 </template>

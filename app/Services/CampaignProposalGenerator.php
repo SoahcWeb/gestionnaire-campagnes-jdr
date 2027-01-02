@@ -168,6 +168,7 @@ class CampaignProposalGenerator
      */
     private function request(string $kind, array $schema, array $context, array $input, ?string $instructions = null, ?int $campaignId = null): array
     {
+        AiDemo::guard();
         $key = config('services.openrouter.key');
         $model = config('services.openrouter.model');
         abort_unless(is_string($key) && trim($key) !== '', 501, 'La clé OpenRouter n’est pas configurée.');

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import AdminAiEconomics from '@/components/AdminAiEconomics.vue';
 import AdminPagination from '@/components/AdminPagination.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import { index } from '@/routes/administration';
+import { aiDemo, index } from '@/routes/administration';
 import { aiPlan } from '@/routes/administration/users';
 
 type Amount = string | number | null;
@@ -18,6 +19,7 @@ type Aggregate = {
     unknown_output_tokens: number;
     succeeded: number;
     failed: number;
+    reconciled: number;
     pending: number;
 };
 type Page<T> = {
@@ -30,6 +32,8 @@ type Page<T> = {
 type Call = {
     id: number;
     started_at: string;
+    dispatched_at: string | null;
+    reconciliation: 'keep' | 'refund' | null;
     user_name: string | null;
     campaign_id: number | null;
     kind: string;
@@ -41,7 +45,7 @@ type Call = {
     cost: Amount;
     currency: string;
     duration_ms: number | null;
-    status: 'pending' | 'succeeded' | 'failed';
+    status: 'pending' | 'succeeded' | 'failed' | 'reconciled';
     error_category: string | null;
     credits: number;
 };
@@ -65,6 +69,8 @@ defineProps<{
     usersCount: number;
     administratorsCount: number;
     campaignsCount: number;
+    demo: { scenario: string | null } | null;
+    economics: InstanceType<typeof AdminAiEconomics>['$props']['report'];
     filters: { from: string; to: string; model: string | null };
     models: string[];
     totals: Aggregate;
@@ -108,8 +114,15 @@ const errors: Record<string, string> = {
     provider_error: 'Erreur fournisseur',
     invalid_response: 'Réponse inexploitable',
     request_error: 'Erreur de requête',
+    interrupted_before_dispatch: 'Interrompu avant l’envoi',
+    interrupted_after_dispatch: 'Réconcilié après interruption',
 };
-const statuses = { pending: 'En cours', succeeded: 'Réussi', failed: 'Échoué' };
+const statuses = {
+    pending: 'En cours',
+    succeeded: 'Réussi',
+    failed: 'Échoué',
+    reconciled: 'Réconcilié',
+};
 const planNames: Record<string, string> = {
     bronze: 'Bronze',
     argent: 'Argent',
@@ -155,6 +168,50 @@ function timestamp(value: string) {
                 <dd class="text-2xl font-bold">{{ campaignsCount }}</dd>
             </div>
         </dl>
+
+        <section
+            v-if="demo"
+            class="grid gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground"
+            aria-labelledby="demo-heading"
+        >
+            <h2 id="demo-heading" class="text-xl font-semibold">
+                Simulation des erreurs IA
+            </h2>
+            <p class="text-sm">
+                Le scénario reste actif pour cette session. Les générations de
+                démonstration sont gratuites et OpenRouter est désactivé dans
+                cet environnement.
+            </p>
+            <Form
+                :action="aiDemo.url()"
+                method="put"
+                class="flex flex-wrap items-end gap-3"
+                :options="{ preserveScroll: true }"
+                v-slot="{ errors: demoErrors, processing }"
+            >
+                <label class="grid gap-1">
+                    Scénario
+                    <select
+                        name="scenario"
+                        :value="demo.scenario ?? ''"
+                        class="rounded border p-2"
+                    >
+                        <option value="">Aucun scénario</option>
+                        <option value="timeout">Délai dépassé</option>
+                        <option value="unavailable">
+                            Fournisseur indisponible
+                        </option>
+                        <option value="credits">Crédits épuisés</option>
+                        <option value="invalid">Réponse inexploitable</option>
+                    </select>
+                    <InputError :message="demoErrors.scenario" />
+                </label>
+                <Button :disabled="processing">Appliquer le scénario</Button>
+            </Form>
+            <p v-if="demo.scenario" role="status" class="text-sm">
+                Simulation active pour les générations de cette session.
+            </p>
+        </section>
 
         <section
             class="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
@@ -221,7 +278,7 @@ function timestamp(value: string) {
                     <dd>
                         {{ totals.succeeded }} réussis,
                         {{ totals.failed }} échoués, {{ totals.pending }} en
-                        cours
+                        cours, {{ totals.reconciled }} réconciliés
                     </dd>
                 </div>
                 <div class="rounded border p-3">
@@ -340,6 +397,9 @@ function timestamp(value: string) {
                         >
                             <td class="whitespace-nowrap">
                                 {{ timestamp(call.started_at) }}
+                                <span class="block"
+                                    >Appel n° {{ call.id }}</span
+                                >
                             </td>
                             <td>
                                 {{ call.user_name ?? 'Compte supprimé'
@@ -379,11 +439,22 @@ function timestamp(value: string) {
                                         call.error_category
                                     }}</span
                                 >
+                                <span
+                                    v-if="call.status === 'pending'"
+                                    class="block"
+                                >
+                                    {{
+                                        call.dispatched_at
+                                            ? 'Tentative d’envoi'
+                                            : 'Envoi en attente'
+                                    }}
+                                </span>
                             </td>
                             <td>
                                 {{ call.credits }}
                                 {{
-                                    call.status === 'failed'
+                                    call.status === 'failed' ||
+                                    call.reconciliation === 'refund'
                                         ? 'restitués'
                                         : call.status === 'pending'
                                           ? 'réservés'
@@ -401,6 +472,15 @@ function timestamp(value: string) {
             </div>
             <AdminPagination label="Historique des appels" :page="history" />
         </section>
+
+        <AdminAiEconomics
+            :from="filters.from"
+            :to="filters.to"
+            :model="filters.model"
+            :report="economics"
+            :kinds="kinds"
+            :plan-names="planNames"
+        />
 
         <section
             class="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
