@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property bool $ai_generated
+ * @property bool $ai_sheet_generated
+ */
 class Character extends Model
 {
     public const PROFILE_FIELDS = [
@@ -30,9 +34,9 @@ class Character extends Model
         'equipment' => 'Équipement',
     ];
 
-    protected $fillable = ['campaign_id', 'name', 'description', 'profile', 'secrets', 'game_sheet'];
+    protected $fillable = ['campaign_id', 'name', 'description', 'profile', 'secrets', 'game_sheet', 'ai_generated', 'ai_sheet_generated'];
 
-    protected $casts = ['profile' => 'array', 'game_sheet' => 'array'];
+    protected $casts = ['profile' => 'array', 'game_sheet' => 'array', 'ai_generated' => 'boolean', 'ai_sheet_generated' => 'boolean'];
 
     protected $hidden = ['secrets', 'game_sheet'];
 

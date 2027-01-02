@@ -19,6 +19,9 @@ class ProfileDeleteRequest extends FormRequest
     {
         return [
             'password' => $this->currentPasswordRules(),
+            'campaign_actions' => ['sometimes', 'array'],
+            'campaign_actions.*' => ['required', 'integer', 'min:0'],
+            'confirm_campaign_deletion' => ['exclude_without:campaign_actions', 'required', 'accepted'],
         ];
     }
 }

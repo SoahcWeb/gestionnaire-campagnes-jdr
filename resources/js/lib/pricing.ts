@@ -1,3 +1,13 @@
+import aiPlans from './aiPlans.json';
+
+const quotaFormatter = new Intl.NumberFormat('fr-BE');
+const formatQuota = (credits: number) => quotaFormatter.format(credits);
+const priceFormatter = new Intl.NumberFormat('fr-BE', {
+    style: 'currency',
+    currency: 'EUR',
+});
+const formatPrice = (cents: number) => priceFormatter.format(cents / 100);
+
 export const pricingTitle = 'Trouvez votre formule idéale';
 export const pricingSubtitle =
     'Préparez vos campagnes, créez vos univers et donnez vie à vos aventures avec Chroniques.';
@@ -10,7 +20,7 @@ export const plans = [
         description:
             'Pour découvrir Chroniques et lancer ses premières aventures.',
         action: 'Commencer gratuitement',
-        credits: '100',
+        credits: formatQuota(aiPlans.quotas.bronze),
         campaigns: '2',
         players: '5',
         storage: '100 Mo',
@@ -22,11 +32,11 @@ export const plans = [
     {
         id: 'argent',
         name: 'Argent',
-        price: '6,99 €',
+        price: formatPrice(aiPlans.pricesEurCents.argent),
         description:
             'Pour les maîtres de jeu qui préparent régulièrement leurs sessions.',
         action: 'Choisir Argent',
-        credits: '600',
+        credits: formatQuota(aiPlans.quotas.argent),
         campaigns: '10',
         players: '10',
         storage: '2 Go',
@@ -38,11 +48,11 @@ export const plans = [
     {
         id: 'or',
         name: 'Or',
-        price: '14,99 €',
+        price: formatPrice(aiPlans.pricesEurCents.or),
         description:
             'Pour les maîtres de jeu qui souhaitent créer des univers ambitieux.',
         action: 'Choisir Or',
-        credits: '1 800',
+        credits: formatQuota(aiPlans.quotas.or),
         campaigns: '∞',
         players: '∞',
         storage: '10 Go',
@@ -134,7 +144,7 @@ export const comparison = [
     {
         title: 'Intelligence artificielle',
         rows: [
-            row('Crédits mensuels', 'Proposé', (plan) => plan.credits),
+            row('Crédits mensuels', 'Disponible', (plan) => plan.credits),
             row('Génération de campagnes', 'Disponible', true),
             row('Génération de quêtes', 'Disponible', true),
             row('Génération de lieux', 'Disponible', true),
@@ -171,15 +181,7 @@ export const comparison = [
     },
 ];
 
-export const proposedGenerationCredits = {
-    manual: 0,
-    place: 3,
-    quest: 5,
-    character: 5,
-    campaign: 40,
-    standardImage: 25,
-    highQualityImage: 60,
-} as const;
+export const proposedGenerationCredits = aiPlans.rates;
 
 export const generationCosts = [
     ['Description de lieu', proposedGenerationCredits.place],
@@ -190,21 +192,20 @@ export const generationCosts = [
     ['Image haute qualité', proposedGenerationCredits.highQualityImage],
 ] as const;
 
-export function proposedImageOffer(quality?: string | null) {
-    switch (quality) {
-        case 'low':
-            return {
-                label: 'Image standard',
-                credits: proposedGenerationCredits.standardImage,
-            };
-        case 'high':
-            return {
-                label: 'Image haute qualité',
-                credits: proposedGenerationCredits.highQualityImage,
-            };
-        default:
-            return null;
-    }
+export function proposedImageOffer(
+    quality?: string | null,
+    resolution?: string | null,
+) {
+    if (!quality || !resolution) return null;
+    return quality === 'low' && resolution === '1K'
+        ? {
+              label: 'Image standard',
+              credits: proposedGenerationCredits.standardImage,
+          }
+        : {
+              label: 'Image haute qualité',
+              credits: proposedGenerationCredits.highQualityImage,
+          };
 }
 
 export const topUps = [
@@ -216,19 +217,19 @@ export const topUps = [
 export const pricingFaq = [
     [
         'Puis-je utiliser Chroniques gratuitement ?',
-        'Oui. Vous pouvez créer un compte gratuit et utiliser les fonctionnalités ouvertes aujourd’hui. Les quotas Bronze affichés sont proposés et ne sont pas appliqués.',
+        'Oui. Les comptes commencent avec le quota IA du palier Bronze. La création manuelle reste gratuite.',
     ],
     [
         'À quoi servent les crédits ?',
-        'Dans le modèle proposé, ils servent aux générations IA, par exemple une quête ou une image. Le coût serait affiché avant chaque génération.',
+        'Les générations IA réservent un montant fixe en crédits applicatifs. Un appel fournisseur échoué libère la réservation.',
     ],
     [
         'Les créations manuelles consomment-elles des crédits ?',
-        'Non. La création manuelle ne consomme aucun crédit dans le modèle proposé.',
+        'Non. La création manuelle ne consomme aucun crédit.',
     ],
     [
         'Quand mes crédits sont-ils renouvelés ?',
-        'Le renouvellement serait effectué à chaque période d’abonnement. Le calendrier de facturation reste à confirmer.',
+        'Le quota se renouvelle le premier jour du mois à minuit UTC. Le solde restant ne se reporte pas.',
     ],
     [
         'Que deviennent mes crédits achetés ?',
@@ -236,7 +237,7 @@ export const pricingFaq = [
     ],
     [
         'Puis-je changer d’abonnement ?',
-        'Le changement de formule sera à définir avec la mise en place de la facturation. Aucun abonnement payant ne peut être souscrit actuellement.',
+        'Un administrateur peut changer le palier d’un compte. Aucun abonnement payant ne peut être souscrit actuellement.',
     ],
     [
         'Puis-je annuler mon abonnement ?',

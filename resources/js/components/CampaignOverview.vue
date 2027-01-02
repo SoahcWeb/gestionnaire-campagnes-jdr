@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiProvenance from '@/components/AiProvenance.vue';
 import { Link, router } from '@inertiajs/vue3';
 import {
     ChevronRight,
@@ -49,6 +50,8 @@ const props = defineProps<{
         description: string | null;
         game_type?: string | null;
         image_url: string;
+        ai_generated?: boolean;
+        ai_image_generated?: boolean;
         places: {
             id: number;
             name: string;
@@ -279,6 +282,10 @@ function deleteCampaign() {
                         aria-hidden="true"
                     />
                     <h1>{{ campaign.name }}</h1>
+                    <AiProvenance
+                        :text="campaign.ai_generated"
+                        :image="campaign.ai_image_generated"
+                    />
                 </div>
                 <div class="chronicles-ornament my-2" aria-hidden="true">✦</div>
                 <CampaignDetails

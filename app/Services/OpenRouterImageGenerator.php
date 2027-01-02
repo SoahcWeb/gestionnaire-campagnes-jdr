@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use finfo;
-use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
@@ -15,9 +15,12 @@ class OpenRouterImageGenerator
 {
     private const MAX_BYTES = 10 * 1024 * 1024;
 
+    public function __construct(private OpenRouterCall $calls) {}
+
     /** @return array{bytes: string, mime: string} */
-    public function generate(string $prompt, string $aspectRatio): array
+    public function generate(string $prompt, string $aspectRatio, string $kind, ?int $campaignId): array
     {
+        AiDemo::guard();
         $key = config('services.openrouter.key');
         $model = config('services.openrouter.image_model');
         abort_unless(is_string($key) && trim($key) !== '', 503, 'La clé OpenRouter n’est pas configurée.');
@@ -28,38 +31,46 @@ class OpenRouterImageGenerator
         abort_unless($lock->get(), 429, 'Une génération est déjà en cours. Réessayez après sa fin.');
         try {
             abort_if(RateLimiter::tooManyAttempts('openrouter-images-daily', 6), 429, 'La limite quotidienne de générations d’images est atteinte.');
-            RateLimiter::hit('openrouter-images-daily', 86400);
 
-            return $this->request(trim($key), trim($model), $prompt, $aspectRatio);
+            return $this->request(trim($key), trim($model), $prompt, $aspectRatio, $kind, $campaignId);
         } finally {
             $lock->release();
         }
     }
 
     /** @return array{bytes: string, mime: string} */
-    private function request(string $key, string $model, string $prompt, string $aspectRatio): array
+    private function request(string $key, string $model, string $prompt, string $aspectRatio, string $kind, ?int $campaignId): array
     {
-        try {
-            $response = Http::baseUrl(Config::string('services.openrouter.base_url'))
-                ->withToken($key)->acceptJson()->withoutRedirecting()->connectTimeout(5)->timeout(75)
-                ->post('/images', [
-                    'model' => $model,
-                    'prompt' => $prompt,
-                    'n' => 1,
-                    'quality' => Config::string('services.openrouter.image_quality'),
-                    'resolution' => Config::string('services.openrouter.image_resolution'),
-                    'aspect_ratio' => $aspectRatio,
-                    'response_format' => 'b64_json',
-                ]);
-        } catch (ConnectionException) {
-            abort(504, 'Impossible de joindre OpenRouter. Réessayez dans quelques instants.');
-        }
+        $quality = Config::string('services.openrouter.image_quality');
+        $resolution = Config::string('services.openrouter.image_resolution');
 
-        $cost = $response->json('usage.cost');
-        if (is_numeric($cost) && (float) $cost >= 0) {
-            Log::info('Coût d’une génération d’image OpenRouter', ['cost' => (float) $cost]);
-        }
+        return $this->calls->run(
+            "image_$kind",
+            $campaignId,
+            $model,
+            $quality === 'low' && $resolution === '1K' ? 'standardImage' : 'highQualityImage',
+            function () use ($key, $model, $prompt, $aspectRatio, $quality, $resolution) {
+                RateLimiter::hit('openrouter-images-daily', 86400);
 
+                return Http::baseUrl(Config::string('services.openrouter.base_url'))
+                    ->withToken($key)->acceptJson()->withoutRedirecting()->connectTimeout(5)->timeout(75)
+                    ->post('/images', [
+                        'model' => $model,
+                        'prompt' => $prompt,
+                        'n' => 1,
+                        'quality' => $quality,
+                        'resolution' => $resolution,
+                        'aspect_ratio' => $aspectRatio,
+                        'response_format' => 'b64_json',
+                    ]);
+            },
+            fn (Response $response) => $this->decode($response, $key, $prompt),
+        );
+    }
+
+    /** @return array{bytes: string, mime: string} */
+    private function decode(Response $response, string $key, string $prompt): array
+    {
         $error = $response->json('error');
         if (! $response->successful() || $error !== null) {
             $code = filter_var(data_get($error, 'code'), FILTER_VALIDATE_INT);

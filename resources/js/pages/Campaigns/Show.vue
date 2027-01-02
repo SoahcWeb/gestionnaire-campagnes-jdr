@@ -66,9 +66,13 @@ const props = defineProps<{
         map_mode?: CampaignSettings['map_mode'] | null;
         map_url?: string | null;
         image_url: string;
+        ai_generated?: boolean;
+        ai_image_generated?: boolean;
         characters: { id: number; name: string; description?: string | null }[];
         status?: string | null;
         quests: {
+            ai_generated?: boolean;
+            ai_image_generated?: boolean;
             id: number;
             title: string;
             summary: string | null;

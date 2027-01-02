@@ -50,8 +50,8 @@ import { dashboard, home, register } from '@/routes';
             >
                 <h2 id="pricing-credits">Comment fonctionnent les crédits ?</h2>
                 <p>
-                    Ces coûts et règles sont des propositions à configurer et à
-                    valider selon les coûts réels du fournisseur IA.
+                    Les crédits sont une unité d’usage de Chroniques. Le
+                    fournisseur IA facture séparément ses appels en dollars.
                 </p>
                 <div class="pricing-credit-layout">
                     <ul>
@@ -60,19 +60,20 @@ import { dashboard, home, register } from '@/routes';
                             manuelle ne consomme aucun crédit.
                         </li>
                         <li>
-                            Les crédits mensuels seraient renouvelés à chaque
-                            période d’abonnement.
+                            Le quota se renouvelle au premier jour du mois UTC.
+                            Le solde restant ne se reporte pas.
                         </li>
                         <li>
-                            Les crédits achetés en recharge resteraient
-                            disponibles. Les crédits mensuels seraient consommés
-                            en premier.
+                            Une génération réserve ses crédits avant l’appel. Un
+                            appel fournisseur échoué libère ces crédits.
                         </li>
-                        <li>Le coût serait affiché avant chaque génération.</li>
+                        <li>
+                            Les paliers sont attribués par l’administration.
+                        </li>
                     </ul>
                     <table class="pricing-table pricing-costs">
                         <caption>
-                            Coûts proposés par génération
+                            Crédits par génération
                         </caption>
                         <thead>
                             <tr>

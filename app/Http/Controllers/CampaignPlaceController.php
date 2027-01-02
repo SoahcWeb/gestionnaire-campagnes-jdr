@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\CampaignPlace;
 use App\Rules\CampaignContentRules;
+use App\Services\AiProvenance;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -98,6 +99,12 @@ class CampaignPlaceController extends Controller
         $file = $data['image_file'] ?? null;
         $remove = $request->boolean('remove_image');
         unset($data['image_file'], $data['remove_image']);
+        if (AiProvenance::verifies($request, "place:$campaign->id")) {
+            $data['ai_generated'] = true;
+        }
+        if ($file !== null || $remove) {
+            $data['ai_image_generated'] = AiProvenance::isGeneratedImage($request, "place:$campaign->id", $file);
+        }
 
         $newPath = $file instanceof UploadedFile ? $file->store('place-images', 'local') : null;
         if ($newPath === false) {

@@ -81,7 +81,7 @@ const visibleMethods = computed(() =>
                         }}
                         crédits</strong
                     >
-                    proposés par génération
+                    par génération réussie
                 </p>
             </div>
             <Button

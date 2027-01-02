@@ -10,6 +10,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 
+defineProps<{
+    ownedCampaigns: {
+        id: number;
+        name: string;
+        members: { id: number; name: string }[];
+    }[];
+}>();
+
 defineOptions({
     layout: {
         breadcrumbs: [
@@ -78,5 +86,5 @@ const user = computed(() => page.props.auth.user);
         </Form>
     </section>
 
-    <DeleteUser class="settings-panel" />
+    <DeleteUser class="settings-panel" :campaigns="ownedCampaigns" />
 </template>

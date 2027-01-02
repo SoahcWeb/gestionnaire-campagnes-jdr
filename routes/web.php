@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdministrationController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CampaignContentController;
 use App\Http\Controllers\CampaignController;
@@ -13,6 +14,11 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'Welcome')->name('home');
 Route::inertia('/mentions-legales', 'Legal')->name('legal');
 Route::inertia('/pricing', 'Pricing')->name('pricing');
+Route::middleware(['auth', 'can:access-administration'])->prefix('admin')->name('administration.')->group(function () {
+    Route::get('/', AdministrationController::class)->name('index');
+    Route::patch('/users/{user}/ai-plan', [AdministrationController::class, 'updatePlan'])->name('users.ai-plan');
+    Route::put('/ai-demo', [AdministrationController::class, 'updateDemo'])->name('ai-demo');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [CampaignController::class, 'index'])->name('dashboard');

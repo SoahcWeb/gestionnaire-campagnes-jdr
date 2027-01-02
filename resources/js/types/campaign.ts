@@ -18,6 +18,8 @@ export type CampaignSettings = {
 };
 
 export type CampaignQuestPreview = {
+    ai_generated?: boolean;
+    ai_image_generated?: boolean;
     id: number;
     title: string;
     status: 'proposed' | 'saved';

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\Quest;
 use App\Rules\CampaignContentRules;
+use App\Services\AiProvenance;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -86,6 +87,12 @@ class CampaignContentController extends Controller
             ? $file->store('quest-images', 'local')
             : null;
         unset($data['image_file']);
+        if (! $imageOnly && AiProvenance::verifies($request, "quest:$campaign->id")) {
+            $data['ai_generated'] = true;
+        }
+        if ($newPath || ($mode !== null && $mode !== 'upload')) {
+            $data['ai_image_generated'] = $newPath && AiProvenance::isGeneratedImage($request, "quest:$campaign->id", $file);
+        }
 
         if ($newPath === false) {
             throw ValidationException::withMessages([

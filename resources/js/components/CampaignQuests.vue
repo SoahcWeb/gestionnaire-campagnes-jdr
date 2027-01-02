@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiProvenance from '@/components/AiProvenance.vue';
 import { Form, Link } from '@inertiajs/vue3';
 import {
     BookOpen,
@@ -62,7 +63,7 @@ type QuestProposal = Pick<Quest, 'title' | 'summary' | 'details'>;
 
 const creationMode = ref<'choice' | 'manual' | 'ai'>('choice');
 const saving = ref(false);
-const { proposal, revision, busy, error, generate, clear } =
+const { proposal, aiProof, revision, busy, error, generate, clear } =
     useCampaignGeneration<QuestProposal>();
 
 function cancelGeneration(mode: 'choice' | 'manual' = 'manual') {
@@ -236,6 +237,10 @@ const forms = computed(() => [
         wide
     >
         <h1>{{ selectedQuest.title }}</h1>
+        <AiProvenance
+            :text="selectedQuest.ai_generated"
+            :image="selectedQuest.ai_image_generated"
+        />
         <div class="chronicles-ornament my-2" aria-hidden="true">✦</div>
         <div>
             <span
@@ -461,9 +466,18 @@ const forms = computed(() => [
                 :error="error"
                 :has-proposal="!!proposal"
                 @generate="generate(generateUrl, $event)"
+                @manual="selectCreationMode('manual')"
             />
             <Button
-                v-if="creationMode === 'ai' && !proposal"
+                v-if="creationMode === 'manual' && error"
+                type="button"
+                variant="outline"
+                @click="selectCreationMode('ai')"
+            >
+                Revenir à la demande IA
+            </Button>
+            <Button
+                v-if="creationMode === 'ai' && !proposal && !error"
                 type="button"
                 variant="outline"
                 class="justify-self-start"
@@ -495,6 +509,12 @@ const forms = computed(() => [
             v-slot="{ errors, processing }"
         >
             <input v-if="draft" type="hidden" name="_method" value="PUT" />
+            <input
+                v-if="!draft && proposal && aiProof"
+                name="ai_proof"
+                type="hidden"
+                :value="aiProof"
+            />
             <div class="grid gap-2">
                 <Label :for="'quest-title-' + (draft?.id ?? 'new')"
                     >Titre</Label

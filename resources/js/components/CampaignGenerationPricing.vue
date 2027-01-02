@@ -18,7 +18,10 @@ const props = withDefaults(
 );
 const textCredits = computed(() => proposedGenerationCredits[props.kind]);
 const imageOffer = computed(() =>
-    proposedImageOffer(props.pricing.image?.quality),
+    proposedImageOffer(
+        props.pricing.image?.quality,
+        props.pricing.image?.resolution,
+    ),
 );
 </script>
 
@@ -54,7 +57,7 @@ const imageOffer = computed(() =>
                     }}
                 </dt>
                 <dd>
-                    <span class="place-pricing-caption">Tarif proposé</span>
+                    <span class="place-pricing-caption">Barème de crédits</span>
                     <strong class="place-pricing-badge">
                         {{ textCredits }} crédits
                     </strong>
@@ -80,7 +83,7 @@ const imageOffer = computed(() =>
                 </dt>
                 <dd>
                     <span class="place-pricing-caption"
-                        >{{ imageOffer.label }} · Tarif proposé</span
+                        >{{ imageOffer.label }} · Barème de crédits</span
                     >
                     <strong class="place-pricing-badge"
                         >{{ imageOffer.credits }} crédits</strong
@@ -97,7 +100,7 @@ const imageOffer = computed(() =>
             <thead>
                 <tr>
                     <th scope="col">Action</th>
-                    <th scope="col">Crédits proposés</th>
+                    <th scope="col">Crédits par appel</th>
                 </tr>
             </thead>
             <tbody>
@@ -116,7 +119,8 @@ const imageOffer = computed(() =>
             </tbody>
         </table>
         <p v-if="kind === 'quest'" class="place-pricing-notice">
-            Ces tarifs sont proposés. Aucun crédit n’est déduit actuellement.
+            Les crédits applicatifs sont distincts du coût facturé par le
+            fournisseur.
         </p>
 
         <component
@@ -143,9 +147,9 @@ const imageOffer = computed(() =>
                 </div>
             </dl>
             <p>
-                Ces quotas mensuels sont proposés pour les futures formules. Les
-                abonnements payants et les achats de crédits sont inactifs.
-                Aucun crédit n’est déduit actuellement.
+                Le quota se renouvelle au début du mois UTC. Un administrateur
+                attribue les paliers. Les paiements et les recharges sont
+                inactifs.
             </p>
         </component>
     </aside>

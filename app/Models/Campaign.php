@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Storage;
 /**
  * @property int $id
  * @property int|null $created_by
+ * @property bool $ai_generated
+ * @property bool $ai_image_generated
  * @property string $name
  * @property string|null $context
  * @property string|null $description
@@ -25,10 +27,10 @@ use Illuminate\Support\Facades\Storage;
  * @property-read Carbon|null $next_session_at
  * @property-read int|null $players_count
  */
-#[Fillable(['created_by', 'name', 'context', 'description', 'game_type', 'frame', 'settings', 'map_path'])]
+#[Fillable(['created_by', 'name', 'context', 'description', 'game_type', 'frame', 'settings', 'map_path', 'ai_generated', 'ai_image_generated'])]
 class Campaign extends Model
 {
-    protected $casts = ['settings' => 'array'];
+    protected $casts = ['settings' => 'array', 'ai_generated' => 'boolean', 'ai_image_generated' => 'boolean'];
 
     public const FRAMES = ['royal', 'forest', 'mountain', 'nautical'];
 
@@ -168,5 +170,15 @@ class Campaign extends Model
     public function gameSessions(): HasMany
     {
         return $this->hasMany(GameSession::class);
+    }
+
+    /** @return list<string> */
+    public function mediaPaths(): array
+    {
+        return array_values(array_filter([
+            $this->map_path,
+            ...$this->quests()->whereNotNull('image_path')->pluck('image_path')->all(),
+            ...$this->places()->whereNotNull('image_path')->pluck('image_path')->all(),
+        ]));
     }
 }

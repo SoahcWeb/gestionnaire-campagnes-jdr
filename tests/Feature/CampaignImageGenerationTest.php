@@ -87,6 +87,7 @@ class CampaignImageGenerationTest extends TestCase
             'map_file' => $this->file(),
         ])->assertRedirect();
         $newCampaign = Campaign::where('name', 'Les Brumes')->sole();
+        $this->assertTrue($newCampaign->ai_image_generated);
         Storage::disk('local')->assertExists((string) $newCampaign->map_path);
         $this->get(route('campaigns.map', $newCampaign))->assertOk()->assertStreamedContent($this->png());
 
@@ -101,6 +102,7 @@ class CampaignImageGenerationTest extends TestCase
             'title' => 'La Traversée', 'image_settings' => ['mode' => 'upload'], 'image_file' => $this->file(),
         ])->assertRedirect();
         $quest = $campaign->quests()->where('title', 'La Traversée')->sole();
+        $this->assertTrue($quest->ai_image_generated);
         $this->get(route('campaigns.quests.image', [$campaign, $quest]))->assertOk()->assertStreamedContent($this->png());
         $this->actingAs($player)->get(route('campaigns.quests.image', [$campaign, $quest]))->assertForbidden();
     }

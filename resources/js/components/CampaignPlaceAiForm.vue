@@ -11,7 +11,7 @@ defineProps<{
     hasProposal: boolean;
 }>();
 
-defineEmits<{ generate: [input: GenerationRequest] }>();
+defineEmits<{ generate: [input: GenerationRequest]; manual: [] }>();
 </script>
 
 <template>
@@ -41,6 +41,7 @@ defineEmits<{ generate: [input: GenerationRequest] }>();
             :error="error"
             :has-proposal="hasProposal"
             @generate="$emit('generate', $event)"
+            @manual="$emit('manual')"
         />
     </section>
 </template>

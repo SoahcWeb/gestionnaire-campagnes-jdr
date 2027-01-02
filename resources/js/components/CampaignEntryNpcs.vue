@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiProvenance from '@/components/AiProvenance.vue';
 import { router, usePage } from '@inertiajs/vue3';
 import { Minus, Plus, Sparkles } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
@@ -21,6 +22,8 @@ type EntryNpcs = {
     fields: Record<string, string>;
     linked: (Candidate & {
         id: number;
+        ai_generated?: boolean;
+        ai_sheet_generated?: boolean;
         hasGameSheet?: boolean;
         detachUrl?: string;
         gameSheetUrl?: string;
@@ -89,7 +92,7 @@ const countValid = computed(
         count.value <= (manage.value?.max ?? 1),
 );
 
-const { proposal, revision, busy, error, generate, clear } =
+const { proposal, aiProof, revision, busy, error, generate, clear } =
     useCampaignGeneration<
         { npcs: Candidate[] },
         {
@@ -160,9 +163,9 @@ function mutate(
     method: 'post' | 'put' | 'delete',
     url: string,
     payload:
-        | { npcs: Candidate[] }
+        | { npcs: Candidate[]; ai_proof?: string }
         | { character_id: number }
-        | { game_sheet: NpcGameSheet }
+        | { game_sheet: NpcGameSheet; ai_proof?: string }
         | Record<string, never>,
     success: () => void,
 ) {
@@ -199,10 +202,15 @@ function saveSelected() {
                 : undefined,
         }),
     );
-    mutate('post', manage.value.storeUrl, { npcs }, () => {
-        close();
-        status.value = 'Les PNJ sélectionnés sont associés à cette fiche.';
-    });
+    mutate(
+        'post',
+        manage.value.storeUrl,
+        { npcs, ai_proof: manual.value ? undefined : aiProof.value },
+        () => {
+            close();
+            status.value = 'Les PNJ sélectionnés sont associés à cette fiche.';
+        },
+    );
 }
 
 function editSheet(npc: EntryNpcs['linked'][number]) {
@@ -230,10 +238,15 @@ function cancelSheet() {
 function saveSheet(url: string) {
     if (!editedSheet.value || sheetBusy.value) return;
 
-    mutate('put', url, { game_sheet: editedSheet.value }, () => {
-        cancelSheet();
-        status.value = 'La fiche de jeu du PNJ a été mise à jour.';
-    });
+    mutate(
+        'put',
+        url,
+        { game_sheet: editedSheet.value, ai_proof: sheetRequest.aiProof.value },
+        () => {
+            cancelSheet();
+            status.value = 'La fiche de jeu du PNJ a été mise à jour.';
+        },
+    );
 }
 
 function primaryStats(sheet: NpcGameSheet) {
@@ -350,6 +363,10 @@ function detach(url: string) {
                 </span>
             </summary>
             <div class="mt-2 grid gap-2">
+                <AiProvenance
+                    :text="npc.ai_generated"
+                    :sheet="npc.ai_sheet_generated"
+                />
                 <p v-if="npc.description" class="whitespace-pre-wrap">
                     {{ npc.description }}
                 </p>
@@ -717,14 +734,15 @@ function detach(url: string) {
                         />
                     </label>
                     <p v-if="countValid">
-                        Coût proposé :
+                        Crédits par génération :
                         <strong
                             >{{
                                 Number(count) *
                                 proposedGenerationCredits.character
                             }}
                             crédits</strong
-                        >. Aucun crédit déduit. Texte uniquement.
+                        >
+                        par appel réussi. Texte uniquement.
                     </p>
                     <p v-if="error" role="alert" class="text-destructive">
                         {{ error }}

@@ -27,7 +27,10 @@ const imageOffer = computed(() => {
             : props.kind === 'quest'
               ? page.props.questGenerationPricing
               : null;
-    return proposedImageOffer(pricing?.image?.quality);
+    return proposedImageOffer(
+        pricing?.image?.quality,
+        pricing?.image?.resolution,
+    );
 });
 const emit = defineEmits<{ use: [file: File] }>();
 const panel = ref<HTMLElement>();
@@ -180,16 +183,15 @@ defineExpose({ open, select, close });
                 />
             </label>
             <p v-if="imageOffer" class="text-sm">
-                {{ imageOffer.label }} · Tarif proposé par génération ou
-                régénération :
-                <strong>{{ imageOffer.credits }} crédits</strong>. Aucun crédit
-                n’est déduit actuellement.
+                {{ imageOffer.label }} · Crédits par génération ou régénération
+                : <strong>{{ imageOffer.credits }} crédits</strong> par appel
+                réussi.
             </p>
             <p
                 v-if="imageOffer && kind === 'quest' && withGeneratedText"
                 class="text-sm"
             >
-                Total proposé pour la quête et cette illustration :
+                Total pour la quête et cette illustration :
                 <strong
                     >{{
                         proposedGenerationCredits.quest + imageOffer.credits
@@ -198,7 +200,7 @@ defineExpose({ open, select, close });
                 >.
             </p>
             <p v-if="error" role="alert" class="text-sm text-destructive">
-                {{ error }}
+                {{ error }} Vous pouvez poursuivre sans illustration générée.
             </p>
             <p v-if="busy" role="status">Génération de l’image en cours…</p>
             <img
@@ -214,7 +216,11 @@ defineExpose({ open, select, close });
                     :disabled="busy || disabled"
                     @click="requestImage"
                     >{{
-                        preview ? 'Régénérer' : 'Lancer la génération'
+                        error
+                            ? 'Réessayer'
+                            : preview
+                              ? 'Régénérer'
+                              : 'Lancer la génération'
                     }}</Button
                 >
                 <Button

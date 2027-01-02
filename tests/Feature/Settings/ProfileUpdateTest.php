@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Enums\CampaignRole;
+use App\Models\Campaign;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileUpdateTest extends TestCase
@@ -138,5 +141,57 @@ class ProfileUpdateTest extends TestCase
             ->assertRedirect(route('profile.edit'));
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_account_deletion_transfers_shared_campaigns_and_only_deletes_confirmed_solo_campaigns(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $invitee = User::factory()->create();
+        $solo = Campaign::create(['name' => 'Solo', 'created_by' => $owner->id, 'map_path' => 'solo.png']);
+        $shared = Campaign::create(['name' => 'Partagée', 'created_by' => $owner->id, 'map_path' => 'shared.png']);
+        foreach ([$solo, $shared] as $campaign) {
+            $campaign->members()->attach($owner, ['role' => CampaignRole::GameMaster->value]);
+            $session = $campaign->gameSessions()->create(['played_at' => now()]);
+            $place = $campaign->places()->create(['name' => 'Lieu', 'image_path' => "{$campaign->id}.png"]);
+            Storage::disk('local')->put("{$campaign->id}.png", 'image');
+            $campaign->notes()->create(['public_text' => 'Note', 'game_session_id' => $session->id, 'campaign_place_id' => $place->id]);
+            Storage::disk('local')->put($campaign->map_path, 'image');
+        }
+        $shared->members()->attach($member, ['role' => CampaignRole::Player->value]);
+        $shared->members()->attach($invitee, ['role' => CampaignRole::Player->value, 'pending' => true]);
+
+        $this->actingAs($owner)->delete(route('profile.destroy'), [
+            'password' => 'password',
+            'campaign_actions' => [$solo->id => 0, $shared->id => $member->id],
+        ])->assertSessionHasErrors('confirm_campaign_deletion');
+
+        $this->delete(route('profile.destroy'), [
+            'password' => 'password',
+            'campaign_actions' => [$solo->id => 0, $shared->id => $invitee->id],
+            'confirm_campaign_deletion' => '1',
+        ])->assertSessionHasErrors('campaign_actions');
+        $this->assertNotNull($solo->fresh());
+        Storage::disk('local')->assertExists('solo.png');
+
+        $this->delete(route('profile.destroy'), [
+            'password' => 'password',
+            'campaign_actions' => [$solo->id => 0, $shared->id => $member->id],
+            'confirm_campaign_deletion' => '1',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('home'));
+
+        $this->assertNull($owner->fresh());
+        $this->assertNull($solo->fresh());
+        $this->assertSame($member->id, $shared->fresh()->created_by);
+        $this->assertTrue($shared->gameMasters()->whereKey($member->id)->exists());
+        $this->assertDatabaseMissing('campaign_user', ['user_id' => $owner->id]);
+        $this->assertDatabaseHas('campaign_user', ['user_id' => $invitee->id, 'campaign_id' => $shared->id, 'pending' => true]);
+        $this->assertDatabaseMissing('game_sessions', ['campaign_id' => $solo->id]);
+        $this->assertDatabaseMissing('campaign_notes', ['campaign_id' => $solo->id]);
+        $this->assertSame(1, $shared->gameSessions()->count());
+        $this->assertSame(1, $shared->notes()->count());
+        Storage::disk('local')->assertMissing(['solo.png', "{$solo->id}.png"]);
+        Storage::disk('local')->assertExists(['shared.png', "{$shared->id}.png"]);
     }
 }
