@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatAiCost, formatAiPrice } from '@/lib/aiCost';
+
 type PlanEstimate = {
     plan: string;
     quota: number;
@@ -31,25 +33,21 @@ defineProps<{
     planNames: Record<string, string>;
 }>();
 
-const decimals = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 12 });
+const percentage = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 1 });
 function display(value: string | number | null, unit: string) {
-    return value === null
-        ? 'Indisponible'
-        : `${decimals.format(Number(value))} ${unit}`;
+    if (value === null) return 'Indisponible';
+    return unit === '%'
+        ? `${percentage.format(Number(value))} %`
+        : formatAiCost(value, unit);
 }
 </script>
 
 <template>
-    <section
-        class="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
-        aria-labelledby="economics-heading"
-    >
-        <h2 id="economics-heading" class="text-xl font-semibold">
-            Coûts observés et marge estimée
-        </h2>
+    <section class="admin-panel" aria-labelledby="economics-heading">
+        <h2 id="economics-heading">Coûts observés et marge estimée</h2>
         <p>Du {{ from }} au {{ to }} UTC · {{ model ?? 'Tous les modèles' }}</p>
         <div
-            class="overflow-x-auto"
+            class="admin-table"
             role="region"
             aria-label="Coûts observés par génération"
             tabindex="0"
@@ -104,7 +102,7 @@ function display(value: string | number | null, unit: string) {
             {{ display(report.usd_to_eur, 'EUR') }}.
         </p>
         <div
-            class="overflow-x-auto"
+            class="admin-table"
             role="region"
             aria-label="Projection par formule"
             tabindex="0"
@@ -127,7 +125,7 @@ function display(value: string | number | null, unit: string) {
                     >
                         <td>{{ planNames[plan.plan] ?? plan.plan }}</td>
                         <td>{{ plan.quota }}</td>
-                        <td>{{ display(plan.price_eur, 'EUR') }}</td>
+                        <td>{{ formatAiPrice(plan.price_eur) }}</td>
                         <td>
                             {{ display(plan.cost_usd, 'USD')
                             }}<span

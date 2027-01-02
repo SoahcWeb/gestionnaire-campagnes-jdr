@@ -25,6 +25,8 @@ class AdministrationController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), ['after_or_equal:from'])],
             'model' => ['nullable', 'string', 'max:160'],
+            'tab' => ['nullable', Rule::in(['usage', 'pricing', 'accounts', 'simulations'])],
+            'account_search' => ['nullable', 'string', 'max:120'],
         ]);
         $end = Carbon::parse($filters['to'] ?? today('UTC'), 'UTC')->startOfDay();
         $start = Carbon::parse($filters['from'] ?? $end->copy()->subDays(29), 'UTC')->startOfDay();
@@ -44,6 +46,8 @@ class AdministrationController extends Controller
         ';
         $month = AiCredits::month();
         $quotas = Config::array('ai-credits.quotas');
+        $accountSearch = trim($filters['account_search'] ?? '');
+        $accountPattern = '%'.strtr(mb_strtolower($accountSearch), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
         return Inertia::render('Administration/Index', [
             'usersCount' => User::query()->count(),
@@ -54,6 +58,8 @@ class AdministrationController extends Controller
             ] : null,
             'economics' => $economics->report($calls),
             'filters' => ['from' => $start->toDateString(), 'to' => $end->toDateString(), 'model' => $model],
+            'tab' => $filters['tab'] ?? 'usage',
+            'accountSearch' => $accountSearch,
             'models' => AiCall::query()->select('model')->distinct()->orderBy('model')->pluck('model'),
             'totals' => (clone $calls)->selectRaw($aggregates)->first(),
             'byDay' => (clone $calls)->selectRaw('date(started_at) as day, '.$aggregates)
@@ -74,6 +80,10 @@ class AdministrationController extends Controller
                     ->on('users.id', '=', 'ai_credit_months.user_id')->where('ai_credit_months.month', $month))
                 ->select('users.id', 'users.name', 'users.email', 'users.ai_plan')
                 ->selectRaw('coalesce(ai_credit_months.used, 0) as used')
+                ->when($accountSearch !== '', fn ($query) => $query->whereRaw(
+                    "(lower(users.name) like ? escape '!' or lower(users.email) like ? escape '!')",
+                    [$accountPattern, $accountPattern],
+                ))
                 ->orderBy('users.name')->orderBy('users.id')
                 ->paginate(15, pageName: 'credit_users')->withQueryString(),
             'planChanges' => DB::table('ai_plan_changes')

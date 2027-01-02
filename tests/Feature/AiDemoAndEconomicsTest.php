@@ -83,7 +83,7 @@ class AiDemoAndEconomicsTest extends TestCase
     public function test_economics_projects_full_quota_only_from_measured_real_costs_and_configured_conversion(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
-        config(['ai-operations.usd_to_eur' => 0.8]);
+        config(['ai-operations.usd_to_eur' => '0.8']);
         foreach ([0.01, 0.02, 0.03] as $cost) {
             $this->record($admin, $cost);
         }
@@ -100,6 +100,8 @@ class AiDemoAndEconomicsTest extends TestCase
             ->where('economics.plans.1.cost_usd', fn ($value) => abs((float) $value - 6) < 1E-9)
             ->where('economics.plans.1.cost_eur', fn ($value) => abs((float) $value - 4.8) < 1E-9)
             ->where('economics.plans.1.margin_eur', fn ($value) => abs((float) $value - 2.19) < 1E-9)
+            ->where('economics.plans.2.cost_eur', fn ($value) => abs((float) $value - 14.4) < 1E-9)
+            ->where('economics.plans.2.margin_eur', fn ($value) => abs((float) $value - 0.59) < 1E-9)
             ->where('economics.plans.0.margin_eur', null));
 
         config(['ai-operations.usd_to_eur' => null]);
@@ -114,6 +116,30 @@ class AiDemoAndEconomicsTest extends TestCase
             ->where('economics.by_kind.0.average_usd', null)
             ->where('economics.unknown_costs', 1)
             ->where('economics.plans.1.cost_usd', null));
+    }
+
+    public function test_admin_account_search_filters_by_name_and_email_and_keeps_pagination(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $account = User::factory()->create(['name' => 'Camille Chroniques', 'email' => 'camille@example.test']);
+        User::factory()->count(16)->create(['name' => 'Atelier Aventure']);
+        $url = fn (string $search) => route('administration.index', ['tab' => 'accounts', 'account_search' => $search]);
+
+        $this->actingAs($admin)->get($url('CAMILLE'))->assertInertia(fn (Assert $page) => $page
+            ->where('tab', 'accounts')
+            ->where('accountSearch', 'CAMILLE')
+            ->has('creditUsers.data', 1)
+            ->where('creditUsers.data.0.id', $account->id));
+        $this->get($url('@example.test'))->assertInertia(fn (Assert $page) => $page
+            ->has('creditUsers.data', 1)
+            ->where('creditUsers.data.0.id', $account->id));
+        $this->get($url('Atelier'))->assertInertia(fn (Assert $page) => $page
+            ->has('creditUsers.data', 15)
+            ->where('creditUsers.next_page_url', fn (string $next) => str_contains($next, 'account_search=Atelier')
+                && str_contains($next, 'tab=accounts')
+                && str_contains($next, 'credit_users=2')));
+        $this->get($url('%'))->assertInertia(fn (Assert $page) => $page->has('creditUsers.data', 0));
+        $this->actingAs($account)->get($url('Camille'))->assertForbidden();
     }
 
     public function test_reconciliation_releases_unsent_reservations_and_requires_explicit_review_after_dispatch(): void
