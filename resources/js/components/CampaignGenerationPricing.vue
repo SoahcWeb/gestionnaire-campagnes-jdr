@@ -18,7 +18,10 @@ const props = withDefaults(
 );
 const textCredits = computed(() => proposedGenerationCredits[props.kind]);
 const imageOffer = computed(() =>
-    proposedImageOffer(props.pricing.image?.quality),
+    proposedImageOffer(
+        props.pricing.image?.quality,
+        props.pricing.image?.resolution,
+    ),
 );
 </script>
 
@@ -116,7 +119,8 @@ const imageOffer = computed(() =>
             </tbody>
         </table>
         <p v-if="kind === 'quest'" class="place-pricing-notice">
-            Ces tarifs sont proposés. Aucun crédit n’est déduit actuellement.
+            Les crédits applicatifs sont distincts du coût facturé par le
+            fournisseur.
         </p>
 
         <component
@@ -143,9 +147,9 @@ const imageOffer = computed(() =>
                 </div>
             </dl>
             <p>
-                Ces quotas mensuels sont proposés pour les futures formules. Les
-                abonnements payants et les achats de crédits sont inactifs.
-                Aucun crédit n’est déduit actuellement.
+                Le quota se renouvelle au début du mois UTC. Un administrateur
+                attribue les paliers. Les paiements et les recharges sont
+                inactifs.
             </p>
         </component>
     </aside>

@@ -27,7 +27,10 @@ const imageOffer = computed(() => {
             : props.kind === 'quest'
               ? page.props.questGenerationPricing
               : null;
-    return proposedImageOffer(pricing?.image?.quality);
+    return proposedImageOffer(
+        pricing?.image?.quality,
+        pricing?.image?.resolution,
+    );
 });
 const emit = defineEmits<{ use: [file: File] }>();
 const panel = ref<HTMLElement>();
@@ -182,8 +185,8 @@ defineExpose({ open, select, close });
             <p v-if="imageOffer" class="text-sm">
                 {{ imageOffer.label }} · Tarif proposé par génération ou
                 régénération :
-                <strong>{{ imageOffer.credits }} crédits</strong>. Aucun crédit
-                n’est déduit actuellement.
+                <strong>{{ imageOffer.credits }} crédits</strong> par appel
+                réussi.
             </p>
             <p
                 v-if="imageOffer && kind === 'quest' && withGeneratedText"

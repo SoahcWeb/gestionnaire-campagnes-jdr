@@ -1,0 +1,12 @@
+{
+    "quotas": { "bronze": 100, "argent": 600, "or": 1800 },
+    "rates": {
+        "manual": 0,
+        "place": 3,
+        "quest": 5,
+        "character": 5,
+        "campaign": 40,
+        "standardImage": 25,
+        "highQualityImage": 60
+    }
+}

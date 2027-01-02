@@ -15,7 +15,7 @@ class CampaignPlace extends Model
 
     public const STATUSES = ['undiscovered', 'discovered', 'visited'];
 
-    protected $fillable = ['name', 'description', 'type', 'status', 'summary', 'details', 'private_details', 'image_path'];
+    protected $fillable = ['name', 'description', 'type', 'status', 'summary', 'details', 'private_details', 'image_path', 'ai_generated', 'ai_image_generated'];
 
-    protected $casts = ['details' => 'array', 'private_details' => 'array'];
+    protected $casts = ['details' => 'array', 'private_details' => 'array', 'ai_generated' => 'boolean', 'ai_image_generated' => 'boolean'];
 }

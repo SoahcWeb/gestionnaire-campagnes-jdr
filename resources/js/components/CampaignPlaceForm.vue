@@ -29,6 +29,7 @@ const props = defineProps<{
     campaignId?: number;
     place?: CampaignPlace;
     initialValues?: PlaceProposal;
+    aiProof?: string;
     generating?: boolean;
     relations: PlaceRelations;
     defaultImage: string;
@@ -146,6 +147,7 @@ function afterSave() {
         v-slot="{ errors, processing }"
     >
         <input v-if="place" type="hidden" name="_method" value="PUT" />
+        <input v-if="aiProof" name="ai_proof" type="hidden" :value="aiProof" />
         <div ref="editor">
             <CampaignPlaceTabs v-model="tab" show-secrets>
                 <TabsContent

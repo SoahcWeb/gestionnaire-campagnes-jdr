@@ -54,22 +54,24 @@ class CampaignNpcTest extends TestCase
         ])->assertUnprocessable();
         Http::assertNothingSent();
 
-        $proposal = $this->postJson(route('campaigns.npcs.generate', $placeRoute), [
+        $response = $this->postJson(route('campaigns.npcs.generate', $placeRoute), [
             'count' => 2, 'role' => 'ally', 'detail' => 'detailed',
-        ])->assertOk()->assertJsonCount(2, 'proposal.npcs')->json('proposal.npcs');
+        ])->assertOk()->assertJsonCount(2, 'proposal.npcs');
+        $proposal = $response->json('proposal.npcs');
         $this->assertDatabaseCount('characters', 0);
         Http::assertSent(function (Request $request): bool {
             $input = json_decode($request['messages'][1]['content'], true, flags: JSON_THROW_ON_ERROR);
 
             return $input['request']['count'] === 2
                 && $input['context']['entry']['description'] === 'Une herse se lève.'
-                && $input['context']['entry']['private_details']['dangers'] === 'Le donjon est piégé.';
+                && ! str_contains($request['messages'][1]['content'], 'Le donjon est piégé.');
         });
 
         $proposal[0]['profile']['motivations'] = 'Protéger les archives.';
-        $this->post(route('campaigns.npcs.store', $placeRoute), ['npcs' => [$proposal[0]]])->assertRedirect();
+        $this->post(route('campaigns.npcs.store', $placeRoute), ['npcs' => [$proposal[0]], 'ai_proof' => $response->json('ai_proof')])->assertRedirect();
         $this->post(route('campaigns.npcs.store', $placeRoute), ['npcs' => [$proposal[0]]])->assertRedirect();
         $npc = $campaign->characters()->sole();
+        $this->assertTrue($npc->ai_generated);
         $this->assertSame([$npc->id], $place->fresh()->details['character_ids']);
         $this->assertSame('Solennelle', $place->fresh()->details['ambience']);
 

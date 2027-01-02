@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Campaign;
+use App\Services\AiProvenance;
 use App\Services\OpenRouterImageGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -95,7 +96,8 @@ class CampaignImageGenerationController extends Controller
             }
         }
 
-        $image = $generator->generate($prompt, $kind === 'place' ? '16:9' : '3:2');
+        $image = $generator->generate($prompt, $kind === 'place' ? '16:9' : '3:2', $kind, $campaign?->id);
+        AiProvenance::rememberImage($request, $campaign === null ? $kind : "$kind:$campaign->id", $image['bytes']);
 
         return response($image['bytes'], 200, [
             'Content-Type' => $image['mime'],

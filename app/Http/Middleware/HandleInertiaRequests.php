@@ -48,6 +48,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
                 'capabilities' => [
+                    'access_administration' => $user !== null && Gate::forUser($user)->allows('access-administration'),
                     'create_campaign' => $user !== null && Gate::forUser($user)->allows('create', Campaign::class),
                 ],
             ],

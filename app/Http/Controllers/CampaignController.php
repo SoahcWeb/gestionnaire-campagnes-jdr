@@ -10,6 +10,7 @@ use App\Models\CampaignPlace;
 use App\Models\Character;
 use App\Models\Quest;
 use App\Models\User;
+use App\Services\AiProvenance;
 use App\Services\NpcGameSheet;
 use App\Services\PlaceGenerationPricing;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -211,7 +212,7 @@ class CampaignController extends Controller
         $defaultQuestImage = Quest::defaultImagePath($theme);
         $mapUrl = $campaign->mapImageUrl();
         $showQuestImages = in_array($section, ['overview', 'quests'], true);
-        $questColumns = ['id', 'title', 'summary', 'status'];
+        $questColumns = ['id', 'title', 'summary', 'status', 'ai_generated', 'ai_image_generated'];
         if ($showQuestImages) {
             array_push($questColumns, 'image_path', 'image_settings');
         }
@@ -234,7 +235,7 @@ class CampaignController extends Controller
         }
         $visibleNotes = $notes->get($noteColumns);
         $visibleNoteIds = $visibleNotes->modelKeys();
-        $placeColumns = ['id', 'name', 'description'];
+        $placeColumns = ['id', 'name', 'description', 'ai_generated', 'ai_image_generated'];
         $showPlaceImages = in_array($section, ['overview', 'places'], true);
         if ($showPlaceImages) {
             $placeColumns[] = 'image_path';
@@ -344,6 +345,8 @@ class CampaignController extends Controller
                 'settings' => $canEdit && $section === 'overview' ? $campaign->settings : null,
                 'map_mode' => $campaign->settings['map_mode'] ?? null,
                 'map_url' => $mapUrl,
+                'ai_generated' => $campaign->ai_generated,
+                'ai_image_generated' => $campaign->ai_image_generated,
                 'image_url' => $mapUrl ?? $campaign->defaultImagePath(),
                 'characters' => $section === 'places' || ($canGenerateQuest && $section === 'quests')
                     ? $campaign->characters()->orderBy('name')->get($canEdit && $section === 'places' && $itemId !== null ? ['id', 'name', 'description'] : ['id', 'name'])
@@ -470,7 +473,7 @@ class CampaignController extends Controller
             ->findOrFail($entry, ['id', 'details']);
         $ids = $target->details['character_ids'] ?? [];
         $route = ['campaign' => $campaign, 'kind' => $kind, 'entry' => $entry];
-        $columns = ['id', 'name', 'description', 'profile'];
+        $columns = ['id', 'name', 'description', 'profile', 'ai_generated', 'ai_sheet_generated'];
         if ($canManage) {
             array_push($columns, 'secrets', 'game_sheet');
         }
@@ -485,6 +488,8 @@ class CampaignController extends Controller
                     'name' => $character->name,
                     'description' => $canManage || $character->profile !== null ? $character->description : null,
                     'profile' => $character->profile,
+                    'ai_generated' => $character->ai_generated,
+                    'ai_sheet_generated' => $canManage && $character->ai_sheet_generated,
                     'hasGameSheet' => (bool) $character->getAttribute('has_game_sheet'),
                     ...($canManage ? [
                         'secrets' => $character->secrets,
@@ -527,16 +532,19 @@ class CampaignController extends Controller
             'image_file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ]);
         $newPath = $data['image_file']->store('campaign-maps', 'local');
+        $aiImage = AiProvenance::isGeneratedImage($request, "campaign:$campaign->id", $data['image_file'])
+            || AiProvenance::isGeneratedImage($request, 'campaign', $data['image_file']);
         if (! $newPath) {
             throw ValidationException::withMessages([
                 'image_file' => 'L’image de campagne n’a pas pu être enregistrée.',
             ]);
         }
 
-        $oldPath = DB::transaction(function () use ($campaign, $newPath): ?string {
+        $oldPath = DB::transaction(function () use ($campaign, $newPath, $aiImage): ?string {
             $saved = Campaign::query()->lockForUpdate()->findOrFail($campaign->id);
             $oldPath = $saved->map_path;
             $saved->map_path = $newPath;
+            $saved->ai_image_generated = $aiImage;
             $saved->save();
 
             return $oldPath;
@@ -555,6 +563,12 @@ class CampaignController extends Controller
         $file = $data['map_file'] ?? null;
         unset($data['map_file']);
         $data['context'] ??= '';
+        if (AiProvenance::verifies($request, 'campaign')) {
+            $data['ai_generated'] = true;
+        }
+        if ($file !== null) {
+            $data['ai_image_generated'] = AiProvenance::isGeneratedImage($request, 'campaign', $file);
+        }
 
         $newPath = $file?->store('campaign-maps', 'local');
         if ($file && ! $newPath) {
@@ -585,6 +599,9 @@ class CampaignController extends Controller
 
                 if ($mode !== null) {
                     $data['map_path'] = $mode === 'upload' ? ($newPath ?? $oldPath) : null;
+                    if ($data['map_path'] === null) {
+                        $data['ai_image_generated'] = false;
+                    }
                 }
                 $saved->update($data);
 
@@ -608,13 +625,7 @@ class CampaignController extends Controller
     public function destroy(Campaign $campaign): RedirectResponse
     {
         Gate::authorize('delete', $campaign);
-        $images = [
-            ...$campaign->quests()->whereNotNull('image_path')->pluck('image_path')->all(),
-            ...$campaign->places()->whereNotNull('image_path')->pluck('image_path')->all(),
-        ];
-        if ($campaign->map_path) {
-            $images[] = $campaign->map_path;
-        }
+        $images = $campaign->mediaPaths();
         $campaign->delete();
         if ($images !== []) {
             Storage::disk('local')->delete($images);

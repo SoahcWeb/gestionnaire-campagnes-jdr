@@ -75,9 +75,9 @@ const sections = [
             <section id="mentions-legales" class="space-y-3">
                 <h2><Scale aria-hidden="true" /> Mentions légales</h2>
                 <p>
-                    Équipe éditrice : les membres du groupe projet 2. Contact :
-                    adresse e-mail du groupe à compléter avant la mise en
-                    production.
+                    Avant la publication, l’équipe doit indiquer ici l’identité
+                    du responsable du traitement et un contact permettant
+                    d’exercer ses droits.
                 </p>
             </section>
 
@@ -139,9 +139,10 @@ const sections = [
                                 </td>
                                 <td class="p-2">
                                     Jusqu’à la suppression du contenu ou du
-                                    compte. La suppression d’un compte créateur
-                                    peut être bloquée tant que sa campagne
-                                    existe.
+                                    compte. Les campagnes partagées sont
+                                    transférées à un membre actif choisi par
+                                    leur propriétaire avant la suppression du
+                                    compte.
                                 </td>
                                 <td class="p-2">
                                     Application et base de données de
@@ -192,18 +193,17 @@ const sections = [
                 </div>
                 <p>
                     Les données sont stockées par le serveur et la base de
-                    données configurés pour le déploiement. Le dépôt ne précise
-                    pas le fournisseur ni la durée de conservation des
-                    sauvegardes. Les générations effectuées à la demande
-                    utilisent le service externe OpenRouter.
+                    données configurés pour le déploiement. L’équipe doit
+                    préciser ici l’hébergeur, les lieux de traitement et la
+                    durée de conservation des sauvegardes.
                 </p>
                 <p>
                     Vous pouvez modifier votre nom et votre adresse e-mail dans
                     les paramètres, ou supprimer votre compte depuis la page de
-                    profil. La suppression du compte supprime aussi les données
-                    liées par des clés étrangères en cascade ; les campagnes
-                    dont vous êtes propriétaire peuvent empêcher cette
-                    suppression. Pour exercer vos droits ou poser une question,
+                    profil. L’écran de confirmation indique les campagnes
+                    supprimées avec leurs contenus et médias et les campagnes
+                    transférées à un membre actif. Les adhésions du compte sont
+                    supprimées. Pour exercer vos droits ou poser une question,
                     contactez le groupe à l’adresse indiquée dans les mentions
                     légales. Vous pouvez consulter l’Autorité de protection des
                     données belge pour connaître les modalités de plainte :
@@ -223,7 +223,29 @@ const sections = [
                     du lieu ou de la quête. Pour une image de quête, le contexte
                     comprend le résumé destiné aux joueurs et peut inclure le
                     nom du lieu associé. L’aperçu d’une image reste dans le
-                    navigateur jusqu’à son enregistrement dans la campagne.
+                    navigateur jusqu’à son enregistrement dans la campagne. Les
+                    notes privées, secrets et notes internes des quêtes ne sont
+                    pas envoyés comme contexte des PNJ. Les indications que vous
+                    saisissez pour une génération sont transmises : évitez toute
+                    donnée personnelle ou sensible.
+                </p>
+                <p>
+                    OpenRouter peut transmettre la demande au fournisseur du
+                    modèle. L’équipe doit vérifier et documenter les
+                    destinataires effectivement utilisés, les durées de
+                    conservation et les garanties des éventuels transferts
+                    internationaux. La génération est facultative. Relisez les
+                    résultats avant sauvegarde. Les contenus issus du parcours
+                    IA sont identifiés sur leurs fiches.
+                </p>
+                <p>
+                    Chroniques enregistre des métadonnées d’usage pour suivre
+                    les coûts IA et appliquer les quotas. Le journal conserve la
+                    date, le modèle, la durée, le résultat et les mesures de
+                    consommation disponibles. Les saisies et les réponses IA ne
+                    figurent pas dans ce journal. Les références au compte en
+                    sont retirées lors de sa suppression. L’équipe doit préciser
+                    la durée de conservation de ces métadonnées.
                 </p>
             </section>
         </main>

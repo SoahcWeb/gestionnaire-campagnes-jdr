@@ -162,6 +162,8 @@ export type PlaceRelations = {
 }[];
 
 export type CampaignPlace = PlaceOption & {
+    ai_generated?: boolean;
+    ai_image_generated?: boolean;
     description: string | null;
     type?: keyof typeof placeTypes;
     status?: keyof typeof placeStatuses;

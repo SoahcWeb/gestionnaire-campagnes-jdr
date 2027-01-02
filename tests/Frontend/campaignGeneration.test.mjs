@@ -43,6 +43,10 @@ void test('préremplit une proposition à la demande et conserve les corrections
     const input = { idea: 'Un phare', constraints: '' };
     assert.equal(fetch.mock.callCount(), 0);
 
+    await state.generate(url, input);
+    assert.equal(fetch.mock.callCount(), 0);
+
+    confirmed = true;
     const first = state.generate(url, input);
     await state.generate(url, input);
     assert.equal(fetch.mock.callCount(), 1);
@@ -57,6 +61,7 @@ void test('préremplit une proposition à la demande et conserve les corrections
 
     const editedName = { value: state.proposal.value.name };
     editedName.value = 'Le phare des brumes';
+    confirmed = false;
     await state.generate(url, input);
     assert.equal(fetch.mock.callCount(), 1);
 

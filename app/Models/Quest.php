@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Quest extends Model
 {
-    protected $fillable = ['campaign_id', 'title', 'summary', 'status', 'details', 'image_settings', 'image_path'];
+    protected $fillable = ['campaign_id', 'title', 'summary', 'status', 'details', 'image_settings', 'image_path', 'ai_generated', 'ai_image_generated'];
 
-    protected $casts = ['details' => 'array', 'image_settings' => 'array'];
+    protected $casts = ['details' => 'array', 'image_settings' => 'array', 'ai_generated' => 'boolean', 'ai_image_generated' => 'boolean'];
 
     public static function defaultImagePath(string $theme): string
     {

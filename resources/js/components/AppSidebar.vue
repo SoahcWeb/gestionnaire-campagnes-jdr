@@ -10,6 +10,7 @@ import {
     House,
     LibraryBig,
     Settings,
+    ShieldCheck,
     Users,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
@@ -53,6 +54,7 @@ const isChronicles = computed(
         isDashboard.value ||
         isCampaignList.value ||
         isSettings.value ||
+        page.component === 'Administration/Index' ||
         page.component === 'Workspace' ||
         page.component === 'Calendar' ||
         page.component === 'Campaigns/Show',
@@ -108,11 +110,14 @@ watch(
     { immediate: true },
 );
 
-const workspaceLinks = [
+const workspaceLinks = computed(() => [
     { title: 'Mes parties', icon: Dices, href: myGames() },
     { title: 'Calendrier', icon: CalendarDays, href: calendar() },
     { title: 'Communauté', icon: Users, href: community() },
-];
+    ...(page.props.auth.capabilities.access_administration
+        ? [{ title: 'Administration', icon: ShieldCheck, href: '/admin' }]
+        : []),
+]);
 
 const footerNavItems: NavItem[] = [
     {

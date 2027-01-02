@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiProvenance from '@/components/AiProvenance.vue';
 import { Link, router } from '@inertiajs/vue3';
 import { Clipboard, LoaderCircle, Pencil, Sparkles, Upload } from '@lucide/vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
@@ -239,6 +240,10 @@ async function copyDescription() {
                 </div>
             </template>
             <h1>{{ place.name }}</h1>
+            <AiProvenance
+                :text="place.ai_generated"
+                :image="place.ai_image_generated"
+            />
             <div class="chronicles-ornament my-2" aria-hidden="true">✦</div>
             <ul class="sheet-badges">
                 <li>{{ placeTypes[place.type ?? 'other'] }}</li>

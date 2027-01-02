@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CampaignSettingsRequest;
 use App\Models\Campaign;
 use App\Rules\CampaignContentRules;
+use App\Services\AiProvenance;
 use App\Services\CampaignProposalGenerator;
 use App\Services\NpcGameSheet;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
@@ -35,7 +36,7 @@ class CampaignGenerationController extends Controller
             $rules[$field][] = 'required';
         }
 
-        return $this->response(Validator::make($proposal, $rules));
+        return $this->response($request, 'campaign', Validator::make($proposal, $rules));
     }
 
     public function place(Request $request, Campaign $campaign, CampaignProposalGenerator $generator): JsonResponse
@@ -83,7 +84,7 @@ class CampaignGenerationController extends Controller
             Arr::where($contentRules, fn (array $rules, string $field): bool => in_array(explode('.', $field, 2)[0], $allowed, true)),
         );
 
-        return $this->response($validator, ['status' => $place ? 'undiscovered' : 'proposed']);
+        return $this->response($request, "$kind:$campaign->id", $validator, ['status' => $place ? 'undiscovered' : 'proposed']);
     }
 
     /** @return array<string, list<string>> */
@@ -96,11 +97,14 @@ class CampaignGenerationController extends Controller
     }
 
     /** @param array<string, mixed> $defaults */
-    private function response(ValidatorContract $validator, array $defaults = []): JsonResponse
+    private function response(Request $request, string $scope, ValidatorContract $validator, array $defaults = []): JsonResponse
     {
         abort_if($validator->fails(), 502, 'La proposition IA reçue est invalide.');
 
-        return response()->json(['proposal' => [...$validator->validated(), ...$defaults]])
+        return response()->json([
+            'proposal' => [...$validator->validated(), ...$defaults],
+            'ai_proof' => AiProvenance::issue($request, $scope),
+        ])
             ->header('Cache-Control', 'private, no-store');
     }
 }

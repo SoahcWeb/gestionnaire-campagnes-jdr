@@ -46,7 +46,7 @@ const editingTab = ref<PlaceEditTab>('general');
 const mode = ref<'choice' | 'manual' | 'ai'>('choice');
 const manualStarted = ref(false);
 const saving = ref(false);
-const { proposal, revision, busy, error, generate, clear } =
+const { proposal, aiProof, revision, busy, error, generate, clear } =
     useCampaignGeneration<PlaceProposal>();
 const editorHeading = ref<HTMLElement>();
 const editing = computed(() =>
@@ -258,6 +258,7 @@ async function editPlace(place: CampaignPlace, tab: PlaceEditTab = 'general') {
             :campaign-id="campaignId"
             :place="editing"
             :initial-values="proposal"
+            :ai-proof="!editing && mode === 'ai' ? aiProof : undefined"
             :generating="busy"
             @saving="saving = $event"
             :initial-tab="editingTab"

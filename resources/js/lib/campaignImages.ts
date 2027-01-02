@@ -1,4 +1,5 @@
 import { onScopeDispose, ref, watch } from 'vue';
+import { aiDisclosure } from './aiDisclosure.js';
 
 const sessionErrors: Partial<Record<number, string>> = {
     401: 'Connectez-vous pour générer une image.',
@@ -44,7 +45,8 @@ export function useImagePreview() {
         context: Record<string, unknown>,
         confirmation: string,
     ) {
-        if (busy.value || !window.confirm(confirmation)) return;
+        if (busy.value || !window.confirm(`${aiDisclosure}\n\n${confirmation}`))
+            return;
         const request = new AbortController();
         active = request;
         busy.value = true;

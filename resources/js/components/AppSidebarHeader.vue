@@ -54,6 +54,7 @@ const isDashboard = computed(() => page.component === 'Dashboard');
 const isChronicles = computed(
     () =>
         isDashboard.value ||
+        page.component === 'Administration/Index' ||
         page.component === 'Workspace' ||
         page.component === 'Calendar' ||
         page.component.startsWith('settings/') ||

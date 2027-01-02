@@ -76,16 +76,17 @@ const frame = computed({
     get: () => frames.value[gameType.value] ?? '',
     set: (value: string) => (frames.value[gameType.value] = value),
 });
-const { proposal, revision, busy, error, generate } = useCampaignGeneration<
-    {
-        name: string;
-        game_type: string;
-        context?: string | null;
-        description?: string | null;
-        settings?: CampaignSettings;
-    },
-    GenerationRequest & { npc_ruleset?: string }
->();
+const { proposal, aiProof, revision, busy, error, generate } =
+    useCampaignGeneration<
+        {
+            name: string;
+            game_type: string;
+            context?: string | null;
+            description?: string | null;
+            settings?: CampaignSettings;
+        },
+        GenerationRequest & { npc_ruleset?: string }
+    >();
 const locked = computed(() => saving.value || busy.value);
 
 watch(proposal, (values) => {
@@ -292,6 +293,12 @@ function revealErrors(errors: Record<string, string>) {
                 </p>
 
                 <div ref="formFields">
+                    <input
+                        v-if="mode === 'ai' && aiProof"
+                        type="hidden"
+                        name="ai_proof"
+                        :value="aiProof"
+                    />
                     <CampaignCreationMethods
                         v-if="step === 0"
                         kind="campaign"

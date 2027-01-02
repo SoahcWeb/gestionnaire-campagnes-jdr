@@ -36,22 +36,23 @@ class CampaignGenerationTest extends TestCase
             'game_type' => 'Vampire : la Mascarade',
             'settings' => ['house_rules' => 'Le voyage compte double', 'map_mode' => 'generate'],
         ]);
-        $proposal = $this->actingAs($user)->postJson(route('campaigns.generate'), [
+        $response = $this->actingAs($user)->postJson(route('campaigns.generate'), [
             'idea' => 'Un royaume sombre',
             'game_type' => 'Dungeons & Dragons 5e',
         ])->assertOk()
             ->assertJsonPath('proposal.game_type', 'Dungeons & Dragons 5e')
-            ->assertJsonPath('proposal.settings.map_mode', 'none')
-            ->json('proposal');
+            ->assertJsonPath('proposal.settings.map_mode', 'none');
+        $proposal = $response->json('proposal');
         $this->assertDatabaseCount('campaigns', 0);
 
         $proposal['name'] = 'Le royaume du couchant';
-        $saved = $this->post(route('campaigns.store'), $proposal);
+        $saved = $this->post(route('campaigns.store'), [...$proposal, 'ai_proof' => $response->json('ai_proof')]);
         $campaign = Campaign::sole();
         $url = route('campaigns.show', $campaign);
         $saved->assertRedirect($url);
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('campaign.name', 'Le royaume du couchant')
+            ->where('campaign.ai_generated', true)
             ->where('campaign.context', 'La disparition du soleil')
             ->where('campaign.settings.house_rules', 'Le voyage compte double'));
     }

@@ -1,4 +1,5 @@
 import { onScopeDispose, ref, shallowRef } from 'vue';
+import { aiDisclosure } from './aiDisclosure.js';
 
 export type GenerationRequest = {
     idea: string;
@@ -10,6 +11,7 @@ export type GenerationRequest = {
 
 export function useCampaignGeneration<Proposal, Input = GenerationRequest>() {
     const proposal = shallowRef<Proposal>();
+    const aiProof = ref<string>();
     const revision = ref(0);
     const busy = ref(false);
     const error = ref('');
@@ -21,6 +23,7 @@ export function useCampaignGeneration<Proposal, Input = GenerationRequest>() {
         busy.value = false;
         error.value = '';
         proposal.value = undefined;
+        aiProof.value = undefined;
     }
 
     onScopeDispose(clear);
@@ -28,9 +31,10 @@ export function useCampaignGeneration<Proposal, Input = GenerationRequest>() {
     async function generate(url: string | null, input: Input) {
         if (!url || busy.value) return;
         if (
-            proposal.value &&
             !window.confirm(
-                'Remplacer la proposition et les modifications apportées au formulaire après une nouvelle génération réussie ?',
+                proposal.value
+                    ? `${aiDisclosure}\n\nRemplacer la proposition et les modifications après une nouvelle génération réussie ?`
+                    : aiDisclosure,
             )
         )
             return;
@@ -65,6 +69,7 @@ export function useCampaignGeneration<Proposal, Input = GenerationRequest>() {
                 return;
             }
             proposal.value = data.proposal;
+            aiProof.value = data.ai_proof;
             revision.value++;
         } catch {
             if (!request.signal.aborted)
@@ -78,5 +83,5 @@ export function useCampaignGeneration<Proposal, Input = GenerationRequest>() {
         }
     }
 
-    return { proposal, revision, busy, error, generate, clear };
+    return { proposal, aiProof, revision, busy, error, generate, clear };
 }

@@ -865,7 +865,7 @@ class CampaignAuthorizationTest extends TestCase
 
         $this->actingAs($user)
             ->get('/admin')
-            ->assertNotFound();
+            ->assertForbidden();
     }
 
     public function test_campaign_pages_and_actions_require_authentication(): void

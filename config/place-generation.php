@@ -24,6 +24,6 @@ return [
     // Illustrative request, not a limit or a measurement of campaign data.
     'example_tokens' => ['input' => 5000, 'output' => 1500, 'cached_input' => 0],
 
-    // Optional indicative conversion only. No user balance is maintained.
+    // Indicative conversion only. Application balances use the fixed ai-credits rates.
     'credits_per_usd' => env('PLACE_GENERATION_CREDITS_PER_USD'),
 ];

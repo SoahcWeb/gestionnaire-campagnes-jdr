@@ -6,6 +6,7 @@ use App\Models\Campaign;
 use App\Models\CampaignPlace;
 use App\Models\Character;
 use App\Models\Quest;
+use App\Services\AiProvenance;
 use App\Services\CampaignProposalGenerator;
 use App\Services\NpcGameSheet;
 use Illuminate\Http\JsonResponse;
@@ -107,7 +108,10 @@ class CampaignNpcController extends Controller
                 'La proposition contient des noms vides ou déjà utilisés. Vous pouvez relancer la génération.',
             );
 
-            return response()->json(['proposal' => ['npcs' => $npcs]])
+            return response()->json([
+                'proposal' => ['npcs' => $npcs],
+                'ai_proof' => AiProvenance::issue($request, "npcs:$campaign->id:$kind:$entry"),
+            ])
                 ->header('Cache-Control', 'private, no-store');
         } finally {
             $lock->release();
@@ -124,7 +128,8 @@ class CampaignNpcController extends Controller
         } catch (ValidationException $exception) {
             throw $exception->errorBag('entryNpcs');
         }
-        DB::transaction(function () use ($campaign, $kind, $entry, $npcs): void {
+        $generated = AiProvenance::verifies($request, "npcs:$campaign->id:$kind:$entry");
+        DB::transaction(function () use ($campaign, $kind, $entry, $npcs, $generated): void {
             // Serialize name matching across all entries of the campaign.
             Campaign::query()->lockForUpdate()->findOrFail($campaign->id);
             $target = $this->entry($campaign, $kind, $entry, lock: true);
@@ -140,6 +145,8 @@ class CampaignNpcController extends Controller
                         ...$candidate,
                         'name' => $name,
                         'profile' => $candidate['profile'] ?? [],
+                        'ai_generated' => $generated,
+                        'ai_sheet_generated' => $generated && isset($candidate['game_sheet']),
                     ]);
                     $existing->put($key, $character);
                 }
@@ -173,7 +180,10 @@ class CampaignNpcController extends Controller
                 abort(502, 'Fiche de jeu incomplète ou invalide. '.$exception->validator->errors()->first());
             }
 
-            return response()->json(['proposal' => NpcGameSheet::present($sheet)])
+            return response()->json([
+                'proposal' => NpcGameSheet::present($sheet),
+                'ai_proof' => AiProvenance::issue($request, "sheet:$campaign->id:$character"),
+            ])
                 ->header('Cache-Control', 'private, no-store');
         } finally {
             $lock->release();
@@ -205,7 +215,10 @@ class CampaignNpcController extends Controller
         } catch (ValidationException $exception) {
             throw $exception->errorBag('entryNpcs');
         }
-        $npc->update(['game_sheet' => $sheet]);
+        $npc->update([
+            'game_sheet' => $sheet,
+            'ai_sheet_generated' => $npc->ai_sheet_generated || AiProvenance::verifies($request, "sheet:$campaign->id:$character"),
+        ]);
 
         return back();
     }
